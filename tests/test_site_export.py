@@ -1,0 +1,113 @@
+"""
+The showcase site's data files (scripts/export_site_data.py).
+
+The site is public, so the main guarantee is about content: strategy.json
+must hold derived results only. The other tests keep the committed JSON in
+step with the records it is generated from.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from scripts import export_site_data as ex
+
+SITE_DATA = Path(__file__).resolve().parent.parent / "site" / "data"
+
+
+@pytest.fixture
+def strategy_payload():
+    return json.loads((SITE_DATA / "strategy.json").read_text())
+
+
+def test_committed_strategy_data_passes_the_content_check(strategy_payload):
+    ex.check_strategy_payload(strategy_payload)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        pytest.param(lambda p: p.update(prices={"AAPL": [190.1]}), id="extra top-level key"),
+        pytest.param(lambda p: p["periods"][0]["series"].update(close=[1.0] * len(p["periods"][0]["series"]["dates"])), id="extra series"),
+        pytest.param(lambda p: p["holdings"][0].update(price=190.1), id="extra holding field"),
+        pytest.param(lambda p: p["periods"][0]["metrics"]["strategy"].update(last_price=1.0), id="extra metric"),
+    ],
+)
+def test_content_check_rejects_fields_not_on_the_allow_list(strategy_payload, mutate):
+    bad = copy.deepcopy(strategy_payload)
+    mutate(bad)
+    with pytest.raises(ValueError, match="unexpected keys"):
+        ex.check_strategy_payload(bad)
+
+
+def test_content_check_rejects_a_price_series_in_place_of_nav(strategy_payload):
+    bad = copy.deepcopy(strategy_payload)
+    n = len(bad["periods"][0]["series"]["dates"])
+    bad["periods"][0]["series"]["strategy"] = [190.0 + i for i in range(n)]
+    with pytest.raises(ValueError, match="does not start near 1"):
+        ex.check_strategy_payload(bad)
+
+
+def test_content_check_rejects_values_that_are_not_drawdowns(strategy_payload):
+    bad = copy.deepcopy(strategy_payload)
+    bad["periods"][1]["series"]["strategy_dd"][5] = 0.3
+    with pytest.raises(ValueError, match="not a drawdown"):
+        ex.check_strategy_payload(bad)
+
+
+def test_content_check_rejects_weights_that_are_not_portfolio_weights(strategy_payload):
+    bad = copy.deepcopy(strategy_payload)
+    first = next(iter(bad["holdings"][0]["weights"]))
+    bad["holdings"][0]["weights"][first] = 187.5  # a price, not a weight
+    with pytest.raises(ValueError, match="not portfolio weights"):
+        ex.check_strategy_payload(bad)
+
+
+def test_content_check_rejects_misaligned_series(strategy_payload):
+    bad = copy.deepcopy(strategy_payload)
+    bad["periods"][0]["series"]["benchmark"].pop()
+    with pytest.raises(ValueError, match="expected"):
+        ex.check_strategy_payload(bad)
+
+
+def test_strategy_data_matches_the_readme_results(strategy_payload):
+    oos = next(p for p in strategy_payload["periods"] if p["id"] == "oos")["metrics"]
+    assert round(oos["strategy"]["ann_return"], 3) == 0.343
+    assert round(oos["strategy"]["sharpe"], 2) == 1.82
+    assert round(oos["benchmark"]["ann_return"], 3) == 0.177
+
+
+def test_benchmark_values_parse_from_the_record():
+    assert ex._number("47.41") == 47.41
+    assert ex._number("**47.41**") == 47.41
+    assert ex._number("47.43 · 47.68") == 47.55
+    assert ex._number("83–84 ns") == 84.0
+    assert ex._number("**125 ns**") == 125.0
+
+
+def test_engine_data_matches_the_benchmark_record():
+    """CI regenerates engine.json from docs/cpp/BENCHMARKS.md; the committed copy must match."""
+    committed = json.loads((SITE_DATA / "engine.json").read_text())
+    assert ex.build_engine() == committed
+
+
+def test_engine_steps_and_headline_numbers():
+    engine = ex.build_engine()
+    assert [s["id"] for s in engine["steps"]] == ["baseline", "o1", "o2", "o3", "o4"]
+    mops = [s["mops"] for s in engine["steps"]]
+    assert mops == sorted(mops), "each step should be at least as fast as the one before"
+    assert engine["final"]["mops"] == 47.41
+    assert engine["final"]["p999"] == 125.0
+    assert engine["final"]["baseline_p999"] == 792.0
+
+
+def test_engineering_scores_match_the_testing_records():
+    committed = json.loads((SITE_DATA / "engineering.json").read_text())
+    assert committed["mutation"]["python"] == ex._mutation_score(ex.PY_TESTING_MD, ex.PY_MUTATION_RUN)
+    assert committed["mutation"]["cpp"] == ex._mutation_score(ex.CPP_TESTING_MD, ex.CPP_MUTATION_RUN)
+    assert committed["mutation"]["python"] == [13, 13]
+    assert committed["mutation"]["cpp"] == [14, 14]
