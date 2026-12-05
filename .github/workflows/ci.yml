@@ -89,3 +89,18 @@ jobs:
         run: pip install -r requirements.txt -r requirements-dev.txt
       - name: Test
         run: pytest
+
+  site:
+    name: Site (JS tests, build)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Test chart and format helpers
+        run: node --test site/tests/*.test.mjs
+      - name: Build
+        # The data files themselves are checked by tests/test_site_export.py
+        # in the Python job.
+        run: python3 -m scripts.build_site
