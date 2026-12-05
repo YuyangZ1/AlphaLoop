@@ -19,7 +19,10 @@ if(ALPHALOOP_SANITIZE)
 endif()
 
 # ---- Engine library -------------------------------------------------------
-add_library(alphaloop_engine src/order_book.cpp)
+add_library(alphaloop_engine
+  src/order_book.cpp
+  src/map_order_book.cpp
+)
 target_include_directories(alphaloop_engine PUBLIC include)
 target_compile_options(alphaloop_engine PRIVATE -Wall -Wextra -Wpedantic)
 
@@ -38,8 +41,20 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_order_book.cpp
     tests/test_matching.cpp
     tests/test_differential.cpp
+    tests/test_order_book_window.cpp
+    tests/test_flat_id_map.cpp
+    tests/test_order_book_api.cpp
   )
   target_link_libraries(engine_tests PRIVATE alphaloop_engine GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(engine_tests)
+endif()
+
+# ---- Benchmarks -----------------------------------------------------------
+option(ALPHALOOP_BUILD_BENCH "Build benchmarks" ON)
+if(ALPHALOOP_BUILD_BENCH)
+  add_executable(engine_bench bench/bench_main.cpp)
+  target_include_directories(engine_bench PRIVATE bench)
+  target_link_libraries(engine_bench PRIVATE alphaloop_engine)
+  target_compile_options(engine_bench PRIVATE -Wall -Wextra -Wpedantic)
 endif()
