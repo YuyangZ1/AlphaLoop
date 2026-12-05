@@ -192,11 +192,24 @@ int main(int argc, char** argv) {
   report_clock();
   std::fflush(stdout);  // lets a profiler attach after generation finishes
 
+  std::vector<std::uint64_t> checksums;
+  auto report = [&](const char* name, const Result& r) {
+    print(name, r);
+    checksums.push_back(r.checksum);
+  };
   if (impl == "map" || impl == "all")
-    print("MapOrderBook", run<ReturnApi<MapOrderBook>>(flow, runs, throughput_only));
+    report("MapOrderBook", run<ReturnApi<MapOrderBook>>(flow, runs, throughput_only));
   if (impl == "opt" || impl == "all")
-    print("OrderBook", run<ReturnApi<OrderBook>>(flow, runs, throughput_only));
+    report("OrderBook", run<ReturnApi<OrderBook>>(flow, runs, throughput_only));
   if (impl == "opt-buf" || impl == "opt" || impl == "all")
-    print("OrderBook+buf", run<BufferApi<OrderBook>>(flow, runs, throughput_only));
+    report("OrderBook+buf", run<BufferApi<OrderBook>>(flow, runs, throughput_only));
+
+  // Every implementation replays the same flow, so the trades must agree.
+  for (std::uint64_t c : checksums) {
+    if (c != checksums.front()) {
+      std::fprintf(stderr, "error: implementations produced different trade checksums\n");
+      return 1;
+    }
+  }
   return 0;
 }
