@@ -1,0 +1,115 @@
+# Testing & Continuous Integration
+
+What is tested in the Python pipeline, how CI runs it, and the recorded results
+of verification runs. The C++ engine's own test record is in
+[cpp/TESTING.md](cpp/TESTING.md).
+
+## Continuous integration
+
+Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on every push to
+`main` and on every pull request.
+
+| Job | Runner | What it does |
+|---|---|---|
+| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 60 GoogleTest cases, smoke-run the benchmark |
+| C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
+| C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
+| Python | ubuntu-24.04, Python 3.11 | `pytest` with PostgreSQL 16 and Redis 7 service containers |
+
+Design notes:
+- **Warnings are errors in CI only** (`-DALPHALOOP_WERROR=ON`). Local builds keep warnings non-fatal, so a new compiler version cannot block someone building the project.
+- **UBSan stops at the first error** (`-fno-sanitize-recover=all`). By default UBSan prints a report and continues, so the test would still pass.
+- **The benchmark smoke run fails if implementations disagree.** `engine_bench` exits with an error when the trade checksums differ. CI machines are too noisy for the timing numbers to mean anything, so only agreement is checked.
+- **Integration tests cannot be skipped silently in CI.** With `ALPHALOOP_REQUIRE_SERVICES=1`, an unreachable database or Redis fails the run instead of skipping the tests.
+
+## Python test suites
+
+Run with `pytest` from the repository root. Config is in `pytest.ini`.
+
+| File | What it checks |
+|---|---|
+| `tests/test_split_and_lock.py` | The OOS loaders refuse to run without `acknowledge_lock=True`, and they refuse before any file is read. The IS/OOS split on a synthetic panel puts every IS date before every OOS date, with no overlap and nothing lost, and the metadata matches the files. |
+| `tests/test_signal.py` | **No look-ahead.** Shocking prices after date *t*, or inside the skipped month, leaves the signal on *t* bit-for-bit unchanged. Shocking prices inside the lookback window does change it, which proves the test can fail. Also checks the value against the formula, NaN warm-up, and the zero-volatility guard. |
+| `tests/test_portfolio.py` | Rebalance dates fall on the last trading day of each month. Then: vol filter before the signal ranking, equal weights, the weight cap, the minimum universe size, missing inputs, misaligned inputs. |
+| `tests/test_backtest.py` | NAV, weight drift and transaction costs over three days, against a hand calculation. Weights set at a close earn nothing that day. Exited names stop contributing. Metrics on a known NAV. The equal-weight benchmark. |
+| `tests/test_rebalance.py` | Order planning (buy, sell, full exit, never selling more than is held, tiny trades and missing prices skipped). A dry run never touches the broker. Replay against a fake broker: only orders that never executed are resubmitted, and filled, accepted, partially filled and unconfirmable orders are left alone. |
+| `tests/test_token_bucket.py` | In-process bucket with a fake clock: burst, refill, capacity cap, `acquire()` waiting. **Integration:** the Redis Lua script's burst and refill, and its atomicity — 16 threads × 10 requests at one instant are granted exactly the 60-token capacity. |
+| `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
+
+Total: **51 tests** — 36 unit tests and 15 integration tests.
+
+Integration tests connect to `TEST_DATABASE_URL` and `TEST_REDIS_URL`. Defaults are
+`localhost:55432` and `localhost:56379`, so they never collide with the
+docker-compose stack. These values override `DATABASE_URL` / `REDIS_URL`
+before any connection is made, so a developer's `.env` is never used by the
+tests. Every row a test writes carries a unique prefix and is deleted after the test.
+
+```bash
+# Throwaway services for the integration tests
+docker run -d --rm --name alphaloop-test-pg -e POSTGRES_USER=quant -e POSTGRES_PASSWORD=quant \
+  -e POSTGRES_DB=quant_test -p 55432:5432 postgres:16
+docker run -d --rm --name alphaloop-test-redis -p 56379:6379 redis:7
+pytest
+```
+
+## Bug found: replay outcomes rejected by the audit table
+
+**Found by** `test_audit_stores_every_status_the_executor_produces`, on its first
+run against a real PostgreSQL.
+
+**Defect.** `orders_audit.status` was `VARCHAR(16)`, but replay writes
+`partial_needs_rebalance` (23 characters) and `unknown_needs_check` (19).
+
+**Impact.** `POST /rebalance/replay` submits orders first and writes the audit
+trail afterwards, in one transaction. When any row in a run reached one of those
+two states, the whole write failed and rolled back. The orders already resubmitted
+to the broker were then never recorded: their rows still read `error` with no
+order id, so the next replay would submit them again. That is the double
+submission replay exists to prevent.
+
+**Fix** (`db/schema.py`):
+- Widened the column to `VARCHAR(32)`, defined once as `STATUS_LEN`.
+- `create_all` never alters an existing table, so `init_db()` now widens the column in databases created earlier. This is a catalog-only change in PostgreSQL and is a no-op once applied.
+- Covered by `test_init_db_widens_status_column_in_existing_databases`.
+
+**Why earlier testing missed it.** The replay logic was only ever exercised with
+mocked database calls. The column limit exists only in a real database.
+
+## Verification runs
+
+| Date | Change | Environment | Result |
+|---|---|---|---|
+| 2026-12-05 | CI setup (uncommitted) | macOS, Python 3.13, PostgreSQL 16 + Redis 7 in Docker | 51/51 pass |
+| 2026-12-05 | CI setup (uncommitted) | `python:3.11-slim` container (CI's Python version), same services | 51/51 pass |
+| 2026-12-05 | CI setup (uncommitted) | Services unreachable, local mode | 36 pass, 15 skipped |
+| 2026-12-05 | CI setup (uncommitted) | Services unreachable, `ALPHALOOP_REQUIRE_SERVICES=1` | 36 pass, 15 errors (as intended) |
+| 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04` container, GCC 13.3 and Clang 18.1, `-Werror` | C++ 60/60 with each compiler; benchmark checksums agree |
+| 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, Clang 18.1, ASan + UBSan, 200,000 ops/seed | C++ 60/60 |
+
+The containers run arm64 on Apple M1; GitHub's runners are x86-64.
+
+## Mutation testing
+
+Each mutant plants one realistic bug in the pipeline; the suite must fail on
+every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
+
+**Run 1 — 2026-12-05 (51 tests)**
+
+| Mutant | Bug planted | Caught by |
+|---|---|---|
+| P1 | OOS loader ignores the lock | `test_oos_loaders_refuse_without_acknowledge_lock` |
+| P2 | Momentum without the skip month | `test_momentum_ignores_the_skipped_month` |
+| P3 | Vol filter uses a centred (future-looking) window | `test_filter_volatility_ignores_future_prices` |
+| P4 | IS and OOS overlap by one day | `test_split_is_strictly_before_oos_with_no_overlap` |
+| P5 | New weights earn the rebalance day's return | `test_nav_drift_and_costs_match_hand_calculation` |
+| P6 | Transaction costs dropped | `test_nav_drift_and_costs_match_hand_calculation` |
+| P7 | Sell quantity not capped at holdings | `test_plan_never_sells_more_than_is_held` |
+| P8 | Replay recognises only the original `dry-run` status | `test_replay_results_round_trip_through_the_audit_trail` |
+| P9 | Replay resubmits partially filled orders | `test_replay_resubmits_only_orders_that_never_executed` |
+| P10 | Replay assumes "cancelled" when the broker is unreachable | `test_replay_resubmits_only_orders_that_never_executed` |
+| P11 | Redis bucket never refills | `test_redis_bucket_burst_and_refill` |
+| P12 | Local bucket has no capacity cap | `test_local_bucket_refills_with_elapsed_time_up_to_capacity` |
+| P13 | Audit upsert inserts instead of updating | `test_audit_rewrite_updates_rows_instead_of_duplicating` |
+
+**Score: 13/13 killed.** The run stops at the first failure (`pytest -x`), so
+"caught by" names the first test to fail, not every test that would.

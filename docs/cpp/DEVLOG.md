@@ -19,6 +19,32 @@ Entry template:
 
 ---
 
+## 2026-12-05 — Continuous integration
+**Stage:** 4   **Branch:** ci/github-actions
+
+### Done
+- GitHub Actions workflow (`.github/workflows/ci.yml`): C++ Release builds with GCC and Clang, a Clang ASan + UBSan build, and the Python test suite against PostgreSQL and Redis. Design in D-013; job details in [../TESTING.md](../TESTING.md).
+- CMake: new `ALPHALOOP_WERROR` option (on in CI only). The sanitizer build now aborts on the first UBSan report (`-fno-sanitize-recover=all`).
+- `engine_bench` exits with an error when implementations produce different trade checksums, so a CI smoke run can catch a divergence.
+- Python: 51 pytest cases covering the leakage guards, signal causality, portfolio construction, backtest accounting, order planning and replay, the rate limiter, and the database writers ([../TESTING.md](../TESTING.md)).
+
+### Verified
+- CI jobs reproduced locally before the first push:
+  - `ubuntu:24.04` container: GCC 13.3 and Clang 18.1 with `-Werror`, 60/60 each; ASan + UBSan, 60/60.
+  - `python:3.11-slim` container: 51/51 against PostgreSQL 16 and Redis 7.
+- Python mutation testing: 13/13 planted bugs killed.
+
+### Issues / learnings
+- **The first run against a real database found a production bug.** The audit table's `status` column (16 characters) was too short for two replay outcomes. A replay that reached either one lost its whole audit write, so orders it had already resubmitted could be submitted again on the next replay. Fixed, with an in-place migration for existing databases. Full write-up in [../TESTING.md](../TESTING.md).
+- UBSan's default only prints a report and keeps going. Locally the reports were checked by reading the output; CI needs the run to fail.
+- The local `.venv` is partly evicted to iCloud and cannot be copied. Containers for local CI runs are fed exactly the files git tracks.
+
+### Next
+- Push the branch and confirm all four CI jobs pass on GitHub's runners.
+- Roadmap: C++ backtest kernel exposed to Python via pybind11, checked against the Python engine by the new tests.
+
+---
+
 ## 2026-12-05 — Stage 3: benchmark harness and optimized order book
 **Stage:** 3   **Branch:** feat/cpp-benchmarks
 

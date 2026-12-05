@@ -214,3 +214,29 @@ the two overloads produce identical trades over 200,000 random operations.
 - `steady_clock` on Apple M1 has 41.67 ns resolution, so latency percentiles are quantized and very fast operations report 0 ns.
 - Run-to-run noise is up to 3%; smaller differences are not claimed.
 - One machine, one compiler, single-threaded; no `-march=native` or LTO.
+
+---
+
+## D-013 · Continuous integration matrix
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Decision.** One GitHub Actions workflow, run on pushes to `main` and on pull requests:
+- C++ Release with **GCC and Clang**, warnings as errors, plus a benchmark smoke run that fails if the implementations' checksums differ.
+- C++ Debug with **ASan + UBSan** (Clang), any report fatal, differential tests at 200,000 ops/seed.
+- Python `pytest` against real **PostgreSQL 16 and Redis 7** service containers; unreachable services fail the run.
+
+**Why two compilers.** GCC and Clang warn about different things, and code
+that relies on one compiler's behaviour fails on the other. Locally only Apple
+Clang is available.
+
+**Why `-Werror` only in CI.** A warning added by a future compiler should not
+stop someone building the project, but it should stop a merge.
+
+**Why real services, not mocks, for the database and Redis.** Upserts,
+column limits and Lua atomicity only exist in the real systems. The first run
+against PostgreSQL found a column-width bug that mocked tests could not see
+(details in `docs/TESTING.md`).
+
+**Not included.** Benchmark numbers from CI runners: shared machines are too
+noisy (BENCHMARKS.md records runs on fixed hardware instead). macOS runners:
+same compiler family as the Linux Clang job, at a higher cost.
