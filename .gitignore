@@ -1,0 +1,36 @@
+# Secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Data (don't commit raw data files)
+data/raw/
+data/clean/
+data/crsp/
+*.parquet
+
+# Paper trading audit log
+paper_trading/logs/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Personal files (not part of the project)
+*.docx
+*面试准备*.md
+Claude outputs/
+intl_newgrad_*
+github-profile-README.md
+
+# Row-level CRSP-derived data (WRDS license: no redistribution; also large)
+data/strategy_biasfree/panel_audit.csv
+universe/sp500_constituents_biasfree.csv

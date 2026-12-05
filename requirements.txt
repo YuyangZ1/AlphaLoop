@@ -1,0 +1,20 @@
+pandas>=2.0
+numpy>=1.24
+requests>=2.31
+python-dotenv>=1.0
+pyarrow>=14.0
+lxml>=4.9
+tqdm>=4.66
+pandas_market_calendars>=4.4
+alpaca-py>=0.30
+wrds>=3.2
+tabulate>=0.9        # for pandas.to_markdown() in the CRSP validation report
+yfinance>=0.2        # free FX + SPY data for currency PCA
+scikit-learn>=1.3    # PCA for currency factor analysis
+
+# --- Service layer (Flask API + Postgres + Redis) ---
+flask>=3.0
+gunicorn>=21.2       # production WSGI server for the Flask app
+SQLAlchemy>=2.0
+psycopg2-binary>=2.9 # Postgres driver
+redis>=5.0           # token-bucket rate limiter + quote cache

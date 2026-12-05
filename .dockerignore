@@ -1,0 +1,9 @@
+.venv/
+data/
+__pycache__/
+*.pyc
+ratelimit/__pycache__/
+paper_trading/logs/
+.env
+.DS_Store
+docs/

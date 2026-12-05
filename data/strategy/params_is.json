@@ -1,0 +1,10 @@
+{
+  "mode": "is",
+  "lookback_months": 6,
+  "skip_months": 1,
+  "vol_filter_months": 12,
+  "top_pct": 0.2,
+  "vol_filter_pct": 0.0,
+  "max_weight": 0.02,
+  "min_universe_size": 50
+}

@@ -1,0 +1,13 @@
+{
+  "blocked": true,
+  "blocker_reasons": [
+    "CRSP S&P 500 membership data ends on 2024-12-31, before the OOS window 2025-12-05 to 2026-06-05.",
+    "At least one OOS rebalance date has no point-in-time CRSP membership coverage.",
+    "The bias-free panel contains 165,648 rows after the CRSP membership cutoff.",
+    "The panel contains 158,122 rows after recorded S&P 500 membership end dates; eligibility is not enforced in the panel itself.",
+    "The panel contains 11,706 rows without a matching CRSP historical S&P 500 membership record."
+  ],
+  "original_oos_sharpe": 1.823655432790786,
+  "original_oos_ann_return": 0.3427369336782785,
+  "report": "docs/biasfree_strategy_rerun_report.md"
+}
