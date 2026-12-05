@@ -17,27 +17,42 @@ Every stage is built so that future data cannot leak into past decisions.
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
-- **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares a 200 req/min API budget across workers; 1.69M bars upserted in chunked, idempotent batches.
+- **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares Alpaca's 200 req/min budget across API workers; 1.69M bars upserted in chunked, idempotent batches.
 - **One-command deployment** — Flask API, PostgreSQL and Redis run together via Docker Compose.
 
 ## Architecture
 
 ```mermaid
 flowchart TB
-    DATA["Market data<br/>Massive · Alpaca · CRSP"]
-    ING["Ingestion<br/>Redis token-bucket limiter"]
-    PREP["Clean &amp; split<br/>locked in-sample / out-of-sample"]
-    SIG["Strategy<br/>risk-adjusted momentum"]
-    BT["Backtest<br/>cost-aware NAV engine"]
-    EXE["Execution<br/>order planner · dry-run default"]
-    PG[("PostgreSQL<br/>orders audit trail")]
-    BRK["Alpaca<br/>paper account"]
+    subgraph DATA["① Data"]
+        direction LR
+        MAS["Massive API<br/>S&amp;P 500 daily OHLCV"] --> CLN["Clean<br/>NYSE calendar align<br/>coverage filter"]
+        CLN -. "cross-check prices<br/>survivorship audit" .-> CRSP["CRSP / WRDS<br/>offline validation"]
+    end
 
-    DATA --> ING --> PREP --> SIG
-    SIG --> BT
-    SIG --> EXE
-    EXE --> PG
-    EXE --> BRK
+    subgraph RES["② Research — leakage-proof"]
+        direction LR
+        SPL{"Split by date<br/>75% IS / 25% OOS"}
+        SPL -- "in-sample" --> DES["Strategy design<br/>tuned on IS only"]
+        DES -- "params fixed from IS" --> POS["OOS target positions<br/>monthly · top 20%"]
+        SPL -- "out-of-sample<br/>(explicit unlock)" --> POS
+        POS --> BT["OOS backtest<br/>5 bps/side vs equal-weight"]
+    end
+
+    subgraph EXE["③ Execution — Flask API"]
+        direction LR
+        PLAN["Order planner<br/>target − holdings"]
+        BRK["Alpaca<br/>paper account"]
+        PG[("PostgreSQL<br/>order audit · bars")]
+        MD["Alpaca<br/>market data"] -- "Redis token bucket<br/>200 req/min" --> PG
+        PLAN -- "dry-run default" --> BRK
+        BRK -- "holdings · prices" --> PLAN
+        PLAN -- "log every order" --> PG
+        PG -- "replay failed only" --> PLAN
+    end
+
+    DATA -- "clean panel" --> RES
+    RES -- "target positions" --> EXE
 ```
 
 ## Results
