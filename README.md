@@ -22,38 +22,9 @@ Every stage is built so that future data cannot leak into past decisions.
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph DATA["① Data"]
-        direction LR
-        MAS["Massive API<br/>S&amp;P 500 daily OHLCV"] --> CLN["Clean<br/>NYSE calendar align<br/>coverage filter"]
-        CLN -. "cross-check prices<br/>survivorship audit" .-> CRSP["CRSP / WRDS<br/>offline validation"]
-    end
-
-    subgraph RES["② Research — leakage-proof"]
-        direction LR
-        SPL{"Split by date<br/>75% IS / 25% OOS"}
-        SPL -- "in-sample" --> DES["Strategy design<br/>tuned on IS only"]
-        DES -- "params fixed from IS" --> POS["OOS target positions<br/>monthly · top 20%"]
-        SPL -- "out-of-sample<br/>(explicit unlock)" --> POS
-        POS --> BT["OOS backtest<br/>5 bps/side vs equal-weight"]
-    end
-
-    subgraph EXE["③ Execution — Flask API"]
-        direction LR
-        PLAN["Order planner<br/>target − holdings"]
-        BRK["Alpaca<br/>paper account"]
-        PG[("PostgreSQL<br/>order audit · bars")]
-        MD["Alpaca<br/>market data"] -- "Redis token bucket<br/>200 req/min" --> PG
-        PLAN -- "dry-run default" --> BRK
-        BRK -- "holdings · prices" --> PLAN
-        PLAN -- "log every order" --> PG
-        PG -- "replay failed only" --> PLAN
-    end
-
-    DATA -- "clean panel" --> RES
-    RES -- "target positions" --> EXE
-```
+<p align="center">
+  <img src="docs/architecture.svg" alt="AlphaLoop architecture: data, leakage-proof research, and execution" width="100%">
+</p>
 
 ## Results
 
