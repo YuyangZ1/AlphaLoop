@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "id": "baseline",
+   "label": "Baseline",
+   "detail": "std::map levels, std::list queues",
+   "mops": 11.52,
+   "p99": 542.0,
+   "p999": 792.0
+  },
+  {
+   "id": "o1",
+   "label": "O1",
+   "detail": "Pooled order nodes, index-linked FIFO",
+   "mops": 14.96,
+   "p99": 417.0,
+   "p999": 584.0
+  },
+  {
+   "id": "o2",
+   "label": "O2",
+   "detail": "Tick-indexed price-level array",
+   "mops": 18.2,
+   "p99": 375.0,
+   "p999": 541.0
+  },
+  {
+   "id": "o3",
+   "label": "O3",
+   "detail": "Flat open-addressing order-id index",
+   "mops": 27.73,
+   "p99": 250.0,
+   "p999": 292.0
+  },
+  {
+   "id": "o4",
+   "label": "O4",
+   "detail": "Caller-owned trade buffer",
+   "mops": 47.41,
+   "p99": 84.0,
+   "p999": 125.0
+  }
+ ],
+ "final": {
+  "mops": 47.41,
+  "p99": 84.0,
+  "p999": 125.0,
+  "baseline_mops": 11.52,
+  "baseline_p99": 542.0,
+  "baseline_p999": 792.0
+ },
+ "heap_share": {
+  "baseline": 61.2,
+  "final": 0.0
+ },
+ "clock_step_ns": 41.67
+}

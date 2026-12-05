@@ -15,6 +15,11 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
 | Python | ubuntu-24.04, Python 3.11 | `pytest` with PostgreSQL 16 and Redis 7 service containers |
+| Site | ubuntu-24.04, Node 22 | Unit tests for the site's chart and format helpers, then a site build |
+
+A second workflow, [`.github/workflows/pages.yml`](../.github/workflows/pages.yml),
+publishes the showcase site to GitHub Pages when `main` changes it. See
+[SITE.md](SITE.md).
 
 Design notes:
 - **Warnings are errors in CI only** (`-DALPHALOOP_WERROR=ON`). Local builds keep warnings non-fatal, so a new compiler version cannot block someone building the project.
@@ -34,9 +39,14 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 | `tests/test_backtest.py` | NAV, weight drift and transaction costs over three days, against a hand calculation. Weights set at a close earn nothing that day. Exited names stop contributing. Metrics on a known NAV. The equal-weight benchmark. |
 | `tests/test_rebalance.py` | Order planning (buy, sell, full exit, never selling more than is held, tiny trades and missing prices skipped). A dry run never touches the broker. Replay against a fake broker: only orders that never executed are resubmitted, and filled, accepted, partially filled and unconfirmable orders are left alone. |
 | `tests/test_token_bucket.py` | In-process bucket with a fake clock: burst, refill, capacity cap, `acquire()` waiting. **Integration:** the Redis Lua script's burst and refill, and its atomicity — 16 threads × 10 requests at one instant are granted exactly the 60-token capacity. |
+| `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. |
 | `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
 
-Total: **51 tests** — 36 unit tests and 15 integration tests.
+Total: **65 tests** — 50 unit tests and 15 integration tests.
+
+The site's JavaScript helpers have their own 10 tests (`site/tests/`, run with
+`node --test site/tests/*.test.mjs`): scales and tick generation, nearest-point
+lookup for the hover layer, and number formatting.
 
 Integration tests connect to `TEST_DATABASE_URL` and `TEST_REDIS_URL`. Defaults are
 `localhost:55432` and `localhost:56379`, so they never collide with the
@@ -79,6 +89,9 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-05 | Showcase site (uncommitted) | macOS, Python 3.13, PostgreSQL 16 + Redis 7 in Docker, `ALPHALOOP_REQUIRE_SERVICES=1` | 65/65 pass |
+| 2026-12-05 | Showcase site (uncommitted) | Node 22.17 | Site JS 10/10 pass |
+| 2026-12-05 | CI on GitHub, PR #4 (run 47523900373) and `main` after merge (run 47524092263) | GitHub-hosted ubuntu-24.04, x86-64 | All four jobs pass |
 | 2026-12-05 | CI setup (uncommitted) | macOS, Python 3.13, PostgreSQL 16 + Redis 7 in Docker | 51/51 pass |
 | 2026-12-05 | CI setup (uncommitted) | `python:3.11-slim` container (CI's Python version), same services | 51/51 pass |
 | 2026-12-05 | CI setup (uncommitted) | Services unreachable, local mode | 36 pass, 15 skipped |
@@ -92,6 +105,31 @@ The containers run arm64 on Apple M1; GitHub's runners are x86-64.
 
 Each mutant plants one realistic bug in the pipeline; the suite must fail on
 every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
+
+**Run 2 — 2026-12-05, showcase site data and helpers**
+
+Mutants target the content check and benchmark parser in
+`scripts/export_site_data.py` (run against `tests/test_site_export.py`) and the
+site's helpers in `site/assets/js/lib/` (run against `site/tests/`).
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| S1 | Field allow-list disabled | killed (4) |
+| S2 | NAV start check removed, so a price series would pass | killed (1) |
+| S3 | Drawdown check accepts positive values | killed (1) |
+| S4 | Weight check removed, so a price would pass as a weight | killed (1) |
+| S5 | Series-length check only rejects longer series | killed (1) |
+| S6 | Latency range "83–84" read as its lower bound | killed (1) |
+| S7 | Two benchmark sessions read as the first instead of their mean | killed (2) |
+| J1 | Percentages formatted without rounding through `Number()`, so −0.00001 prints "−0.0%" | killed (1) |
+| J2 | Hover snaps to the point left of the pointer, not the nearest | killed (1) |
+| J3 | Tick steps of 2.5 never chosen | killed (2) |
+| J4 | First trading day not marked as a month tick | killed (1) |
+
+**Score: 11/11 killed.** A first version of J1 survived. It removed a guard
+that turned out to be redundant: rounding through `Number()` already drops the
+sign of zero. The guard was deleted and J1 rewritten to target the rounding
+itself.
 
 **Run 1 — 2026-12-05 (51 tests)**
 
