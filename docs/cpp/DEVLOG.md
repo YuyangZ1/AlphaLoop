@@ -33,6 +33,7 @@ Entry template:
   - `ubuntu:24.04` container: GCC 13.3 and Clang 18.1 with `-Werror`, 60/60 each; ASan + UBSan, 60/60.
   - `python:3.11-slim` container: 51/51 against PostgreSQL 16 and Redis 7.
 - Python mutation testing: 13/13 planted bugs killed.
+- On GitHub's runners (x86-64), all four jobs pass: run 47523900373 on PR #4, and run 47524092263 on `main` after the merge.
 
 ### Issues / learnings
 - **The first run against a real database found a production bug.** The audit table's `status` column (16 characters) was too short for two replay outcomes. A replay that reached either one lost its whole audit write, so orders it had already resubmitted could be submitted again on the next replay. Fixed, with an in-place migration for existing databases. Full write-up in [../TESTING.md](../TESTING.md).
@@ -40,7 +41,7 @@ Entry template:
 - The local `.venv` is partly evicted to iCloud and cannot be copied. Containers for local CI runs are fed exactly the files git tracks.
 
 ### Next
-- Push the branch and confirm all four CI jobs pass on GitHub's runners.
+- Push the branch and confirm all four CI jobs pass on GitHub's runners. Done; see Verified.
 - Roadmap: C++ backtest kernel exposed to Python via pybind11, checked against the Python engine by the new tests.
 
 ---
