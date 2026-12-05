@@ -8,8 +8,15 @@ run worth keeping. Newest results at the top of each table.
 | Suite | File | What it checks |
 |---|---|---|
 | `OrderBook.*` | `cpp/tests/test_order_book.cpp` | Smoke tests on an empty book |
-| `Matching.*` | `cpp/tests/test_matching.cpp` | One hand-written case per matching rule (the stage-1 spec, D-004) |
-| `Differential.*` | `cpp/tests/test_differential.cpp` | Random operation streams run against `OrderBook` and a naive oracle (`cpp/tests/reference_book.hpp`); every step must agree (D-007) |
+| `Matching/*` | `cpp/tests/test_matching.cpp` | One hand-written case per matching rule (the stage-1 spec, D-004); typed, runs on both books |
+| `Differential/*` | `cpp/tests/test_differential.cpp` | Random operation streams run against each book and a naive oracle (`cpp/tests/reference_book.hpp`); every step must agree (D-007); typed, runs on both books |
+| `OrderBookWindow.*` | `cpp/tests/test_order_book_window.cpp` | Tick-window growth in both directions, best price after growth, the max-window error, volume queries outside the window (D-009) |
+| `FlatIdMap.*` | `cpp/tests/test_flat_id_map.cpp` | Order-id index edge cases, growth, and 500,000 random steps against `std::unordered_map` (D-010) |
+| `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
+
+Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
+and `OrderBook` (optimized). Total: **60 tests** — 2 smoke, 19 × 2 matching,
+5 × 2 differential, 4 window, 4 flat map, 2 API.
 
 ### Differential scenarios
 
@@ -22,10 +29,12 @@ failure can be replayed exactly.
 | CancelHeavyFlow | 11–13 | 45 / 5 / 50 % | ±20 ticks | Cancel-dominated flow, as in real books |
 | MarketHeavyFlow | 21–23 | 55 / 30 / 15 % | ±20 ticks | Market orders sweeping several levels |
 | DeepQueues | 31–33 | 65 / 10 / 25 % | ±3 ticks | Long FIFO queues; fills and cancels deep in a queue |
+| WidePriceRange | 41–43 | 60 / 10 / 30 % | ±5,000 ticks | Prices beyond the initial ±2,048-tick window, so the window grows in both directions (added in stage 3) |
 
 After **every** operation: trades (maker, taker, price, quantity), cancel
 result, best bid, best ask and order count must match. Every 64 operations:
-resting volume at every price in the band, on both sides.
+resting volume on both sides — at every price in the band when the band is
+±50 ticks or less, otherwise at 64 random prices in the band.
 
 ## How to run
 
@@ -46,6 +55,9 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-05 | stage 3 (uncommitted) | Release `-O3`, `OrderBook` only | 1,000,000 | 17 | 5/5 scenarios pass | 9,296,491 | 84 | 6.4 s |
+| 2026-12-05 | stage 3 (uncommitted) | Debug + ASan/UBSan | 200,000 | 17 per book | 60/60 pass, no sanitizer reports | — | — | — |
+| 2026-12-05 | stage 3 (uncommitted) | Release `-O3` | 20,000 | 17 per book | 60/60 pass | — | — | — |
 | 2026-12-05 | stage 2 (uncommitted) | Release `-O3` | 1,000,000 | 14 | 25/25 pass | 7,598,636 | 84 | 6.2 s |
 | 2026-12-05 | stage 2 (uncommitted) | Release `-O3` | 200,000 | 14 | 25/25 pass | 1,518,496 | 76 | 1.2 s |
 | 2026-12-05 | stage 2 (uncommitted) | Debug + ASan/UBSan | 200,000 | 14 | 25/25 pass, no sanitizer reports | — | — | — |
@@ -55,8 +67,38 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 ## Mutation testing
 
 A test suite is only useful if it fails when the code is wrong. Each mutant
-below plants one realistic bug in `cpp/src/order_book.cpp`; the suite must
-fail on every one. Numbers are failing test cases.
+below plants one realistic bug; the suite must fail on every one. Numbers are
+failing test cases.
+
+**Run 3 — 2026-12-05, optimized `OrderBook` (stage 3, 60 tests)**
+
+Mutants target the new code: the intrusive FIFO, the tick window, the order-id
+index and the buffered API (`cpp/src/order_book.cpp`,
+`cpp/include/alphaloop/detail/flat_id_map.hpp`).
+
+| Mutant | Bug planted | Result | Failing tests (`OrderBook` only) |
+|---|---|---|---|
+| M1 | New node not linked back to the old tail | killed (6) | Differential ×5, Matching ×1 |
+| M2 | Unlink does not update the level tail | killed (6) | Differential ×5, API ×1 |
+| M3 | New queue head keeps a stale `prev` link after a fill | killed (5) | Differential ×5 only |
+| M4 | Best price never improves when a better level appears | killed (10) | Differential ×5, Matching ×3, API ×1, Window ×1 |
+| M5 | Best price rescanned when a non-best level empties | killed (6) | Differential ×5, API ×1 |
+| M6 | Levels copied to the wrong offset when the window grows downward | killed (2) | Window ×1, Differential (WidePriceRange) |
+| M7 | No max-window check | killed (1) | Window ×1 |
+| M8 | Cancel leaves the id in the index | killed (8) | Differential ×5, Matching ×2, API ×1 |
+| M9 | Fully filled maker left in the index | killed (10) | Differential ×5, Matching ×4, API ×1 |
+| M10 | Buffered submit does not clear the buffer | killed (2) | API ×2 |
+| M11 | `volume_at` reads without a window bounds check | killed | Differential (WidePriceRange) in one run; segfault in the other |
+| M12 | Backward-shift deletion uses `>` instead of `>=` | killed (6) | Differential ×5, FlatIdMap ×1 |
+| M13 | No backward shift on erase | killed (6) | Differential ×5, FlatIdMap ×1 |
+| M14 | Index grows only when completely full | killed | timeout: the probe loop never terminates on a full table |
+
+**Score: 14/14 mutants killed** (run twice; same verdicts).
+
+Notes:
+- **The differential suite is the main safety net for the optimized code.** It caught 11 of 14 mutants, and it was the only suite to catch M3, a stale link that corrupts a queue only after a later cancel. No hand-written case reproduces that sequence.
+- **M11 is undefined behaviour.** It is an out-of-bounds read. In the first run, the stray read returned a wrong volume and WidePriceRange failed. In the second, it segfaulted. The window unit test for out-of-window volume missed it both times. Bugs like this are why the suite also runs under ASan.
+- **M6 and M11 only trigger once prices leave the initial ±2,048-tick window.** Before stage 3, no test grew the window: every differential band was ±20 ticks or less. Review of the new code found that gap, and it was closed with `OrderBookWindow.*` and WidePriceRange before this run.
 
 **Run 2 — 2026-12-05, final stage-2 suite (25 tests)**
 

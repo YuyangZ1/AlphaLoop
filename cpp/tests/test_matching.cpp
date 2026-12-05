@@ -5,7 +5,7 @@
 
 #include <vector>
 
-#include "alphaloop/order_book.hpp"
+#include "book_types.hpp"
 
 using namespace alphaloop;
 
@@ -29,10 +29,14 @@ void expect_trade(const Trade& t, OrderId maker, OrderId taker, Price price,
 
 }  // namespace
 
+template <class Book>
+class Matching : public ::testing::Test {};
+TYPED_TEST_SUITE(Matching, alphaloop::testing::BookTypes, alphaloop::testing::BookName);
+
 // ---- Resting ---------------------------------------------------------------
 
-TEST(Matching, NonCrossingLimitOrderRests) {
-  OrderBook book;
+TYPED_TEST(Matching, NonCrossingLimitOrderRests) {
+  TypeParam book;
   auto trades = book.submit(limit(1, Side::Buy, 10'000, 100));
 
   EXPECT_TRUE(trades.empty());
@@ -42,8 +46,8 @@ TEST(Matching, NonCrossingLimitOrderRests) {
   EXPECT_EQ(book.order_count(), 1u);
 }
 
-TEST(Matching, BestBidIsHighestAndBestAskIsLowest) {
-  OrderBook book;
+TYPED_TEST(Matching, BestBidIsHighestAndBestAskIsLowest) {
+  TypeParam book;
   book.submit(limit(1, Side::Buy, 9'990, 10));
   book.submit(limit(2, Side::Buy, 9'995, 10));
   book.submit(limit(3, Side::Sell, 10'010, 10));
@@ -53,8 +57,8 @@ TEST(Matching, BestBidIsHighestAndBestAskIsLowest) {
   EXPECT_EQ(book.best_ask(), 10'005);
 }
 
-TEST(Matching, OrdersAtSamePriceAggregateVolume) {
-  OrderBook book;
+TYPED_TEST(Matching, OrdersAtSamePriceAggregateVolume) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 30));
   book.submit(limit(2, Side::Sell, 10'000, 20));
 
@@ -64,8 +68,8 @@ TEST(Matching, OrdersAtSamePriceAggregateVolume) {
 
 // ---- Crossing --------------------------------------------------------------
 
-TEST(Matching, CrossingLimitTradesAtMakerPrice) {
-  OrderBook book;
+TYPED_TEST(Matching, CrossingLimitTradesAtMakerPrice) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 100));
   auto trades = book.submit(limit(2, Side::Buy, 10'010, 100));
 
@@ -76,8 +80,8 @@ TEST(Matching, CrossingLimitTradesAtMakerPrice) {
   EXPECT_FALSE(book.best_ask().has_value());
 }
 
-TEST(Matching, TakerRemainderRestsAfterPartialFill) {
-  OrderBook book;
+TYPED_TEST(Matching, TakerRemainderRestsAfterPartialFill) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 40));
   auto trades = book.submit(limit(2, Side::Buy, 10'000, 100));
 
@@ -88,8 +92,8 @@ TEST(Matching, TakerRemainderRestsAfterPartialFill) {
   EXPECT_FALSE(book.best_ask().has_value());
 }
 
-TEST(Matching, MakerRemainderStaysAfterPartialFill) {
-  OrderBook book;
+TYPED_TEST(Matching, MakerRemainderStaysAfterPartialFill) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 100));
   auto trades = book.submit(limit(2, Side::Buy, 10'000, 30));
 
@@ -99,8 +103,8 @@ TEST(Matching, MakerRemainderStaysAfterPartialFill) {
   EXPECT_EQ(book.order_count(), 1u);
 }
 
-TEST(Matching, TimePriorityWithinPriceLevel) {
-  OrderBook book;
+TYPED_TEST(Matching, TimePriorityWithinPriceLevel) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 50));
   book.submit(limit(2, Side::Sell, 10'000, 50));
   auto trades = book.submit(limit(3, Side::Buy, 10'000, 70));
@@ -111,8 +115,8 @@ TEST(Matching, TimePriorityWithinPriceLevel) {
   EXPECT_EQ(book.volume_at(Side::Sell, 10'000), 30u);
 }
 
-TEST(Matching, PricePriorityAcrossLevels) {
-  OrderBook book;
+TYPED_TEST(Matching, PricePriorityAcrossLevels) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'002, 10));
   book.submit(limit(2, Side::Sell, 10'000, 10));
   book.submit(limit(3, Side::Sell, 10'001, 10));
@@ -125,8 +129,8 @@ TEST(Matching, PricePriorityAcrossLevels) {
   EXPECT_EQ(book.volume_at(Side::Sell, 10'002), 5u);
 }
 
-TEST(Matching, LimitOrderNeverTradesThroughItsPrice) {
-  OrderBook book;
+TYPED_TEST(Matching, LimitOrderNeverTradesThroughItsPrice) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 10));
   book.submit(limit(2, Side::Sell, 10'005, 10));
   auto trades = book.submit(limit(3, Side::Buy, 10'002, 20));
@@ -138,8 +142,8 @@ TEST(Matching, LimitOrderNeverTradesThroughItsPrice) {
   EXPECT_EQ(book.best_ask(), 10'005);
 }
 
-TEST(Matching, SellSideMatchesHighestBidFirst) {
-  OrderBook book;
+TYPED_TEST(Matching, SellSideMatchesHighestBidFirst) {
+  TypeParam book;
   book.submit(limit(1, Side::Buy, 9'998, 10));
   book.submit(limit(2, Side::Buy, 10'000, 10));
   auto trades = book.submit(limit(3, Side::Sell, 9'998, 15));
@@ -152,8 +156,8 @@ TEST(Matching, SellSideMatchesHighestBidFirst) {
 
 // ---- Market orders ---------------------------------------------------------
 
-TEST(Matching, MarketOrderSweepsLevelsAndNeverRests) {
-  OrderBook book;
+TYPED_TEST(Matching, MarketOrderSweepsLevelsAndNeverRests) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 10));
   book.submit(limit(2, Side::Sell, 10'001, 10));
   auto trades = book.submit(market(3, Side::Buy, 15));
@@ -165,8 +169,8 @@ TEST(Matching, MarketOrderSweepsLevelsAndNeverRests) {
   EXPECT_EQ(book.order_count(), 1u);
 }
 
-TEST(Matching, MarketOrderRemainderIsDiscardedWhenLiquidityRunsOut) {
-  OrderBook book;
+TYPED_TEST(Matching, MarketOrderRemainderIsDiscardedWhenLiquidityRunsOut) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 10));
   auto trades = book.submit(market(2, Side::Buy, 50));
 
@@ -176,8 +180,8 @@ TEST(Matching, MarketOrderRemainderIsDiscardedWhenLiquidityRunsOut) {
   EXPECT_EQ(book.order_count(), 0u);
 }
 
-TEST(Matching, MarketOrderOnEmptyBookDoesNothing) {
-  OrderBook book;
+TYPED_TEST(Matching, MarketOrderOnEmptyBookDoesNothing) {
+  TypeParam book;
   auto trades = book.submit(market(1, Side::Sell, 10));
 
   EXPECT_TRUE(trades.empty());
@@ -186,8 +190,8 @@ TEST(Matching, MarketOrderOnEmptyBookDoesNothing) {
 
 // ---- Cancels ---------------------------------------------------------------
 
-TEST(Matching, CancelRemovesRestingOrder) {
-  OrderBook book;
+TYPED_TEST(Matching, CancelRemovesRestingOrder) {
+  TypeParam book;
   book.submit(limit(1, Side::Buy, 10'000, 100));
 
   EXPECT_TRUE(book.cancel(1));
@@ -196,8 +200,8 @@ TEST(Matching, CancelRemovesRestingOrder) {
   EXPECT_FALSE(book.cancel(1));  // already gone
 }
 
-TEST(Matching, CancelPreservesQueueOrderOfOthers) {
-  OrderBook book;
+TYPED_TEST(Matching, CancelPreservesQueueOrderOfOthers) {
+  TypeParam book;
   book.submit(limit(1, Side::Buy, 10'000, 10));
   book.submit(limit(2, Side::Buy, 10'000, 10));
   book.submit(limit(3, Side::Buy, 10'000, 10));
@@ -209,8 +213,8 @@ TEST(Matching, CancelPreservesQueueOrderOfOthers) {
   expect_trade(trades[1], 3, 4, 10'000, 10);
 }
 
-TEST(Matching, CancelPartiallyFilledOrderRemovesRemainder) {
-  OrderBook book;
+TYPED_TEST(Matching, CancelPartiallyFilledOrderRemovesRemainder) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 100));
   book.submit(limit(2, Side::Buy, 10'000, 40));
 
@@ -219,8 +223,8 @@ TEST(Matching, CancelPartiallyFilledOrderRemovesRemainder) {
   EXPECT_FALSE(book.best_ask().has_value());
 }
 
-TEST(Matching, CancelReducesLevelVolumeWhenOthersRemain) {
-  OrderBook book;
+TYPED_TEST(Matching, CancelReducesLevelVolumeWhenOthersRemain) {
+  TypeParam book;
   book.submit(limit(1, Side::Buy, 10'000, 30));
   book.submit(limit(2, Side::Buy, 10'000, 50));
   ASSERT_TRUE(book.cancel(1));
@@ -230,8 +234,8 @@ TEST(Matching, CancelReducesLevelVolumeWhenOthersRemain) {
   EXPECT_EQ(book.order_count(), 1u);
 }
 
-TEST(Matching, FullyFilledOrderCannotBeCancelled) {
-  OrderBook book;
+TYPED_TEST(Matching, FullyFilledOrderCannotBeCancelled) {
+  TypeParam book;
   book.submit(limit(1, Side::Sell, 10'000, 10));
   book.submit(limit(2, Side::Buy, 10'000, 10));
 
@@ -240,8 +244,8 @@ TEST(Matching, FullyFilledOrderCannotBeCancelled) {
 
 // ---- Input guards ----------------------------------------------------------
 
-TEST(Matching, ZeroQuantityOrderIsIgnored) {
-  OrderBook book;
+TYPED_TEST(Matching, ZeroQuantityOrderIsIgnored) {
+  TypeParam book;
   auto trades = book.submit(limit(1, Side::Buy, 10'000, 0));
 
   EXPECT_TRUE(trades.empty());

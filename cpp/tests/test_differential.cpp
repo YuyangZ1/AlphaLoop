@@ -14,13 +14,15 @@
 #include <string>
 #include <vector>
 
-#include "alphaloop/order_book.hpp"
+#include "book_types.hpp"
 #include "reference_book.hpp"
 
 using namespace alphaloop;
 using alphaloop::testing::ReferenceBook;
 
 namespace {
+
+bool this_has_fatal_failure() { return ::testing::Test::HasFatalFailure(); }
 
 constexpr Price kMidPrice = 10'000;
 
@@ -53,6 +55,7 @@ struct Mix {
 // grows without limit; at 40% it stays in the tens of orders.
 constexpr int kLiveCancelPct = 40;
 
+template <class Book>
 void run_differential(std::uint64_t seed, Mix mix) {
   std::mt19937_64 rng(seed);
   std::uniform_int_distribution<int> pct(0, 99);
@@ -60,7 +63,7 @@ void run_differential(std::uint64_t seed, Mix mix) {
   std::uniform_int_distribution<Quantity> qty(1, 100);
   std::bernoulli_distribution buy(0.5);
 
-  OrderBook book;
+  Book book;
   ReferenceBook ref;
   OrderId next_id = 1;
   std::size_t total_trades = 0;
@@ -101,10 +104,18 @@ void run_differential(std::uint64_t seed, Mix mix) {
     max_depth = std::max(max_depth, book.order_count());
 
     if (step % 64 == 0) {
-      for (Price p = kMidPrice - mix.band; p <= kMidPrice + mix.band; ++p) {
+      // Narrow bands: check every price. Wide bands: check 64 random prices,
+      // which keeps the O(depth) oracle affordable.
+      auto check = [&](Price p) {
         ASSERT_EQ(book.volume_at(Side::Buy, p), ref.volume_at(Side::Buy, p)) << "bid p=" << p;
         ASSERT_EQ(book.volume_at(Side::Sell, p), ref.volume_at(Side::Sell, p)) << "ask p=" << p;
+      };
+      if (mix.band <= 50) {
+        for (Price p = kMidPrice - mix.band; p <= kMidPrice + mix.band; ++p) check(p);
+      } else {
+        for (int k = 0; k < 64; ++k) check(price(rng));
       }
+      if (this_has_fatal_failure()) return;
     }
   }
 
@@ -116,35 +127,48 @@ void run_differential(std::uint64_t seed, Mix mix) {
 
 }  // namespace
 
+template <class Book>
+class Differential : public ::testing::Test {};
+TYPED_TEST_SUITE(Differential, alphaloop::testing::BookTypes, alphaloop::testing::BookName);
+
 // Balanced flow: frequent crossing, partial fills and cancels.
-TEST(Differential, BalancedFlow) {
+TYPED_TEST(Differential, BalancedFlow) {
   for (std::uint64_t seed : {1u, 2u, 3u, 4u, 5u}) {
-    run_differential(seed, {60, 10});
-    if (HasFatalFailure()) return;  // stop at the first failing seed
+    run_differential<TypeParam>(seed, {60, 10});
+    if (this->HasFatalFailure()) return;  // stop at the first failing seed
   }
 }
 
 // Cancel-heavy flow, close to real order books where most orders are cancelled.
-TEST(Differential, CancelHeavyFlow) {
+TYPED_TEST(Differential, CancelHeavyFlow) {
   for (std::uint64_t seed : {11u, 12u, 13u}) {
-    run_differential(seed, {45, 5});
-    if (HasFatalFailure()) return;  // stop at the first failing seed
+    run_differential<TypeParam>(seed, {45, 5});
+    if (this->HasFatalFailure()) return;  // stop at the first failing seed
   }
 }
 
 // Aggressive flow: many market orders sweeping several levels.
-TEST(Differential, MarketHeavyFlow) {
+TYPED_TEST(Differential, MarketHeavyFlow) {
   for (std::uint64_t seed : {21u, 22u, 23u}) {
-    run_differential(seed, {55, 30});
-    if (HasFatalFailure()) return;  // stop at the first failing seed
+    run_differential<TypeParam>(seed, {55, 30});
+    if (this->HasFatalFailure()) return;  // stop at the first failing seed
   }
 }
 
 // Narrow price band: few levels with long FIFO queues, stressing time
 // priority, partial fills deep in a queue, and cancels from the middle.
-TEST(Differential, DeepQueues) {
+TYPED_TEST(Differential, DeepQueues) {
   for (std::uint64_t seed : {31u, 32u, 33u}) {
-    run_differential(seed, {65, 10, /*band=*/3});
-    if (HasFatalFailure()) return;  // stop at the first failing seed
+    run_differential<TypeParam>(seed, {65, 10, /*band=*/3});
+    if (this->HasFatalFailure()) return;  // stop at the first failing seed
+  }
+}
+
+// Wide price band (wider than OrderBook's initial window) so the tick-indexed
+// window must grow during the run; prices are sparse across levels.
+TYPED_TEST(Differential, WidePriceRange) {
+  for (std::uint64_t seed : {41u, 42u, 43u}) {
+    run_differential<TypeParam>(seed, {60, 10, /*band=*/5'000});
+    if (this->HasFatalFailure()) return;  // stop at the first failing seed
   }
 }
