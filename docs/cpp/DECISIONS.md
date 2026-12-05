@@ -111,3 +111,106 @@ and so on). Stage 3 will rewrite the internals for speed and needs a safety net.
 **Alternatives.** Property checks only (invariants such as "best bid < best ask") — weaker: they cannot detect a wrong but internally consistent fill order.
 
 **Consequences.** The optimized book in stage 3 must pass this suite unchanged. The suite's strength is measured by mutation testing; results are in TESTING.md.
+
+---
+
+## D-008 · Keep the stage-1 book as `MapOrderBook`; test both through one suite
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Decision.** Before optimizing, the stage-1 implementation was copied unchanged
+to `MapOrderBook` (`map_order_book.hpp/.cpp`). `OrderBook` is the optimized
+book. `Matching.*` and `Differential.*` are typed GoogleTest suites
+(`cpp/tests/book_types.hpp`) that run every case against both.
+
+**Why.**
+- The benchmark needs a fixed baseline in the same binary, so every optimization is measured against the same reference under the same conditions.
+- Running one suite against both proves the optimized book has exactly the stage-1 behaviour; a separate copy of the tests could drift.
+
+**Consequences.** Test count doubles for the shared suites. `MapOrderBook` is
+not optimized further; it exists as a baseline and as a second implementation
+for comparison.
+
+---
+
+## D-009 · Pooled nodes, intrusive FIFO, tick-indexed price levels (O1, O2)
+**Date:** 2026-12-05 · **Status:** accepted · **Supersedes:** the data structures of D-005 for `OrderBook`
+
+**Context.** The baseline profile spent 61.2% of samples in `malloc`/`free`:
+one `std::list` node per resting order and one `std::map` node per new price
+level.
+
+**Decision.**
+- **O1.** Resting orders are `Node`s in one `std::vector`, reused through a free list. Each price level is a doubly linked FIFO of node indices (`uint32_t`), so resting, filling and cancelling an order never allocates once the pool has grown.
+- **O2.** Each side stores its levels in a contiguous array indexed by `price - base`. The side tracks its best price and its number of non-empty levels. When the best level empties, the next best is found by scanning away from the touch; every other non-empty level is worse, so the scan is bounded by the gap to the next level.
+- The window starts at ±2,048 ticks around the first price and grows geometrically when a price falls outside it.
+
+**Why indices, not pointers.** Indices stay valid when the pool vector grows; pointers would not.
+
+**Limitation (documented in `order_book.hpp`).** One side's resting prices must
+fit within `kMaxWindowTicks` = 2^22 ticks; `submit` throws `std::length_error`
+otherwise. Real exchanges enforce price bands far narrower than this. The scan
+after a level empties is O(gap); in a book with sparse levels far apart it
+would be slow, which is acceptable for the near-touch flow this engine targets.
+
+**Alternatives.** A sorted vector of levels (O(L) inserts); a bitmap of
+non-empty levels to make the scan O(gap / 64) — not needed at measured gaps.
+
+**Result.** O1: 11.5 → 14.9 M ops/s; O2: → 18.2 M ops/s (BENCHMARKS.md).
+
+---
+
+## D-010 · Flat open-addressing map for the order-id index (O3)
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Context.** After O2, `std::unordered_map` still allocated one node per
+resting order and every cancel chased a pointer into a scattered node.
+
+**Decision.** `detail::FlatIdMap` (`include/alphaloop/detail/flat_id_map.hpp`):
+- One flat slot array, power-of-two capacity, load factor ≤ 1/2, splitmix64 hash so sequential ids spread evenly.
+- Linear probing; erase uses **backward-shift deletion**, so there are no tombstones and probe lengths do not degrade under the cancel-heavy churn of a real book.
+- Stores only the node index (`uint32_t`); side and price are read from the node.
+
+**Verification.** `FlatIdMap.*` unit tests, including 500,000 random
+insert/erase/find steps compared against `std::unordered_map`. Mutation
+testing showed that breaking the backward shift is caught by both
+`FlatIdMap.*` and the differential suite.
+
+**Result.** 18.2 → 27.7 M ops/s; cancel p99 84 → 42 ns.
+
+---
+
+## D-011 · Buffered `submit(order, trades&)` overload (O4)
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Context.** After O3, 41.5% of samples were `malloc`/`free`, almost all from
+the `std::vector<Trade>` returned by every submit that trades.
+
+**Decision.** Add `void submit(const Order&, std::vector<Trade>& trades)`, which
+clears the buffer and appends trades. A caller that reuses one buffer never
+allocates once it has grown. The returning `submit` is kept for convenience and
+is a thin wrapper over the buffered one, so there is one matching path.
+
+**Why not change the return type** (e.g. return a span into an internal
+buffer): the returned view would be invalidated by the next call, which is an
+easy misuse. An explicit caller-owned buffer makes ownership obvious.
+
+**Verification.** `OrderBookApi.*`: the buffer is cleared before each call, and
+the two overloads produce identical trades over 200,000 random operations.
+
+**Result.** 27.7 → 47.5 M ops/s, p99.9 292 → 125 ns; allocation share 0.0%.
+
+---
+
+## D-012 · Benchmark methodology
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Decision.**
+- **Pre-generated flow.** Operations are generated before timing (`cpp/bench/order_flow.hpp`), so random-number generation and bookkeeping are not measured. Each run replays the same stream into a fresh book.
+- **Steady state before timing.** 10,000 prefill orders and 200,000 untimed warm-up operations, then 2,000,000 timed operations.
+- **Depth-proportional cancels.** A cancel hits a live order with probability depth / 10,000. A first version used a fixed rate and the book drained to 5 orders by the end of the run, which measured an almost empty book. The proportional rule holds depth at 1,629–2,960 orders.
+- **Medians of 5 runs**; throughput from one clock read around the stream, latency from a read around every operation; a checksum over all trades guards against the compiler removing work and proves every implementation did identical work.
+
+**Known limits of the measurement.**
+- `steady_clock` on Apple M1 has 41.67 ns resolution, so latency percentiles are quantized and very fast operations report 0 ns.
+- Run-to-run noise is up to 3%; smaller differences are not claimed.
+- One machine, one compiler, single-threaded; no `-march=native` or LTO.

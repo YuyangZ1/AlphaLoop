@@ -19,6 +19,46 @@ Entry template:
 
 ---
 
+## 2026-12-05 — Stage 3: benchmark harness and optimized order book
+**Stage:** 3   **Branch:** feat/cpp-benchmarks
+
+### Done
+- Kept the stage-1 book as `MapOrderBook` and made `Matching` and `Differential` typed suites that run on both books (D-008).
+- Benchmark harness: `cpp/bench/order_flow.hpp` (pre-generated synthetic order flow at steady-state depth) and `cpp/bench/bench_main.cpp` (`engine_bench`: throughput, p50 / p99 / p99.9 overall and per operation type, trade checksum). Methodology in D-012.
+- Recorded the baseline and a profile before changing any code, then optimized `OrderBook` in four measured steps, each chosen from the previous profile:
+  - O1 — pooled nodes and an index-linked FIFO per level (D-009)
+  - O2 — tick-indexed price-level array per side (D-009)
+  - O3 — `FlatIdMap`, an open-addressing order-id index with backward-shift deletion (D-010)
+  - O4 — `submit(order, trades&)` overload that writes into a caller-owned buffer (D-011)
+- New tests: `OrderBookWindow.*`, `FlatIdMap.*`, `OrderBookApi.*`, and the WidePriceRange differential scenario. 25 → 60 tests.
+
+### Results
+| | Throughput | p99 | p99.9 |
+|---|---:|---:|---:|
+| `MapOrderBook` (baseline) | 11.5 M ops/s | 542 ns | 792 ns |
+| `OrderBook`, buffered submit | **47.4 M ops/s** | **84 ns** | **125 ns** |
+
+The allocator's share of the profile dropped from 61.2% to 0.0%. Per-step numbers are in [BENCHMARKS.md](BENCHMARKS.md).
+
+### Verified
+- 60/60 tests pass in Release and under ASan/UBSan (200,000 ops/seed).
+- The `OrderBook` differential soak ran 1,000,000 ops/seed × 17 seeds: 17M operations and 9.3M trades, every step identical to the oracle.
+- Mutation testing on the new code killed 14/14 mutants in two runs ([TESTING.md](TESTING.md), run 3).
+- Every implementation produces the same benchmark checksum (25,677,870).
+
+### Issues / learnings
+- **The first benchmark measured an empty book.** Cancels hit live orders at a fixed rate, so the book drained from 10,000 orders to 5 during the run, so the early numbers described a near-empty book, not a realistic one. Making cancels depth-proportional and adding a warm-up phase holds depth at 1,629–2,960. Those early numbers were discarded.
+- **Profile first, then optimize.** Each step targeted the largest cost in the previous profile. After O3, the order book itself was fast, but 41.5% of the time went to allocating the returned trade vector, which was an API problem rather than a data-structure one.
+- **New code needs new tests.** The tick window's growth path was never executed by the existing suites, whose price bands were ±20 ticks against a ±2,048-tick initial window. It is now covered by unit tests and the WidePriceRange scenario. Mutation testing confirmed both growth bugs (M6, M11) are caught.
+- **An out-of-bounds read can pass or crash from run to run.** Mutant M11 failed on an assertion in one run and segfaulted in the other, which is why the sanitizer build is part of verification.
+- **The clock limits what can be claimed.** At 41.67 ns resolution, cancel p50 reads 0 ns, and p99 for the returning API moves between 209 and 250 ns from session to session. Only throughput and the tail percentiles are compared.
+- A scripted edit to the benchmark source failed its own check on one pattern and left the file unchanged. It was reapplied after all patterns were verified first.
+
+### Next
+- Stage 4: Python bindings (pybind11), CI on GitHub Actions (GCC and Clang, Release and sanitizer builds), and README updates with the benchmark results.
+
+---
+
 ## 2026-12-05 — Stage 2: differential testing and mutation testing
 **Stage:** 2   **Branch:** feat/cpp-orderbook
 
