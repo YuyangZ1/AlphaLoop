@@ -34,3 +34,6 @@ github-profile-README.md
 # Row-level CRSP-derived data (WRDS license: no redistribution; also large)
 data/strategy_biasfree/panel_audit.csv
 universe/sp500_constituents_biasfree.csv
+
+# C++ build output
+cpp/build*/
