@@ -38,8 +38,13 @@ Every stage is built so that future data cannot leak into past decisions.
 
 ## Tech Stack
 
-**Languages:** C++17 · Python  **Data:** pandas · NumPy · PyArrow  **Services:** Flask · PostgreSQL · SQLAlchemy · Redis
-**Infrastructure:** Docker Compose  **Market data & brokerage:** Massive · Alpaca · WRDS / CRSP
+| Layer | Tools |
+|---|---|
+| **Languages** | C++17 · Python |
+| **Data** | pandas · NumPy · PyArrow |
+| **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
+| **Infrastructure** | Docker Compose |
+| **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP |
 
 ## Quick Start
 
