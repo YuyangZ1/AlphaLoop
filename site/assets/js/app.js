@@ -8,8 +8,9 @@ import strategy from "./sections/strategy.js";
 import engine from "./sections/engine.js";
 import engineering from "./sections/engineering.js";
 import architecture from "./sections/architecture.js";
+import contact from "./sections/contact.js";
 
-const SECTIONS = [hero, strategy, engine, engineering, architecture];
+const SECTIONS = [hero, strategy, engine, engineering, architecture, contact];
 
 const cache = new Map();
 function load(name) {
