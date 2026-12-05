@@ -4,8 +4,17 @@
 import { h } from "../lib/chart.js";
 import { pct, num } from "../lib/format.js";
 import { statTiles } from "../lib/ui.js";
+import { AUTHOR, LINKS } from "../profile.js";
 
 const STAGES = ["Ingest", "Clean", "Split", "Signal", "Backtest", "Execute", "Audit"];
+
+function byline() {
+  const p = h("p", { class: "byline" }, h("span", { text: "Designed and built by " }), h("strong", { text: AUTHOR }));
+  const links = h("span", { class: "byline-links" });
+  for (const l of LINKS) links.append(h("a", { href: l.href, text: l.label }));
+  p.append(links);
+  return p;
+}
 
 export default {
   id: "top",
@@ -22,6 +31,7 @@ export default {
         h("p", { class: "eyebrow" }, h("span", { text: "Quant trading system · C++17 · Python" })),
         h("h1", {}, h("span", { class: "wordmark", text: "AlphaLoop" })),
         h("p", { class: "hero-sub", text: "A leakage-proof quant trading system in C++." }),
+        byline(),
         h("p", { class: "hero-body", text:
           "An equity strategy taken from raw market data to live orders in one closed loop. " +
           "Every stage is built so that future data cannot reach past decisions: the out-of-sample " +
