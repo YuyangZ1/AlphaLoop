@@ -1,0 +1,17 @@
+{
+ "python_tests": {
+  "unit": 50,
+  "integration": 15
+ },
+ "cpp_tests": 60,
+ "mutation": {
+  "python": [
+   13,
+   13
+  ],
+  "cpp": [
+   14,
+   14
+  ]
+ }
+}

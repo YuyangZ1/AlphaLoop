@@ -37,3 +37,6 @@ universe/sp500_constituents_biasfree.csv
 
 # C++ build output
 cpp/build*/
+
+# Built showcase site (python -m scripts.build_site)
+_site/
