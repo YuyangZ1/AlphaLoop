@@ -14,6 +14,7 @@ Every stage is built so that future data cannot leak into past decisions.
 
 ## Highlights
 
+- **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
@@ -36,6 +37,15 @@ Every stage is built so that future data cannot leak into past decisions.
 
 <sub>Out-of-sample, Dec 2025 – Jun 2026 · S&P 500 universe · monthly rebalance · 6-1 risk-adjusted momentum, top 20%, equal weight.</sub>
 
+### Matching engine
+
+| Implementation | Throughput | p99 | p99.9 |
+|---|---:|---:|---:|
+| `std::map` + `std::list` baseline | 11.5M ops/s | 542 ns | 792 ns |
+| **AlphaLoop `OrderBook`** | **47.4M ops/s** | **84 ns** | **125 ns** |
+
+<sub>2M-operation synthetic order flow (limit, market, cancel) at ~2,500 resting orders · single thread, Apple M1, Clang `-O3` · median of 5 runs. Method and per-optimization results in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md).</sub>
+
 ## Tech Stack
 
 | Layer | Tools |
@@ -43,6 +53,7 @@ Every stage is built so that future data cannot leak into past decisions.
 | **Languages** | C++17 · Python |
 | **Data** | pandas · NumPy · PyArrow |
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
+| **Build & test** | CMake · GoogleTest · ASan / UBSan |
 | **Infrastructure** | Docker Compose |
 | **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP |
 
@@ -57,9 +68,18 @@ curl localhost:8000/health        # check service and dependency status
 
 To run the full research pipeline from data download to backtest, see **[docs/USAGE.md](docs/USAGE.md)**.
 
+Build, test and benchmark the C++ engine:
+
+```bash
+cd cpp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+ctest --test-dir build                 # 60 GoogleTest cases
+./build/engine_bench --impl all        # baseline vs optimized
+```
+
 ## Roadmap
 
-- [ ] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
+- [x] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
 - [ ] **C++ backtest kernel** — exposed to Python via pybind11 for large parameter sweeps
 - [ ] **Testing & CI** — pytest + GoogleTest, GitHub Actions
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression
