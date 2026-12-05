@@ -92,3 +92,22 @@ GoogleTest.
 **Decision.** `submit` returns no trades and leaves the book unchanged when `quantity == 0`.
 
 **Why.** Resting an empty order would create a level whose total is zero and break the invariant that every level on the book has positive volume.
+
+---
+
+## D-007 · Randomized differential testing against a naive oracle
+**Date:** 2026-12-05 · **Status:** accepted
+
+**Context.** Hand-written cases cover the rules one at a time but not their
+interactions (a cancel in the middle of a queue that is later partially swept,
+and so on). Stage 3 will rewrite the internals for speed and needs a safety net.
+
+**Decision.**
+- Oracle: `ReferenceBook`, a flat vector scanned on every operation. It shares no code or data structures with `OrderBook`, so the same bug is unlikely in both.
+- Drive both with identical random streams from fixed seeds; compare all observable state after every step.
+- 40% of cancels target a live resting order, the rest target any id (filled, cancelled, unknown). Measured: at 20% or below the balanced flow's book grows without bound (1,784 orders after 200k steps at 20%; 5,924 at 10%), which is unrealistic and makes the O(n) oracle quadratic. At 40% depth stays under ~85.
+- Default 20,000 operations per seed keeps `ctest` fast; `ALPHALOOP_FUZZ_OPS` runs longer soaks.
+
+**Alternatives.** Property checks only (invariants such as "best bid < best ask") — weaker: they cannot detect a wrong but internally consistent fill order.
+
+**Consequences.** The optimized book in stage 3 must pass this suite unchanged. The suite's strength is measured by mutation testing; results are in TESTING.md.

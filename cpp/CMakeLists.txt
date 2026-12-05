@@ -37,6 +37,7 @@ if(ALPHALOOP_BUILD_TESTS)
   add_executable(engine_tests
     tests/test_order_book.cpp
     tests/test_matching.cpp
+    tests/test_differential.cpp
   )
   target_link_libraries(engine_tests PRIVATE alphaloop_engine GTest::gtest_main)
   include(GoogleTest)

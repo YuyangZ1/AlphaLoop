@@ -219,6 +219,17 @@ TEST(Matching, CancelPartiallyFilledOrderRemovesRemainder) {
   EXPECT_FALSE(book.best_ask().has_value());
 }
 
+TEST(Matching, CancelReducesLevelVolumeWhenOthersRemain) {
+  OrderBook book;
+  book.submit(limit(1, Side::Buy, 10'000, 30));
+  book.submit(limit(2, Side::Buy, 10'000, 50));
+  ASSERT_TRUE(book.cancel(1));
+
+  EXPECT_EQ(book.volume_at(Side::Buy, 10'000), 50u);
+  EXPECT_EQ(book.best_bid(), 10'000);
+  EXPECT_EQ(book.order_count(), 1u);
+}
+
 TEST(Matching, FullyFilledOrderCannotBeCancelled) {
   OrderBook book;
   book.submit(limit(1, Side::Sell, 10'000, 10));

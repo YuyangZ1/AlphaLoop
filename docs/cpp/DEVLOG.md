@@ -1,8 +1,9 @@
 # C++ Engine — Development Log
 
 A dated record of what was built, how it was verified, and what comes next.
-Newest entries at the top. Design rationale lives in [DECISIONS.md](DECISIONS.md);
-performance numbers live in [BENCHMARKS.md](BENCHMARKS.md).
+Newest entries at the top. Design rationale lives in [DECISIONS.md](DECISIONS.md); test inventory and
+verification results in [TESTING.md](TESTING.md); performance numbers in
+[BENCHMARKS.md](BENCHMARKS.md).
 
 Entry template:
 
@@ -15,6 +16,30 @@ Entry template:
 ### Issues / learnings
 ### Next
 ```
+
+---
+
+## 2026-12-05 — Stage 2: differential testing and mutation testing
+**Stage:** 2   **Branch:** feat/cpp-orderbook
+
+### Done
+- Added `ReferenceBook` (`cpp/tests/reference_book.hpp`), a naive flat-vector oracle, and `cpp/tests/test_differential.cpp` with four seeded scenarios (balanced, cancel-heavy, market-heavy, deep queues). Design in D-007.
+- Added `Matching.CancelReducesLevelVolumeWhenOthersRemain` after mutation testing exposed a gap.
+- Created [TESTING.md](TESTING.md) as the single place for test inventory, verification runs and mutation results.
+
+### Verified
+- 1,000,000 ops/seed × 14 seeds (14M operations, 7.6M trades) in Release: every step identical to the oracle, max book depth 84.
+- Full suite under ASan/UBSan at 200,000 ops/seed: 25/25 pass, no reports.
+- Mutation testing: 8/8 planted bugs killed by the unit tests and by the differential test independently.
+
+### Issues / learnings
+- **The first fuzzer was too weak.** Cancels picked random ids, most already gone, so the book only grew (9,500 orders after 200k steps). Runs slowed down quadratically and the book looked nothing like a real one. Targeting live orders 40% of the time keeps depth stable.
+- **A passing test proves little on its own.** Mutation testing showed the unit tests could not see a stale level total (M4) because every cancel test emptied its level.
+- **Verify the measurement before trusting it.** The first mutation run reported false misses: the mutated file was saved in the same second as the previous build, so `make` skipped recompiling. The script now forces and checks the rebuild.
+- A gtest `RecordProperty` call from a free function needs the `::testing::Test::` qualifier; one run used a stale binary after that compile error and its numbers were discarded.
+
+### Next
+- Stage 3: synthetic order-flow generator and a baseline benchmark of the current `std::map` / `std::list` book (throughput, p50 / p99 / p99.9 latency), recorded in BENCHMARKS.md before any optimization.
 
 ---
 
