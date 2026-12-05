@@ -12,10 +12,18 @@ endif()
 
 option(ALPHALOOP_BUILD_TESTS "Build unit tests" ON)
 option(ALPHALOOP_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+option(ALPHALOOP_WERROR "Treat warnings in engine and benchmark code as errors" OFF)
 
 if(ALPHALOOP_SANITIZE)
-  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
-  add_link_options(-fsanitize=address,undefined)
+  # -fno-sanitize-recover makes any undefined behaviour abort the test run
+  # instead of printing a report and continuing.
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
+endif()
+
+set(ALPHALOOP_WARNINGS -Wall -Wextra -Wpedantic)
+if(ALPHALOOP_WERROR)
+  list(APPEND ALPHALOOP_WARNINGS -Werror)
 endif()
 
 # ---- Engine library -------------------------------------------------------
@@ -24,7 +32,7 @@ add_library(alphaloop_engine
   src/map_order_book.cpp
 )
 target_include_directories(alphaloop_engine PUBLIC include)
-target_compile_options(alphaloop_engine PRIVATE -Wall -Wextra -Wpedantic)
+target_compile_options(alphaloop_engine PRIVATE ${ALPHALOOP_WARNINGS})
 
 # ---- Tests ----------------------------------------------------------------
 if(ALPHALOOP_BUILD_TESTS)
@@ -56,5 +64,5 @@ if(ALPHALOOP_BUILD_BENCH)
   add_executable(engine_bench bench/bench_main.cpp)
   target_include_directories(engine_bench PRIVATE bench)
   target_link_libraries(engine_bench PRIVATE alphaloop_engine)
-  target_compile_options(engine_bench PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_options(engine_bench PRIVATE ${ALPHALOOP_WARNINGS})
 endif()

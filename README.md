@@ -2,6 +2,7 @@
 
 **A Leakage-Proof Quant Trading System in C++**
 
+[![CI](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml/badge.svg)](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml)
 ![C++](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
@@ -19,6 +20,7 @@ Every stage is built so that future data cannot leak into past decisions.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
 - **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares Alpaca's 200 req/min budget across API workers; 1.69M bars upserted in chunked, idempotent batches.
+- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, with integration tests against live PostgreSQL and Redis.
 - **One-command deployment** — Flask API, PostgreSQL and Redis run together via Docker Compose.
 
 ## Architecture
@@ -53,7 +55,7 @@ Every stage is built so that future data cannot leak into past decisions.
 | **Languages** | C++17 · Python |
 | **Data** | pandas · NumPy · PyArrow |
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
-| **Build & test** | CMake · GoogleTest · ASan / UBSan |
+| **Build & test** | CMake · GoogleTest · pytest · ASan / UBSan · GitHub Actions |
 | **Infrastructure** | Docker Compose |
 | **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP |
 
@@ -77,10 +79,17 @@ ctest --test-dir build                 # 60 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
 ```
 
+Run the Python tests (integration tests need PostgreSQL and Redis, otherwise they are skipped; see [docs/TESTING.md](docs/TESTING.md)):
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
 ## Roadmap
 
 - [x] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
 - [ ] **C++ backtest kernel** — exposed to Python via pybind11 for large parameter sweeps
-- [ ] **Testing & CI** — pytest + GoogleTest, GitHub Actions
+- [x] **Testing & CI** — pytest + GoogleTest, GitHub Actions
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression
 - [ ] **Scheduled trading** — automated rebalances with a running P&L log

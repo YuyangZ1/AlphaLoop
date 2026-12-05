@@ -36,6 +36,9 @@ result, best bid, best ask and order count must match. Every 64 operations:
 resting volume on both sides — at every price in the band when the band is
 ±50 ticks or less, otherwise at 64 random prices in the band.
 
+These suites also run on every push and pull request in GitHub Actions (GCC
+and Clang, plus a sanitizer build); see D-013 and [../TESTING.md](../TESTING.md).
+
 ## How to run
 
 ```bash
@@ -46,7 +49,7 @@ ctest --test-dir build --output-on-failure
 # Longer fuzzing (default is 20,000 operations per seed)
 ALPHALOOP_FUZZ_OPS=1000000 ./build/engine_tests --gtest_filter='Differential.*'
 
-# AddressSanitizer + UBSan
+# AddressSanitizer + UBSan (any report aborts the run)
 cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DALPHALOOP_SANITIZE=ON
 cmake --build build-asan -j && ./build-asan/engine_tests
 ```
@@ -55,6 +58,9 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, GCC 13.3, Release, `-Werror` | 20,000 | 17 per book | 60/60 pass | — | — | — |
+| 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, Clang 18.1, Release, `-Werror` | 20,000 | 17 per book | 60/60 pass | — | — | — |
+| 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, Clang 18.1, Debug + ASan/UBSan (fatal) | 200,000 | 17 per book | 60/60 pass | — | — | — |
 | 2026-12-05 | stage 3 (uncommitted) | Release `-O3`, `OrderBook` only | 1,000,000 | 17 | 5/5 scenarios pass | 9,296,491 | 84 | 6.4 s |
 | 2026-12-05 | stage 3 (uncommitted) | Debug + ASan/UBSan | 200,000 | 17 per book | 60/60 pass, no sanitizer reports | — | — | — |
 | 2026-12-05 | stage 3 (uncommitted) | Release `-O3` | 20,000 | 17 per book | 60/60 pass | — | — | — |

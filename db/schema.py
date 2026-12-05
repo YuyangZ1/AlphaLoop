@@ -39,6 +39,10 @@ from db.engine import get_engine
 
 metadata = MetaData()
 
+# Long enough for every status the execution path writes, the longest being
+# "partial_needs_rebalance" (23). Was 16, which rejected replay outcomes.
+STATUS_LEN = 32
+
 bars = Table(
     "bars",
     metadata,
@@ -73,7 +77,7 @@ orders_audit = Table(
     Column("delta_dollars", Float),
     Column("qty", Float),
     Column("notional", Float),
-    Column("status", String(16)),
+    Column("status", String(STATUS_LEN)),
     Column("order_id", String(64)),
     Column("error", Text),
     Index("ix_audit_run", "run_id"),
@@ -82,9 +86,21 @@ orders_audit = Table(
 
 
 def init_db() -> None:
-    """Create all tables if they don't exist (idempotent)."""
+    """Create all tables if they don't exist, and migrate older ones (idempotent)."""
     engine = get_engine()
     metadata.create_all(engine)
+    # create_all never alters an existing table, so widen orders_audit.status
+    # in databases created before STATUS_LEN was raised. Widening a varchar is
+    # a catalog-only change in Postgres (no table rewrite).
+    with engine.begin() as conn:
+        current = conn.execute(text(
+            "SELECT character_maximum_length FROM information_schema.columns "
+            "WHERE table_name = 'orders_audit' AND column_name = 'status'"
+        )).scalar()
+        if current is not None and current < STATUS_LEN:
+            conn.execute(text(
+                f"ALTER TABLE orders_audit ALTER COLUMN status TYPE VARCHAR({STATUS_LEN})"
+            ))
 
 
 def ping() -> bool:
