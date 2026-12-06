@@ -19,6 +19,35 @@ Entry template:
 
 ---
 
+## 2026-12-06 — Backtest kernel in C++ (pybind11)
+**Stage:** roadmap   **Branch:** feat/cpp-backtest-kernel
+
+### Done
+- `cpp/include/alphaloop/backtest.hpp`, `cpp/src/backtest.cpp`: the research pipeline in C++. Risk-adjusted momentum and the volatility filter, monthly equal-weight portfolios with the same cut-off rules, the daily NAV with drifting weights and turnover cost, the metrics, and a sweep over parameter sets. Design in D-015.
+- `cpp/python/kernel_module.cpp`: pybind11 bindings (`backtest._kernel`), built by `scripts/build_kernel.sh`; `backtest/kernel.py` returns the same DataFrames as the Python functions.
+- 20 GoogleTest cases (`cpp/tests/test_backtest.cpp`), total 91; 21 pytest cases comparing the kernel with the Python reference (`tests/test_kernel.py`).
+- `scripts/sweep_backtest.py`: in-sample Sharpe for 96 parameter sets, and the site data (`site/data/sweep.json`) after checking every set against the reference. `scripts/bench_kernel.py`: the timing comparison.
+- The reference now passes `pct_change(fill_method=None)` explicitly (D-015). No published result changed.
+- CI: the Python job builds the kernel and requires its tests (`ALPHALOOP_REQUIRE_KERNEL=1`).
+- Site section 04 with the sweep heatmap and the speed and agreement figures ([../SITE.md](../SITE.md)).
+
+### Verified
+- Release 91/91; ASan + UBSan 91/91 with no reports. In `ubuntu:24.04`: GCC 13.3 and Clang 18.1 `-Werror` and the sanitizer build pass; the Python module builds with GCC and passes `tests/test_kernel.py` under Python 3.12 and pandas 3.1.2.
+- Against the reference on the real in-sample panel: all 96 sweep sets give identical picks (664 rebalances, 75,269 positions), NAV within 6.4e-16. The published in-sample and out-of-sample backtests are reproduced. [TESTING.md](TESTING.md#the-kernel-agrees-with-the-python-reference)
+- 260× faster than the reference per parameter set (107 ms → 0.41 ms, median of 3 runs); the 96-set grid in 39 ms. [BENCHMARKS.md](BENCHMARKS.md#backtest-kernel-python-module)
+- Mutation run 5: 12/12 mutants killed by GoogleTest and by the Python tests separately ([TESTING.md](TESTING.md)).
+
+### Issues / learnings
+- **A fused multiply-add changed one bit.** The first bit-for-bit quantile test failed by one unit in the last place: Clang on arm64 contracted `b − d × (1 − γ)` into an FMA, which rounds once where numpy rounds twice. A one-bit difference at a selection cut-off can flip a pick, so the kernel is now compiled with `-ffp-contract=off`.
+- **pandas 3 changes two defaults the reference relied on.** `pct_change()` no longer carries prices forward over gaps, and dates are stored in microseconds instead of nanoseconds. CI installs pandas 3. The first is now explicit in the reference; the second only affected how a test compared dates.
+- **The first port was only 12× faster.** The same algorithm in C++ helped less than expected because the reference's main cost is the work it does, not the language: rolling windows for all 375 days, read once a month. Computing month-end signals from running sums gave the rest.
+- **Mutation testing found dead code.** A rule zeroing the first day's return of a sliced panel survived every test because it could never matter: nothing is held before the first rebalance. Removed. It also showed three mutants caught only from Python; C++ tests now cover quantile rounding and cut-off ties directly.
+
+### Next
+- Roadmap: factor attribution (SPY comparison and a Fama-French regression), with an attribution panel on the site.
+
+---
+
 ## 2026-12-06 — The engine in the browser (WebAssembly)
 **Stage:** site   **Branch:** feat/site-orderbook-wasm
 

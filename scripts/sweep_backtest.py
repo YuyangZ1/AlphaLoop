@@ -1,0 +1,196 @@
+"""
+In-sample parameter sweep with the C++ backtest kernel.
+
+    python -m scripts.sweep_backtest            # print the Sharpe grid
+    python -m scripts.sweep_backtest --export --speed "$(python -m scripts.bench_kernel --json)"
+                                                # also write site/data/sweep.json
+
+Runs the full pipeline (signal, portfolio, backtest, metrics) for every
+combination of lookback and selection fraction, with every other parameter
+frozen as in data/strategy/params_is.json, on the in-sample panel only. The
+out-of-sample window is never loaded: it was run once with the frozen
+parameters, and a grid searched on it would be a fit to the test set.
+
+Before writing sweep.json, --export runs the Python reference on every set
+of the grid and checks the kernel against it: same picks on every rebalance,
+and the largest NAV difference. Both go into the file and onto the site.
+
+sweep.json holds derived results only (parameters and metrics), like
+strategy.json; `check_sweep_payload` enforces that on every export.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+import pandas as pd
+
+from backtest import kernel
+from splits.loader import load_in_sample
+
+ROOT = Path(__file__).resolve().parent.parent
+STRAT_DIR = ROOT / "data" / "strategy"
+SITE_DATA = ROOT / "site" / "data"
+
+LOOKBACK_MONTHS = list(range(1, 13))
+TOP_PCT = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50]
+COST_BPS = 5.0
+METRICS_OUT = ("sharpe", "cagr", "ann_vol", "max_drawdown", "total_return", "n_days")
+
+# Keys sweep.json may contain; anything else fails the export.
+SWEEP_KEYS = {
+    "top": {"window", "frozen", "axes", "chosen", "metrics", "cells", "speed", "parity"},
+    "window": {"start", "end", "days"},
+    "axes": {"lookback_months", "top_pct"},
+    "chosen": {"lookback_months", "top_pct"},
+    "cell": set(METRICS_OUT),
+    "speed": {"python_ms_per_set", "kernel_ms_per_set", "grid_sets", "python_sets_timed", "machine"},
+    "parity": {"sets", "rebalances", "position_rows", "pick_mismatches", "max_nav_rel_diff"},
+}
+
+
+def load_in_sample_panel() -> tuple[pd.DataFrame, dict]:
+    _, close = load_in_sample()
+    base = json.loads((STRAT_DIR / "params_is.json").read_text())
+    base = {k: base[k] for k in kernel.PARAM_KEYS}
+    return close, base
+
+
+def grid_from_base(base: dict) -> list[dict]:
+    return [dict(base, lookback_months=lb, top_pct=tp) for lb in LOOKBACK_MONTHS for tp in TOP_PCT]
+
+
+def check_against_reference(close: pd.DataFrame, grid: list[dict], cost_bps: float = COST_BPS) -> dict:
+    """Run the Python reference on every set and compare the kernel with it."""
+    from backtest.engine import run_backtest
+    from strategy.portfolio import build_positions
+    from strategy.signal import compute_filter_volatility, compute_risk_adjusted_momentum
+
+    panel = kernel.make_panel(close)
+    signals, vols = {}, {}
+    out = {"sets": len(grid), "rebalances": 0, "position_rows": 0,
+           "pick_mismatches": 0, "max_nav_rel_diff": 0.0}
+    for p in grid:
+        key = (p["lookback_months"], p["skip_months"])
+        if key not in signals:
+            signals[key] = compute_risk_adjusted_momentum(close, *key)
+        if p["vol_filter_months"] not in vols:
+            vols[p["vol_filter_months"]] = compute_filter_volatility(close, p["vol_filter_months"])
+        ref_pos = build_positions(
+            signals[key], vols[p["vol_filter_months"]], top_pct=p["top_pct"],
+            vol_filter_pct=p["vol_filter_pct"], max_weight=p["max_weight"],
+            min_universe_size=p["min_universe_size"],
+        )
+        ref_bt = run_backtest(ref_pos, close, cost_bps)
+        k_pos, k_bt = kernel.run_pipeline(close, p, cost_bps, panel=panel)
+
+        ref_picks = list(zip(pd.to_datetime(ref_pos["date"]), ref_pos["ticker"], ref_pos["weight"]))
+        k_picks = list(zip(k_pos["date"], k_pos["ticker"], k_pos["weight"]))
+        # Count rebalance dates whose picks or weights differ in any way.
+        dates = sorted(set(d for d, _, _ in ref_picks) | set(d for d, _, _ in k_picks))
+        for d in dates:
+            if [x for x in ref_picks if x[0] == d] != [x for x in k_picks if x[0] == d]:
+                out["pick_mismatches"] += 1
+        if list(k_bt.index) != list(ref_bt.index):
+            raise SystemExit(f"backtest dates differ for {p}")
+        rel = ((k_bt["nav"] - ref_bt["nav"]).abs() / ref_bt["nav"]).max()
+        out["max_nav_rel_diff"] = max(out["max_nav_rel_diff"], float(rel))
+        out["rebalances"] += len(dates)
+        out["position_rows"] += len(ref_pos)
+    return out
+
+
+def _round(v, digits=4):
+    return None if pd.isna(v) else round(float(v), digits)
+
+
+def build_payload(close: pd.DataFrame, base: dict, table: pd.DataFrame, speed: dict, parity: dict) -> dict:
+    cells = []
+    for lb in LOOKBACK_MONTHS:
+        row = []
+        for tp in TOP_PCT:
+            r = table[(table.lookback_months == lb) & (table.top_pct == tp)].iloc[0]
+            row.append({m: (int(r[m]) if m == "n_days" else _round(r[m])) for m in METRICS_OUT})
+        cells.append(row)
+    payload = {
+        "window": {
+            "start": str(close.index[0].date()),
+            "end": str(close.index[-1].date()),
+            "days": int(len(close)),
+        },
+        "frozen": {k: v for k, v in base.items() if k not in ("lookback_months", "top_pct")}
+        | {"cost_bps_per_side": COST_BPS},
+        "axes": {"lookback_months": LOOKBACK_MONTHS, "top_pct": TOP_PCT},
+        "chosen": {"lookback_months": base["lookback_months"], "top_pct": base["top_pct"]},
+        "metrics": list(METRICS_OUT),
+        "cells": cells,
+        "speed": speed,
+        "parity": parity,
+    }
+    check_sweep_payload(payload)
+    return payload
+
+
+def check_sweep_payload(payload: dict) -> None:
+    """Fail unless the payload has exactly the allowed, derived fields."""
+
+    def keys_ok(obj, allowed, where):
+        extra = set(obj) - allowed
+        if extra:
+            raise ValueError(f"sweep.json: unexpected keys at {where}: {sorted(extra)}")
+
+    keys_ok(payload, SWEEP_KEYS["top"], "top level")
+    keys_ok(payload["window"], SWEEP_KEYS["window"], "window")
+    keys_ok(payload["axes"], SWEEP_KEYS["axes"], "axes")
+    keys_ok(payload["chosen"], SWEEP_KEYS["chosen"], "chosen")
+    allowed_frozen = set(kernel.PARAM_KEYS) - {"lookback_months", "top_pct"} | {"cost_bps_per_side"}
+    keys_ok(payload["frozen"], allowed_frozen, "frozen")
+    for block in ("speed", "parity"):
+        if set(payload.get(block, {})) != SWEEP_KEYS[block]:
+            raise ValueError(f"sweep.json: {block} must have exactly {sorted(SWEEP_KEYS[block])}")
+    rows, cols = len(payload["axes"]["lookback_months"]), len(payload["axes"]["top_pct"])
+    if len(payload["cells"]) != rows or any(len(r) != cols for r in payload["cells"]):
+        raise ValueError("sweep.json: cells do not match the axes")
+    for row in payload["cells"]:
+        for cell in row:
+            keys_ok(cell, SWEEP_KEYS["cell"], "cell")
+            for k, v in cell.items():
+                if v is not None and not isinstance(v, (int, float)):
+                    raise ValueError(f"sweep.json: {k} is not a number")
+    if payload["chosen"]["lookback_months"] not in payload["axes"]["lookback_months"] or \
+            payload["chosen"]["top_pct"] not in payload["axes"]["top_pct"]:
+        raise ValueError("sweep.json: the chosen parameters are not on the grid")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--export", action="store_true", help="write site/data/sweep.json")
+    ap.add_argument("--speed", type=str, default=None,
+                    help="the JSON line printed by `python -m scripts.bench_kernel --json`")
+    args = ap.parse_args()
+    if args.export and not args.speed:
+        ap.error("--export needs --speed (run python -m scripts.bench_kernel --json)")
+
+    close, base = load_in_sample_panel()
+    table = kernel.sweep(close, grid_from_base(base), COST_BPS)
+    pd.set_option("display.width", 200)
+    print(f"In-sample Sharpe, {close.index[0].date()} to {close.index[-1].date()} "
+          f"(frozen: {base['lookback_months']}-month lookback, top {base['top_pct']:.0%})")
+    print(table.pivot(index="lookback_months", columns="top_pct", values="sharpe").round(2))
+
+    if args.export:
+        print("checking the kernel against the Python reference on every set...")
+        parity = check_against_reference(close, grid_from_base(base))
+        print(f"  {parity}")
+        if parity["pick_mismatches"]:
+            raise SystemExit("the kernel and the reference disagree; not exporting")
+        payload = build_payload(close, base, table, json.loads(args.speed), parity)
+        path = SITE_DATA / "sweep.json"
+        path.write_text(json.dumps(payload, indent=1) + "\n")
+        print(f"wrote {path.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,8 @@
 
 A public page that shows AlphaLoop's results without cloning the repository:
 strategy results, the matching-engine benchmarks, a live order book running the
-C++ engine in the browser, tests and CI, and the architecture. Published by GitHub Pages at
+C++ engine in the browser, the C++ backtest kernel and its in-sample parameter
+sweep, tests and CI, and the architecture. Published by GitHub Pages at
 **https://yuyangz1.github.io/AlphaLoop/**.
 
 ## Layout
@@ -20,7 +21,9 @@ site/
   tests/                     node --test unit tests (not deployed)
 cpp/wasm/                    session layer, speed test and JS bindings (D-014)
 scripts/build_wasm.sh        compiles the engine to site/assets/wasm/
-scripts/export_site_data.py  writes site/data/*.json
+scripts/export_site_data.py  writes site/data/*.json (except sweep.json)
+scripts/sweep_backtest.py    runs the kernel's in-sample sweep, writes site/data/sweep.json
+scripts/bench_kernel.py      times the pandas reference against the kernel
 scripts/build_site.py        assembles _site/ for preview and deployment
 scripts/demo/                records docs/demo.gif (the README demo) from the built site
 .github/workflows/pages.yml  builds and deploys on changes to main
@@ -58,6 +61,7 @@ vs Python kernel speed-up, return attribution, and paper-trading P&L.
 | `strategy.json` | Local research outputs (`data/strategy`, `data/clean`), which are not in the repository | By hand after a new backtest; committed |
 | `engine.json` | `docs/cpp/BENCHMARKS.md` Results table | `--only engine`; the Python CI job fails if the committed file is stale |
 | `engineering.json` | `pytest --collect-only`, `engine_tests --gtest_list_tests`, mutation scores in the testing records | `--only engineering` after test changes |
+| `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and a timing run | `python -m scripts.sweep_backtest --export --speed "$(python -m scripts.bench_kernel --json)"`; committed |
 
 ```bash
 python -m scripts.export_site_data               # all three; needs cpp/build/engine_tests
@@ -71,7 +75,9 @@ drawdown, metrics, tickers and portfolio weights. No prices, volumes or other
 per-ticker market data, and nothing derived row by row from CRSP/WRDS.
 `check_strategy_payload` enforces this on every export and in
 `tests/test_site_export.py`, using a field allow-list and range checks that a
-price series or a price in place of a weight would fail.
+price series or a price in place of a weight would fail. `sweep.json` has its
+own allow-list (`check_sweep_payload`): parameters and metrics per grid cell,
+nothing per ticker.
 
 ## README demo GIF
 
@@ -142,10 +148,28 @@ orders and fills are the same in every recording. All frames share one
 palette, seeded with the accent colours: a palette built from the frames
 alone merged the blue into gray, because the blue covers few pixels.
 
+**S-010 — The sweep heatmap.** One sequential hue: the reference palette's
+blue ramp, from step 700 (`#0e3d7e`) for the lowest Sharpe to step 100
+(`#cce3fd`) for the highest, so on the dark surface the weakest cells recede
+and the strongest stand out. A diverging scale would need a meaningful
+midpoint, and no Sharpe value here is one. Cells carry no numbers: 96 labels
+would crowd the grid, so values are in the tooltip (hover or keyboard focus)
+and in the table behind "Show all values". The frozen parameters are outlined
+in pearl and named in the legend, so they do not depend on colour.
+
+**S-011 — What the sweep may show.** In-sample results only, computed after
+the parameters were frozen. The section says where the frozen cell ranks (71
+of 96) instead of highlighting the best cell, and explains why picking the
+best would fit noise. The speed and agreement figures come from runs on the
+author's machine and are committed with the data; CI cannot regenerate them
+because the research data is not in the repository.
+
 ## Verification
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-06 | Backtest kernel section: headless Chrome at 1400 px and 420 px, with a heatmap cell hovered | Eight sections, no errors; tiles read 260×, 39 ms, 0 differing picks, < 1e-15. Fixed: the heatmap card touched the tiles above it |
+| 2026-12-06 | `sweep.json` export | Agreement check on all 96 sets before writing: 0 differing picks over 664 rebalances, NAV within 6.4e-16 |
 | 2026-12-06 | README on github.com after PR #8 (CI run 47629130665 on the PR and 47629305057 on `main`, all five jobs pass) | The Live demo badge, demo GIF, its link to the live section and the highlight render; the GIF animates |
 | 2026-12-06 | README demo GIF (`docs/demo.gif`, 880 × 712, 24.5 s, 577 KB) | Sampled frames checked by eye; accent colours exact after seeding the palette. Re-recorded with the committed scripts: 30 of 41 frames pixel-identical, the rest differ only in the timing of the row-flash animation and, on the last frame, the machine-dependent speed figures |
 | 2026-12-06 | Live order book deployed (PR #7; CI run 47627059440 on the PR and 47627393028 on `main`, all five jobs pass; Pages run 47627393029) | Live: seven sections, no errors; the module is served as `application/wasm`, the same size as the local build; orders, simulated flow and the speed test work on the live page, and the speed-test checksum (2,563,559 for 200,000 operations) equals the native build's |
@@ -161,6 +185,12 @@ alone merged the blue into gray, because the blue covers few pixels.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-06 — Backtest kernel section** (branch `feat/cpp-backtest-kernel`)
+- New section 04, "Kernel": four tiles (speed-up per parameter set, time for the full grid, picks that differ from Python, the largest NAV difference), a heatmap of in-sample Sharpe over 12 lookbacks × 8 selection sizes with the frozen parameters outlined, and three notes: agreement with Python, where the speed comes from, and why the sweep is in-sample only (S-010, S-011).
+- The chart kit gains a heatmap (`heatmap` in `lib/chart.js`) with hover and keyboard focus, a tooltip per cell, and a table of every value; `lib/ramp.js` holds the colour scale.
+- Later sections renumbered (Engineering 05, Architecture 06, Contact 07). The Engineering section lists the Site CI job, which was missing, notes that the Python job builds the kernel, and adds the kernel-vs-Python guarantee.
+- The architecture diagram's research box mentions the kernel and the in-sample sweep.
 
 **2026-12-06 — License and copyright** (branch `docs/license`)
 - `LICENSE` at the repository root: all rights reserved. The code may be read and forked on GitHub, as GitHub's terms require for a public repository; copying, modifying, reusing or presenting it as one's own work needs written permission.

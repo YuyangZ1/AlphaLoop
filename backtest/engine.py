@@ -75,7 +75,7 @@ def run_backtest(
     start = rebal_dates[0]
     backtest_dates = close_wide.index[close_wide.index >= start]
 
-    daily_ret = close_wide.pct_change().fillna(0.0)
+    daily_ret = close_wide.pct_change(fill_method=None).fillna(0.0)
 
     weights = pd.Series(0.0, index=close_wide.columns)
     nav = 1.0
@@ -126,7 +126,7 @@ def compute_metrics(nav: pd.Series) -> dict:
     nav = nav.dropna()
     if len(nav) < 2:
         raise ValueError("NAV series too short to compute metrics")
-    daily_ret = nav.pct_change().dropna()
+    daily_ret = nav.pct_change(fill_method=None).dropna()
     n_days = len(daily_ret)
     n_years = n_days / TRADING_DAYS_PER_YEAR
 
@@ -169,7 +169,7 @@ def equal_weight_benchmark(
     runs and easy to interpret.
     """
     start_date = pd.Timestamp(start_date)
-    daily_ret = close_wide.pct_change().fillna(0.0)
+    daily_ret = close_wide.pct_change(fill_method=None).fillna(0.0)
     daily_ret = daily_ret[daily_ret.index >= start_date]
     # Equal-weight cross-sectional mean of returns, ignoring all-NaN rows
     bench_ret = daily_ret.mean(axis=1)

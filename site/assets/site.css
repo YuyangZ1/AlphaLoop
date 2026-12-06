@@ -107,6 +107,8 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 }
 .card { padding: 22px 22px 16px; min-width: 0; box-shadow: 0 0 40px rgba(247, 245, 240, 0.03); }
 .card-title { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
+.card-title:has(+ .card-note) { margin-bottom: 4px; }
+.card-note { font-size: 13px; color: var(--text-tertiary); margin: 0 0 12px; }
 
 /* ---- hero ------------------------------------------------------------------- */
 .hero { max-width: 1000px; }
@@ -345,3 +347,14 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .footer-inner p { margin: 4px 0; }
 .footer-note { color: var(--text-tertiary); }
 .noscript { text-align: center; color: var(--text-secondary); }
+
+/* ---- heatmap (parameter sweep) ------------------------------------------- */
+.chart-svg .axis-title { fill: var(--text-secondary); font-size: 12px; }
+.chart-svg .heat-cell { outline: none; cursor: default; }
+.chart-svg .heat-chosen { fill: none; stroke: var(--pearl); stroke-width: 2; pointer-events: none; }
+.chart-svg .heat-hover { stroke: var(--text-secondary); stroke-width: 1.5; pointer-events: none; }
+.heat-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
+.heat-scale { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.heat-bar { width: 140px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--ramp)); }
+.heat-key { display: inline-flex; align-items: center; gap: 8px; }
+.heat-key::before { content: ""; width: 14px; height: 10px; border: 2px solid var(--pearl); border-radius: 3px; }

@@ -7,3 +7,5 @@ paper_trading/logs/
 .env
 .DS_Store
 docs/
+backtest/_kernel*
+cpp/build*/

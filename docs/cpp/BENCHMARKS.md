@@ -96,6 +96,52 @@ Observations:
 - The baseline ran **faster** in WebAssembly than natively. A likely cause is the allocator: the baseline allocates on most operations (61% of native profile samples were in `malloc` / `free`), and Emscripten links its own small allocator in place of the macOS system allocator. Not profiled; recorded as a hypothesis.
 - As a result, the optimized/baseline ratio is smaller in the browser (2.7× vs 4.0×). The site shows the in-browser ratio and labels it as measured on the visitor's device.
 
+## Backtest kernel (Python module)
+
+The C++ backtest kernel (D-015) against the Python reference it reproduces.
+Both run the full pipeline for one parameter set: signal, monthly portfolio,
+daily NAV and metrics.
+
+**Workload.** The in-sample panel (375 trading days × 464 tickers), every
+other parameter frozen as in `data/strategy/params_is.json`, 5 bps per side.
+Grid: 12 lookbacks (1–12 months) × 8 selection sizes (5–50%) = 96 sets.
+
+**Method.** `python -m scripts.bench_kernel`. Python: each of the first 24
+sets of the grid timed separately, median reported. Kernel: the whole grid
+through `kernel.sweep` (one panel built, then 96 runs), best of 5 sweeps,
+divided by 96; the panel build is included. Python 3.13, pandas 2.2.3,
+numpy 2.5.5; kernel built by `scripts/build_kernel.sh` (Release, `-O3`).
+Apple M1, single thread. The machine was running desktop applications (load
+average 4.5–11), so the runs vary; the table gives every run.
+
+**2026-12-06 — final kernel.** Three runs of the benchmark, one after another:
+
+| Run | Python, ms per set | Kernel, ms per set | Speed-up |
+|---|---:|---:|---:|
+| 1 | 106.76 | 0.411 | 260× |
+| 2 | 90.77 | 0.407 | 223× |
+| 3 | 109.27 | 0.716 | 153× |
+| **Median of each column** | **106.76** | **0.411** | **260×** |
+
+The README and the site use the medians: 107 ms and 0.41 ms per set, 39 ms
+for the 96-set grid against about 10 s in Python. In every run the kernel's
+Sharpe ratios equal the reference's to 8e-15.
+
+**2026-12-06 — development steps.** Measured with the same script while the
+kernel was being written, Python timed in the same run, so the ratios are
+comparable within a row. Same load caveat.
+
+| Step | Change | Kernel, ms per set | Python, ms per set | Speed-up |
+|---|---|---:|---:|---:|
+| 1 | Direct port: each window summed twice (mean, then squared deviations), returns stored day by day | 7.36 | 89.9 | 12× |
+| 2 | Returns stored stock by stock, so a window is contiguous; missing-value check folded into the sum | 4.96 | 93.1 | 19× |
+| 3 | Per-stock running sums built once per panel; every window is a subtraction | 0.42 | 104.3 | 248× |
+
+Step 1 shows that the port alone, the same work in C++, gave 12×. Most of
+the rest comes from doing less work: the reference computes every window for
+every day and reads one row a month, the kernel computes the 19 month-end
+rows it needs, each in constant time.
+
 ## Profiles
 
 Profiles are taken with macOS `sample` on the throughput loop only, attached

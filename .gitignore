@@ -35,8 +35,11 @@ github-profile-README.md
 data/strategy_biasfree/panel_audit.csv
 universe/sp500_constituents_biasfree.csv
 
-# C++ build output
+# C++ build output, and the backtest kernel's Python module
+# (scripts/build_kernel.sh)
 cpp/build*/
+backtest/_kernel*.so
+backtest/_kernel*.pyd
 
 # Built showcase site (python -m scripts.build_site) and its WebAssembly
 # build (scripts/build_wasm.sh); CI builds both from source.

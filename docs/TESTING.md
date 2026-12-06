@@ -11,10 +11,10 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 
 | Job | Runner | What it does |
 |---|---|---|
-| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 71 GoogleTest cases, smoke-run the benchmark |
+| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 91 GoogleTest cases, smoke-run the benchmark |
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
-| Python | ubuntu-24.04, Python 3.11 | `pytest` with PostgreSQL 16 and Redis 7 service containers |
+| Python | ubuntu-24.04, Python 3.11 | Build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers |
 | Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, then a site build |
 
 A second workflow, [`.github/workflows/pages.yml`](../.github/workflows/pages.yml),
@@ -26,6 +26,8 @@ Design notes:
 - **UBSan stops at the first error** (`-fno-sanitize-recover=all`). By default UBSan prints a report and continues, so the test would still pass.
 - **The benchmark smoke run fails if implementations disagree.** `engine_bench` exits with an error when the trade checksums differ. CI machines are too noisy for the timing numbers to mean anything, so only agreement is checked.
 - **Integration tests cannot be skipped silently in CI.** With `ALPHALOOP_REQUIRE_SERVICES=1`, an unreachable database or Redis fails the run instead of skipping the tests.
+- **Neither can the kernel tests.** Without a built kernel, `tests/test_kernel.py` skips locally; `ALPHALOOP_REQUIRE_KERNEL=1` in CI turns that into a failure.
+- **CI runs pandas 3.** `requirements.txt` asks for `pandas>=2.0`, and pip installs the newest. The reference now spells out `pct_change(fill_method=None)`, whose default changed between pandas 2 and 3 (cpp/DECISIONS.md, D-015).
 
 ## Python test suites
 
@@ -39,14 +41,17 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 | `tests/test_backtest.py` | NAV, weight drift and transaction costs over three days, against a hand calculation. Weights set at a close earn nothing that day. Exited names stop contributing. Metrics on a known NAV. The equal-weight benchmark. |
 | `tests/test_rebalance.py` | Order planning (buy, sell, full exit, never selling more than is held, tiny trades and missing prices skipped). A dry run never touches the broker. Replay against a fake broker: only orders that never executed are resubmitted, and filled, accepted, partially filled and unconfirmable orders are left alone. |
 | `tests/test_token_bucket.py` | In-process bucket with a fake clock: burst, refill, capacity cap, `acquire()` waiting. **Integration:** the Redis Lua script's burst and refill, and its atomicity — 16 threads × 10 requests at one instant are granted exactly the 60-token capacity. |
-| `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. |
+| `tests/test_kernel.py` | **The C++ backtest kernel against the Python reference** (cpp/DECISIONS.md, D-015). On random panels with the gaps real data has (late listings, a delisting, a trading halt) and four parameter sets, including the volatility filter and a binding weight cap: the same rebalance dates, tickers and weights exactly, and signals, NAV, returns and costs to 1e-12. Also the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` set it up, sweep metrics against `compute_metrics`, quantiles equal to pandas bit for bit, and the same errors. With the research data present, it reproduces the published in-sample and out-of-sample backtests. |
+| `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. `sweep.json` (the parameter sweep) passes its own allow-list check: parameters and metrics only, cells matching the axes, the frozen parameters on the grid, speed and agreement figures present, and an in-sample window. |
 | `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
 
-Total: **65 tests** — 50 unit tests and 15 integration tests.
+Total: **95 tests** — 80 unit tests and 15 integration tests. The two
+real-data tests in `tests/test_kernel.py` skip where the research data is
+absent, as in CI.
 
-The site has its own 27 tests (`site/tests/`, run with
+The site has its own 31 tests (`site/tests/`, run with
 `node --test site/tests/*.test.mjs` after `scripts/build_wasm.sh`):
-- 18 for the JavaScript helpers: scales and tick generation, nearest-point lookup for the hover layer, number formatting, and price parsing, depth-bar scaling and the trade tape for the live order book.
+- 22 for the JavaScript helpers: scales and tick generation, nearest-point lookup for the hover layer, number formatting, price parsing, depth-bar scaling and the trade tape for the live order book, and the heatmap's colour ramp, range and rank.
 - 9 against the compiled WebAssembly module: argument checks at the JavaScript boundary (non-integer, NaN and out-of-range input), conversions, consistency with the engine over random flow, and a speed-test checksum pinned to the native build ([cpp/TESTING.md](cpp/TESTING.md#native-and-webassembly-builds-agree)).
 
 Integration tests connect to `TEST_DATABASE_URL` and `TEST_REDIS_URL`. Defaults are
@@ -90,6 +95,9 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-06 | Backtest kernel (uncommitted) | macOS, Python 3.13, pandas 2.2.3, kernel built | 80 pass, 15 skipped (services not running) |
+| 2026-12-06 | Backtest kernel (uncommitted) | `ubuntu:24.04`, Python 3.12, pandas 3.1.2, numpy 2.5.5, kernel built with GCC 13.3 | `tests/test_kernel.py` 19 pass, 2 skipped (no research data); `test_backtest.py`, `test_signal.py`, `test_portfolio.py` 20/20 |
+| 2026-12-06 | Backtest kernel (uncommitted) | Node 22.17 | Site 31/31 pass |
 | 2026-12-06 | Live order book (uncommitted) | Node 22.17, WebAssembly built with Emscripten 4.0.10 | Site 27/27 pass |
 | 2026-12-06 | Live order book (uncommitted) | macOS, Python 3.13 | `tests/test_site_export.py` 14/14 pass |
 | 2026-12-05 | Showcase site (uncommitted) | macOS, Python 3.13, PostgreSQL 16 + Redis 7 in Docker, `ALPHALOOP_REQUIRE_SERVICES=1` | 65/65 pass |
@@ -108,6 +116,10 @@ The containers run arm64 on Apple M1; GitHub's runners are x86-64.
 
 Each mutant plants one realistic bug in the pipeline; the suite must fail on
 every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
+
+The backtest kernel's mutants run against `tests/test_kernel.py` as well as
+GoogleTest; they are recorded with the C++ runs
+([cpp/TESTING.md](cpp/TESTING.md), run 5: 12/12 killed by each suite).
 
 **Run 3 — 2026-12-06, live order book: site helpers and WebAssembly bindings**
 

@@ -30,8 +30,14 @@ endif()
 add_library(alphaloop_engine
   src/order_book.cpp
   src/map_order_book.cpp
+  src/backtest.cpp
 )
 target_include_directories(alphaloop_engine PUBLIC include)
+
+# The backtest kernel reproduces numpy's arithmetic, operation by operation.
+# Fusing a multiply and an add into one FMA instruction (Clang's default on
+# arm64) rounds once instead of twice and changes the last bit.
+set_source_files_properties(src/backtest.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 target_compile_options(alphaloop_engine PRIVATE ${ALPHALOOP_WARNINGS})
 
 # ---- Tests ----------------------------------------------------------------
@@ -53,6 +59,7 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_flat_id_map.cpp
     tests/test_order_book_api.cpp
     tests/test_book_session.cpp
+    tests/test_backtest.cpp
   )
   # The browser demo's session layer (cpp/wasm/) is tested natively here.
   target_include_directories(engine_tests PRIVATE wasm bench)
@@ -68,4 +75,19 @@ if(ALPHALOOP_BUILD_BENCH)
   target_include_directories(engine_bench PRIVATE bench)
   target_link_libraries(engine_bench PRIVATE alphaloop_engine)
   target_compile_options(engine_bench PRIVATE ${ALPHALOOP_WARNINGS})
+endif()
+
+# ---- Python module (backtest kernel) ----------------------------------------
+# Built by scripts/build_kernel.sh, which points CMake at pip's pybind11 and
+# puts the module next to backtest/kernel.py.
+option(ALPHALOOP_BUILD_PYTHON "Build the backtest kernel's Python module" OFF)
+if(ALPHALOOP_BUILD_PYTHON)
+  find_package(Python REQUIRED COMPONENTS Interpreter Development.Module)
+  find_package(pybind11 CONFIG REQUIRED)
+  pybind11_add_module(_kernel python/kernel_module.cpp src/backtest.cpp)
+  target_include_directories(_kernel PRIVATE include)
+  target_compile_options(_kernel PRIVATE ${ALPHALOOP_WARNINGS})
+  set(ALPHALOOP_PYTHON_OUT "${CMAKE_CURRENT_SOURCE_DIR}/../backtest" CACHE PATH
+      "Where to put the Python module")
+  set_target_properties(_kernel PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${ALPHALOOP_PYTHON_OUT}")
 endif()
