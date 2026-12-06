@@ -146,6 +146,7 @@ alone merged the blue into gray, because the blue covers few pixels.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-06 | README on github.com after PR #8 (CI run 47629130665 on the PR and 47629305057 on `main`, all five jobs pass) | The Live demo badge, demo GIF, its link to the live section and the highlight render; the GIF animates |
 | 2026-12-06 | README demo GIF (`docs/demo.gif`, 880 × 712, 24.5 s, 577 KB) | Sampled frames checked by eye; accent colours exact after seeding the palette. Re-recorded with the committed scripts: 30 of 41 frames pixel-identical, the rest differ only in the timing of the row-flash animation and, on the last frame, the machine-dependent speed figures |
 | 2026-12-06 | Live order book deployed (PR #7; CI run 47627059440 on the PR and 47627393028 on `main`, all five jobs pass; Pages run 47627393029) | Live: seven sections, no errors; the module is served as `application/wasm`, the same size as the local build; orders, simulated flow and the speed test work on the live page, and the speed-test checksum (2,563,559 for 200,000 operations) equals the native build's |
 | 2026-12-06 | Live order book: headless Chrome at 1400 px and 420 px, driven over the DevTools protocol (crossing limit order, resting order, simulated flow, speed test) | All sections render, no errors. Fixed: depth bars ran under the price column, and the speed-test labels were cut off at narrow widths |
@@ -160,6 +161,11 @@ alone merged the blue into gray, because the blue covers few pixels.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-06 — License and copyright** (branch `docs/license`)
+- `LICENSE` at the repository root: all rights reserved. The code may be read and forked on GitHub, as GitHub's terms require for a public repository; copying, modifying, reusing or presenting it as one's own work needs written permission.
+- Matching notices: a License section at the end of the README, and a copyright line in the site footer linking to the license.
+- The verification row for the README on github.com after PR #8 is added.
 
 **2026-12-06 — README live demo** (branch `feat/readme-live-demo`)
 - "Live demo" button under the README badges, a demo GIF of the order book linked to the live section, a highlight for the in-browser engine, and the commands to build the site locally.

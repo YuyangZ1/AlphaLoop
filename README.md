@@ -112,3 +112,9 @@ pytest
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression
 - [ ] **Scheduled trading** — automated rebalances with a running P&L log
+
+## License
+
+Copyright © 2026 Yuyang Zhou. All rights reserved.
+
+This code is published for reading and evaluation only; it is not open source. Copying, modifying, redistributing or reusing it, or presenting any part of it as your own work, requires written permission. See [LICENSE](LICENSE).
