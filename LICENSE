@@ -1,0 +1,31 @@
+Copyright (c) 2026 Yuyang Zhou. All rights reserved.
+
+This repository is published so that its source code can be read and
+evaluated. It is not open source.
+
+You may view the source code on GitHub and fork it on GitHub, as GitHub's
+Terms of Service allow for public repositories.
+
+You may not, without prior written permission from the copyright holder:
+
+  1. copy, reproduce or redistribute this software or any substantial part
+     of it, in source or compiled form;
+  2. modify it or create derivative works based on it;
+  3. use it in any commercial or non-commercial product, service, trading
+     system or research publication;
+  4. present it, or any part of it, as your own work, including in a
+     portfolio, resume, job application, coursework or interview.
+
+Every commit in this repository is timestamped and attributed, and the design
+records in docs/ document how the work was developed. Copies that remove or
+misrepresent authorship will be reported, including through GitHub's DMCA
+takedown process.
+
+To request permission, contact the author through the links at
+https://yuyangz1.github.io/AlphaLoop/#contact.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM THE
+USE OF THE SOFTWARE. NOTHING IN THIS REPOSITORY IS INVESTMENT ADVICE.
