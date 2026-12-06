@@ -172,7 +172,8 @@ class FlowGenerator {
   std::vector<OrderId> live_;
   std::unordered_map<OrderId, std::size_t> live_pos_;
   std::unordered_map<OrderId, Quantity> remaining_;
-  std::size_t depth_min_ = SIZE_MAX, depth_max_ = 0, depth_sum_ = 0;
+  std::size_t depth_min_ = SIZE_MAX, depth_max_ = 0;
+  std::uint64_t depth_sum_ = 0;  // 64-bit even where size_t is 32-bit (WebAssembly)
 };
 
 }  // namespace alphaloop::bench
