@@ -12,6 +12,12 @@ export function num(v, digits = 2) {
   return Number(v.toFixed(digits)).toFixed(digits).replace("-", "−");
 }
 
+// Whole numbers with thousands separators: 200000 -> "200,000".
+export function int(v) {
+  if (v == null || Number.isNaN(v)) return "—";
+  return Math.round(v).toLocaleString("en-US").replace("-", "−");
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 // "2026-01-30" -> "Jan 30, 2026"; "short" -> "Jan 30"; "month" -> "Jan ’26"

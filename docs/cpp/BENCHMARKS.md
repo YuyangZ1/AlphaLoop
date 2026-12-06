@@ -70,6 +70,32 @@ Latency figures near the bottom of the range are within a few clock steps
 (41.7 ns each) and include the clock read itself, so ratios at p50 are not
 meaningful; throughput and the tail percentiles are the reliable comparisons.
 
+## In the browser (WebAssembly)
+
+Informal comparison, outside the Results table above. The site's speed test
+(`cpp/wasm/speed_test.hpp`, D-014) runs `engine_bench`'s default workload
+through both books in WebAssembly, so the two can be compared on one machine.
+
+**2026-12-06.** Apple M1, Node 22.17 (V8), Emscripten 4.0.10 `-O3`, against the
+native Release build. 2M timed operations, seed 42. Five rounds, each running
+native then WebAssembly back to back.
+
+| Build | Baseline (`MapOrderBook`) | Optimized (`OrderBook`, buffered) | Optimized / baseline | Checksum |
+|---|---:|---:|---:|---:|
+| Native | 7.28 M ops/s | 29.40 M ops/s | 4.0× | 25,677,870 |
+| WebAssembly | 9.51 M ops/s | 26.02 M ops/s | 2.7× | 25,677,870 |
+
+Best of five rounds per cell. The machine was under background load (load
+average ~5), so absolute values sit below the Results table (47.4M optimized)
+and varied by up to 3× between rounds; best-of-N is the least load-affected
+figure. All ten runs produced the same checksum: the browser runs exactly the
+native workload and produces identical trades.
+
+Observations:
+- The optimized book in WebAssembly reached about 88% of native throughput.
+- The baseline ran **faster** in WebAssembly than natively. A likely cause is the allocator: the baseline allocates on most operations (61% of native profile samples were in `malloc` / `free`), and Emscripten links its own small allocator in place of the macOS system allocator. Not profiled; recorded as a hypothesis.
+- As a result, the optimized/baseline ratio is smaller in the browser (2.7× vs 4.0×). The site shows the in-browser ratio and labels it as measured on the visitor's device.
+
 ## Profiles
 
 Profiles are taken with macOS `sample` on the throughput loop only, attached

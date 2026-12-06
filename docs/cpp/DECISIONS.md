@@ -240,3 +240,47 @@ against PostgreSQL found a column-width bug that mocked tests could not see
 **Not included.** Benchmark numbers from CI runners: shared machines are too
 noisy (BENCHMARKS.md records runs on fixed hardware instead). macOS runners:
 same compiler family as the Linux Clang job, at a higher cost.
+
+---
+
+## D-014 · The engine in the browser: WebAssembly with a session layer
+**Date:** 2026-12-06 · **Status:** accepted
+
+**Decision.** The showcase site runs the order book itself, compiled to
+WebAssembly with Emscripten (embind), from the same `cpp/src` files as the
+native build. Three files in `cpp/wasm/`:
+- `book_session.hpp`: a session around one `OrderBook`. It validates input, assigns order ids, and keeps a shadow record of resting orders so the page can draw a depth ladder and list the visitor's orders.
+- `speed_test.hpp`: runs the benchmark's flow (`bench/order_flow.hpp`) through `MapOrderBook` and `OrderBook` in the browser, timed like `engine_bench`'s throughput run.
+- `bindings.cpp`: converts between C++ structs and plain JavaScript objects. No logic.
+
+**Why a shadow record instead of a depth API on `OrderBook`.** The engine's
+interface is what matching needs, and its performance work (D-009 to D-011)
+was measured against that interface. A ladder needs the set of non-empty
+prices, which the tick-indexed levels can only answer by scanning. The session
+learns those prices from the trades the engine reports, and asks the engine
+for every quantity it shows (`volume_at`). `consistent()` checks the shadow
+against the engine: same order count, same best prices, same volume at every
+price. The tests run it after every step of 60,000 random operations.
+
+**Why the session validates prices.** `OrderBook::submit` throws if resting
+prices span more than `kMaxWindowTicks`. A visitor could type any price, and
+Emscripten builds do not catch C++ exceptions by default, so a throw would
+abort the module. The session rejects prices outside $0.01 to $10,000.00
+before they reach the engine; that range is well inside the window.
+
+**Why tested natively.** The session is header-only C++ with no Emscripten
+dependency, so `BookSession.*` runs in the same GCC, Clang and sanitizer CI
+jobs as the engine. The JavaScript tests then cover only the boundary:
+conversions, argument checks, and a checksum pinned to the native build.
+
+**Build.** `scripts/build_wasm.sh`, using `em++` from PATH or the pinned
+`emscripten/emsdk:4.0.10` Docker image. CI and the Pages workflow run the same
+script. The output (`site/assets/wasm/`, 48 KB of JavaScript and 70 KB of
+WebAssembly) is not committed, so the deployed module is always built from the
+sources in the same commit.
+
+**Not included.** Running the speed test in a Web Worker: the run takes well
+under a second, and a worker would need a second copy of the module.
+Self-trade prevention: deferred in D-004, so a visitor can trade against
+their own resting order.
+

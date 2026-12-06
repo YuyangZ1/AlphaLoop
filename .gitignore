@@ -38,5 +38,7 @@ universe/sp500_constituents_biasfree.csv
 # C++ build output
 cpp/build*/
 
-# Built showcase site (python -m scripts.build_site)
+# Built showcase site (python -m scripts.build_site) and its WebAssembly
+# build (scripts/build_wasm.sh); CI builds both from source.
 _site/
+site/assets/wasm/

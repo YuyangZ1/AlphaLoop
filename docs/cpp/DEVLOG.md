@@ -19,6 +19,34 @@ Entry template:
 
 ---
 
+## 2026-12-06 — The engine in the browser (WebAssembly)
+**Stage:** site   **Branch:** feat/site-orderbook-wasm
+
+### Done
+- `cpp/wasm/`: a session layer around `OrderBook` (input checks, order ids, a shadow record of resting orders for the depth ladder), an in-browser speed test on the benchmark's flow, and embind bindings. Design in D-014.
+- `scripts/build_wasm.sh` compiles the unchanged engine sources plus the bindings with Emscripten 4.0.10 (`-O3 -Werror`), using the pinned Docker image when `em++` is not installed. Output: 48 KB JavaScript + 70 KB WebAssembly.
+- 11 GoogleTest cases for the session and speed test (`cpp/tests/test_book_session.cpp`), so the code shipped to the browser runs in every CI build, sanitizers included. Total 71.
+- The live order book section on the site; details in [../SITE.md](../SITE.md).
+
+### Verified
+- Release 71/71; ASan + UBSan 71/71 with no reports; GCC 14 `-Werror` with ASan/UBSan builds the new headers cleanly and passes a 20,000-step consistency run.
+- Native (Apple Clang) and WebAssembly builds produce identical trades on `engine_bench`'s workload: checksum 25,677,870 over 2M operations, the same as `engine_bench` itself. The site tests pin the 50,000-op value (640,169). [TESTING.md](TESTING.md#native-and-webassembly-builds-agree)
+- Mutation run 4: 7/7 session mutants killed ([TESTING.md](TESTING.md)).
+- Native vs WebAssembly on the same machine, interleaved: the optimized book in WebAssembly reached about 88% of native throughput, and the baseline ran faster than native (likely the allocator; not profiled). Recorded in [BENCHMARKS.md](BENCHMARKS.md#in-the-browser-webassembly).
+
+### Issues / learnings
+- **A 32-bit overflow in the benchmark generator.** `FlowGenerator` summed resting-order depth in a `size_t`, which is 32 bits in WebAssembly. Over 2M operations at ~2,500 orders the sum overflows, and the reported mean depth was 420 instead of 2,555. Native builds are 64-bit, so it never showed. The sum is now `std::uint64_t`. Only the depth statistic was affected, not the flow or the timings.
+- **The first speed test did not run the benchmark's exact flow.** Its warm-up was a quarter of the timed operations, not `engine_bench`'s 200,000. It now uses the benchmark defaults, so the browser and `engine_bench` produce the same checksum.
+- **GCC's random flow differs from Clang's.** The `std::` distributions are specified statistically, not bit for bit, and libstdc++ and libc++ implement them differently. Same seed, different flow (checksum 25,628,604 vs 25,677,870 over 2M operations). Both books still agree within each build, which is what the benchmark smoke run checks. A checksum can only be pinned across builds that share a standard library: native Apple Clang and Emscripten both use libc++.
+- **The simulated flow drained the book.** With a fixed cancel rate, the demo book fell from 60 resting orders to about 10 within 20,000 operations. Scaling the cancel probability with depth, as the benchmark generator does, holds it at 54–85.
+- **The mutation harness repeated a known mistake.** Run 1 had already found that `make` misses a source rewritten within the same second as the previous build. Here the first pass skipped the pause and tested one mutant against the previous mutant's binary. Spotted because two different bugs failed the identical test; rerun with the pause.
+
+### Next
+- Site PR 3: README "Live Demo" button and a demo GIF.
+- Roadmap: C++ backtest kernel via pybind11, checked against the Python reference.
+
+---
+
 ## 2026-12-05 — Continuous integration
 **Stage:** 4   **Branch:** ci/github-actions
 
