@@ -11,11 +11,11 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 
 | Job | Runner | What it does |
 |---|---|---|
-| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 60 GoogleTest cases, smoke-run the benchmark |
+| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 71 GoogleTest cases, smoke-run the benchmark |
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
 | Python | ubuntu-24.04, Python 3.11 | `pytest` with PostgreSQL 16 and Redis 7 service containers |
-| Site | ubuntu-24.04, Node 22 | Unit tests for the site's chart and format helpers, then a site build |
+| Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, then a site build |
 
 A second workflow, [`.github/workflows/pages.yml`](../.github/workflows/pages.yml),
 publishes the showcase site to GitHub Pages when `main` changes it. See
@@ -44,9 +44,10 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 
 Total: **65 tests** — 50 unit tests and 15 integration tests.
 
-The site's JavaScript helpers have their own 10 tests (`site/tests/`, run with
-`node --test site/tests/*.test.mjs`): scales and tick generation, nearest-point
-lookup for the hover layer, and number formatting.
+The site has its own 27 tests (`site/tests/`, run with
+`node --test site/tests/*.test.mjs` after `scripts/build_wasm.sh`):
+- 18 for the JavaScript helpers: scales and tick generation, nearest-point lookup for the hover layer, number formatting, and price parsing, depth-bar scaling and the trade tape for the live order book.
+- 9 against the compiled WebAssembly module: argument checks at the JavaScript boundary (non-integer, NaN and out-of-range input), conversions, consistency with the engine over random flow, and a speed-test checksum pinned to the native build ([cpp/TESTING.md](cpp/TESTING.md#native-and-webassembly-builds-agree)).
 
 Integration tests connect to `TEST_DATABASE_URL` and `TEST_REDIS_URL`. Defaults are
 `localhost:55432` and `localhost:56379`, so they never collide with the
@@ -89,6 +90,8 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-06 | Live order book (uncommitted) | Node 22.17, WebAssembly built with Emscripten 4.0.10 | Site 27/27 pass |
+| 2026-12-06 | Live order book (uncommitted) | macOS, Python 3.13 | `tests/test_site_export.py` 14/14 pass |
 | 2026-12-05 | Showcase site (uncommitted) | macOS, Python 3.13, PostgreSQL 16 + Redis 7 in Docker, `ALPHALOOP_REQUIRE_SERVICES=1` | 65/65 pass |
 | 2026-12-05 | Showcase site (uncommitted) | Node 22.17 | Site JS 10/10 pass |
 | 2026-12-05 | CI on GitHub, PR #4 (run 47523900373) and `main` after merge (run 47524092263) | GitHub-hosted ubuntu-24.04, x86-64 | All four jobs pass |
@@ -105,6 +108,23 @@ The containers run arm64 on Apple M1; GitHub's runners are x86-64.
 
 Each mutant plants one realistic bug in the pipeline; the suite must fail on
 every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
+
+**Run 3 — 2026-12-06, live order book: site helpers and WebAssembly bindings**
+
+Mutants target `site/assets/js/lib/book.js` and `cpp/wasm/bindings.cpp`
+(rebuilt with `scripts/build_wasm.sh` for each binding mutant); run against
+`site/tests/`. The session layer behind the bindings is mutated in
+[cpp/TESTING.md](cpp/TESTING.md) (run 4).
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| J5 | Price parser accepts three decimals, so 1.234 is silently rounded | killed (1) |
+| J6 | Bids and asks scaled separately, so equal sizes draw unequal bars | killed (1) |
+| J7 | Trade tape keeps the oldest trade on top | killed (1) |
+| B1 | Fractional quantity truncated instead of rejected | killed (1) |
+| B2 | Every trade reported as buyer-initiated | killed (1) |
+
+**Score: 5/5 killed.**
 
 **Run 2 — 2026-12-05, showcase site data and helpers**
 

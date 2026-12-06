@@ -3,7 +3,7 @@
   "unit": 50,
   "integration": 15
  },
- "cpp_tests": 60,
+ "cpp_tests": 71,
  "mutation": {
   "python": [
    13,

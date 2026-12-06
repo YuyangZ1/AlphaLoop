@@ -9,6 +9,12 @@ on:
       - "site/**"
       - "docs/architecture.svg"
       - "scripts/build_site.py"
+      - "scripts/build_wasm.sh"
+      # The live order book is compiled from the engine sources.
+      - "cpp/src/**"
+      - "cpp/include/**"
+      - "cpp/wasm/**"
+      - "cpp/bench/order_flow.hpp"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -26,6 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Build the order book for WebAssembly
+        run: scripts/build_wasm.sh
       - name: Build site
         run: python3 -m scripts.build_site --out _site
       - uses: actions/upload-pages-artifact@v3

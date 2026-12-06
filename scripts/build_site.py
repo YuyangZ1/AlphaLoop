@@ -1,6 +1,7 @@
 """
 Assemble the showcase site into one directory, ready to serve or deploy.
 
+    scripts/build_wasm.sh                        # C++ order book -> site/assets/wasm/
     python -m scripts.build_site                 # writes _site/
     python -m http.server -d _site 8000          # preview at localhost:8000
 
@@ -24,7 +25,9 @@ SHARED = {
 }
 
 REQUIRED = ["index.html", "assets/site.css", "assets/js/app.js",
-            "data/strategy.json", "data/engine.json", "data/engineering.json"]
+            "data/strategy.json", "data/engine.json", "data/engineering.json",
+            # Built by scripts/build_wasm.sh, not committed.
+            "assets/wasm/orderbook.mjs", "assets/wasm/orderbook.wasm"]
 
 
 def build(out: Path) -> None:
@@ -37,7 +40,8 @@ def build(out: Path) -> None:
         shutil.copy2(src, dest)
     missing = [p for p in REQUIRED if not (out / p).exists()]
     if missing:
-        raise SystemExit(f"site build is missing: {', '.join(missing)}")
+        hint = " (run scripts/build_wasm.sh first)" if any("wasm" in p for p in missing) else ""
+        raise SystemExit(f"site build is missing: {', '.join(missing)}{hint}")
 
 
 def main() -> None:

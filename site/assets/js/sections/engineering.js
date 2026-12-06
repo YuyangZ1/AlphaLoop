@@ -25,7 +25,7 @@ export default {
   data: ["engineering"],
   render(el, { engineering: e }) {
     sectionHeader(el, {
-      index: "03",
+      index: "04",
       eyebrow: "Engineering",
       title: "Tests that are checked to fail",
       lede:

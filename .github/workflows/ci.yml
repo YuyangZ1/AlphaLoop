@@ -98,7 +98,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Test chart and format helpers
+      - name: Build the order book for WebAssembly
+        # Pinned emscripten Docker image; -Werror is set in the script.
+        run: scripts/build_wasm.sh
+      - name: Test site helpers and the WebAssembly module
         run: node --test site/tests/*.test.mjs
       - name: Build
         # The data files themselves are checked by tests/test_site_export.py

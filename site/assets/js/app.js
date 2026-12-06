@@ -6,11 +6,12 @@
 import hero from "./sections/hero.js";
 import strategy from "./sections/strategy.js";
 import engine from "./sections/engine.js";
+import orderbook from "./sections/orderbook.js";
 import engineering from "./sections/engineering.js";
 import architecture from "./sections/architecture.js";
 import contact from "./sections/contact.js";
 
-const SECTIONS = [hero, strategy, engine, engineering, architecture, contact];
+const SECTIONS = [hero, strategy, engine, orderbook, engineering, architecture, contact];
 
 const cache = new Map();
 function load(name) {
@@ -50,7 +51,7 @@ async function main() {
         const data = Object.fromEntries(
           await Promise.all((section.data || []).map(async (n) => [n, await load(n)])),
         );
-        section.render(el, data);
+        await section.render(el, data);
       } catch (err) {
         console.error(err);
         el.textContent = `This section could not be loaded (${err.message}).`;

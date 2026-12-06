@@ -75,7 +75,7 @@ Build, test and benchmark the C++ engine:
 ```bash
 cd cpp
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ctest --test-dir build                 # 60 GoogleTest cases
+ctest --test-dir build                 # 71 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
 ```
 
@@ -91,6 +91,6 @@ pytest
 - [x] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
 - [ ] **C++ backtest kernel** — exposed to Python via pybind11 for large parameter sweeps
 - [x] **Testing & CI** — pytest + GoogleTest, GitHub Actions
-- [x] **Showcase site** — strategy results, engine benchmarks and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
+- [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression
 - [ ] **Scheduled trading** — automated rebalances with a running P&L log
