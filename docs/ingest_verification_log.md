@@ -208,7 +208,7 @@ function, running inside the project's own Docker container against the
 project's own Postgres schema.**
 
 This confirms the mechanism now genuinely works end-to-end. It does
-**not** retroactively prove the original resume claim was true *at the
+**not** retroactively prove the original claim was true *at the
 time it was written* — before this session, the code could not have
 completed this write (see the OOM crash in step 6). Going forward, "I
 built and verified an ingestion pipeline that upserts ~1.7M rows into
@@ -219,7 +219,7 @@ logged run — not by code that merely exists.
 
 ## Part 2: "idempotent PostgreSQL auditing" and "replayable reconciliation runs"
 
-**2026-10-25.** Separately audited against two more resume phrases:
+**2026-10-25.** Separately audited against two more claims:
 "idempotent PostgreSQL auditing" and "replayable reconciliation runs."
 
 ### Findings before any changes
