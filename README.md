@@ -27,11 +27,12 @@ Every stage is built so that future data cannot leak into past decisions.
 
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
+- **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **260× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 39 ms.
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
 - **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares Alpaca's 200 req/min budget across API workers; 1.69M bars upserted in chunked, idempotent batches.
-- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, with integration tests against live PostgreSQL and Redis.
+- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, checks the C++ backtest kernel against the Python reference, and runs integration tests against live PostgreSQL and Redis.
 - **One-command deployment** — Flask API, PostgreSQL and Redis run together via Docker Compose.
 
 ## Architecture
@@ -59,6 +60,15 @@ Every stage is built so that future data cannot leak into past decisions.
 
 <sub>2M-operation synthetic order flow (limit, market, cancel) at ~2,500 resting orders · single thread, Apple M1, Clang `-O3` · median of 5 runs. Method and per-optimization results in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md).</sub>
 
+### Backtest kernel
+
+| Implementation | Per parameter set | 96-set sweep |
+|---|---:|---:|
+| pandas reference | 107 ms | ~10 s |
+| **AlphaLoop C++ kernel** | **0.41 ms** | **39 ms** |
+
+<sub>Full pipeline per set (signal, monthly portfolio, daily NAV, metrics) on the in-sample panel, 375 days × 464 tickers · Apple M1, single thread · median of 3 runs. The kernel matches the reference on all 96 sets: no differing pick over 664 rebalances, NAV within 1e-15. Details in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md).</sub>
+
 ## Tech Stack
 
 | Layer | Tools |
@@ -66,7 +76,7 @@ Every stage is built so that future data cannot leak into past decisions.
 | **Languages** | C++17 · Python |
 | **Data** | pandas · NumPy · PyArrow |
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
-| **Build & test** | CMake · GoogleTest · pytest · ASan / UBSan · GitHub Actions |
+| **Build & test** | CMake · pybind11 · GoogleTest · pytest · ASan / UBSan · GitHub Actions |
 | **Infrastructure** | Docker Compose |
 | **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP |
 
@@ -86,8 +96,17 @@ Build, test and benchmark the C++ engine:
 ```bash
 cd cpp
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ctest --test-dir build                 # 71 GoogleTest cases
+ctest --test-dir build                 # 91 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
+```
+
+Build the C++ backtest kernel as a Python module, then run the in-sample parameter sweep and the speed comparison (the last two need the local research data):
+
+```bash
+pip install -r requirements-dev.txt    # includes pybind11
+scripts/build_kernel.sh                # -> backtest/_kernel*.so
+python -m scripts.sweep_backtest       # in-sample Sharpe for 96 parameter sets
+python -m scripts.bench_kernel         # pandas reference vs C++ kernel
 ```
 
 Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](docs/SITE.md)):
@@ -107,7 +126,7 @@ pytest
 ## Roadmap
 
 - [x] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
-- [ ] **C++ backtest kernel** — exposed to Python via pybind11 for large parameter sweeps
+- [x] **C++ backtest kernel** — exposed to Python via pybind11, checked against the pandas reference; powers the in-sample parameter sweep on the site
 - [x] **Testing & CI** — pytest + GoogleTest, GitHub Actions
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression

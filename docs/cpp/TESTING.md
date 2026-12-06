@@ -15,10 +15,16 @@ run worth keeping. Newest results at the top of each table.
 | `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
 | `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
 | `SpeedTest.*` | `cpp/tests/test_book_session.cpp` | The in-browser speed test runs both books on the benchmark flow and they produce the same trades |
+| `Backtest*.*` | `cpp/tests/test_backtest.cpp` | The backtest kernel (D-015): input checks and returns (`BacktestPanel`); pandas-exact quantiles, including a value where numpy's interpolation rounds differently (`BacktestQuantile`); the signal against its formula, its warm-up, gaps, zero volatility, and no look-ahead into future or skipped prices (`BacktestSignal`); month-end rebalances, the volatility filter then the ranking, ties at the cut-off, the weight cap, the minimum universe and the rebalance window (`BacktestPositions`); NAV, drift and costs against a hand calculation, as in the Python tests (`BacktestRun`); metrics on a known NAV (`BacktestMetrics`); a sweep equals one run per parameter set (`BacktestSweep`) |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **71 tests** — 2 smoke, 19 × 2 matching,
-5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test.
+and `OrderBook` (optimized). Total: **91 tests** — 2 smoke, 19 × 2 matching,
+5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test,
+20 backtest kernel.
+
+The kernel is also checked against the Python reference from Python
+(`tests/test_kernel.py`, [../TESTING.md](../TESTING.md)): the same picks and
+daily NAV on random panels with gaps and on the real data.
 
 ### Differential scenarios
 
@@ -60,6 +66,11 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-06 | backtest kernel (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 91/91 pass | — | — | — |
+| 2026-12-06 | backtest kernel (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 91/91 pass, no sanitizer reports | — | — | — |
+| 2026-12-06 | backtest kernel (uncommitted) | `ubuntu:24.04`, GCC 13.3 and Clang 18.1, Release, `-Werror` | 20,000 | 17 per book | 90/90 pass with each compiler (before the tie test was added) | — | — | — |
+| 2026-12-06 | backtest kernel (uncommitted) | `ubuntu:24.04`, Clang 18.1, Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 90/90 pass | — | — | — |
+| 2026-12-06 | backtest kernel (uncommitted) | `ubuntu:24.04`, GCC 13.3, Python module (`-Werror`), Python 3.12, pandas 3.1.2 | — | — | Clean build; `tests/test_kernel.py` 19 pass, 2 skipped (no research data in the container) | — | — | — |
 | 2026-12-06 | live order book (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 71/71 pass | — | — | — |
 | 2026-12-06 | live order book (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 71/71 pass, no sanitizer reports | — | — | — |
 | 2026-12-06 | live order book (uncommitted) | `gcc:14` container, `-Wall -Wextra -Wpedantic -Werror` + ASan/UBSan, session and speed-test headers | — | — | Clean build; 20,000-step consistency run and checksum agreement pass | — | — | — |
@@ -97,11 +108,55 @@ implement them differently. The two libc++ builds generate the same flow and
 produce identical trades. `site/tests/orderbook-wasm.test.mjs` pins the 50,000-op
 value, so a WebAssembly build that diverged from native would fail CI.
 
+## The kernel agrees with the Python reference
+
+On the real in-sample panel (375 days × 464 tickers), every set of the
+96-point sweep grid was run through the kernel and the Python reference
+(`scripts/sweep_backtest.py --export` repeats this before writing the site's
+data):
+
+| Check | Result |
+|---|---|
+| Rebalance dates, tickers and weights | Identical on all 664 rebalances (75,269 position rows) |
+| Daily NAV | Largest relative difference 6.4e-16; 44 of 96 sets bit-identical |
+| Sharpe ratio | Largest difference 2.1e-14 |
+| Published in-sample backtest (`data/strategy/backtest_is.parquet`) | Reproduced: same picks, NAV within 2.2e-16 |
+| Published out-of-sample backtest, rebalances and backtest restricted to the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` do | Reproduced: same picks, NAV within 4.4e-16 |
+
+The first comparison differed in the last bit of one quantile, from a fused
+multiply-add (D-015); the kernel source has been compiled with
+`-ffp-contract=off` since.
+
 ## Mutation testing
 
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 5 — 2026-12-06, backtest kernel (91 tests)**
+
+Mutants target `cpp/src/backtest.cpp`. Each was built twice, as the test
+binary and as the Python module, and run against `Backtest*` and against
+`tests/test_kernel.py`; each waits a second after the previous build (Run 1).
+
+| Mutant | Bug planted | GoogleTest | Python (`test_kernel.py`) |
+|---|---|---|---|
+| K1 | Quantile always interpolates from the lower value | killed (1): LinearInterpolationLikePandas | killed (1): quantile bit for bit |
+| K2 | Volatility filter keeps names at the cut-off (`<=`) | killed (1): CutoffTiesFollowTheReference | killed (1) |
+| K3 | Ranking drops names tied with the cut-off (`>`) | killed (1): CutoffTiesFollowTheReference | killed (2) |
+| K4 | Signal window ends one day later: look-ahead into the skipped month | killed (2): IgnoresFutureAndSkippedPrices, MatchesTheFormula | killed (6) |
+| K5 | Weights do not drift with prices | killed (1): NavDriftAndCostsMatchHandCalculation | killed (5) |
+| K6 | Cost rate 10× too high | killed (1): NavDriftAndCostsMatchHandCalculation | killed (5) |
+| K7 | Volatility with ddof = 0 | killed (1): MatchesTheFormula | killed (4) |
+| K8 | The panel's last day is not a month end | killed (1): MonthEndIsTheLastDayOfEachMonth | killed (6) |
+| K10 | A gap inside a window is ignored | killed (1): MissingPriceInWindowGivesNaN | killed (4) |
+| K11 | Drawdown measured from the first NAV only | killed (1): KnownNav | killed (1) |
+| K12 | Weight cap ignored | killed (1): RebalancesOnMonthEndsWithEqualCappedWeights | killed (3) |
+| K13 | Turnover ignores names that were sold | killed (2): ExitedNamesStopContributing, NavDriftAndCostsMatchHandCalculation | killed (5) |
+
+**Score: 12/12 killed by each suite.** Two findings came from the first pass:
+- K1, K2 and K3 were caught only by the Python suite. The C++ tests had no value where numpy's two interpolation formulas round differently, and no tie at the cut-off. `LinearInterpolationLikePandas` gained such a value (taken from pandas) and `CutoffTiesFollowTheReference` was added; both kill their mutants.
+- K9 ("the return into the first day of the slice is not zeroed") survived both suites. It is an equivalent mutant: the backtest starts on the first rebalance on or after that day, and nothing is held before it, so the rule could never change a result. The rule was removed from the code instead of tested.
 
 **Run 4 — 2026-12-06, browser session layer (71 tests)**
 

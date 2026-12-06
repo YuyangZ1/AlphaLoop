@@ -7,7 +7,8 @@ const CI_JOBS = [
   { name: "C++ · GCC 13", detail: "Release build, warnings as errors, unit and differential tests, benchmark smoke run" },
   { name: "C++ · Clang 18", detail: "The same build and tests with a second compiler" },
   { name: "C++ · ASan + UBSan", detail: "Debug build under sanitizers; any report fails the run" },
-  { name: "Python 3.11", detail: "pytest against PostgreSQL 16 and Redis 7 service containers" },
+  { name: "Python 3.11", detail: "Builds the C++ backtest kernel, then pytest against PostgreSQL 16 and Redis 7 service containers" },
+  { name: "Site · Node 22", detail: "Order book built for WebAssembly, JavaScript tests, site build" },
 ];
 
 const GUARDS = [
@@ -15,6 +16,7 @@ const GUARDS = [
   ["Locked holdout", "Out-of-sample loaders refuse to read anything without acknowledge_lock=True."],
   ["Clean split", "Every in-sample date precedes every out-of-sample date, with no overlap."],
   ["Backtest accounting", "NAV, weight drift and costs match a hand calculation; new weights earn nothing on their first day."],
+  ["C++ matches Python", "The backtest kernel picks the same names and produces the same daily NAV as the Python reference, on random and real panels."],
   ["Idempotent replay", "Replaying a run resubmits only orders that never executed, never partial fills."],
   ["Atomic rate limit", "16 threads hitting the Redis token bucket at once are granted exactly its capacity."],
 ];
@@ -25,7 +27,7 @@ export default {
   data: ["engineering"],
   render(el, { engineering: e }) {
     sectionHeader(el, {
-      index: "04",
+      index: "05",
       eyebrow: "Engineering",
       title: "Tests that are checked to fail",
       lede:

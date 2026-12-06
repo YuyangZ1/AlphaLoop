@@ -38,6 +38,11 @@ python -m backtest.run                # IS backtest
 python -m strategy.run --oos --vol-filter-pct 0   # build positions on OOS dates
 python -m backtest.run --oos          # locked-in OOS backtest
 
+# Step 6 (optional): C++ backtest kernel and an in-sample parameter sweep
+scripts/build_kernel.sh               # needs pybind11 (requirements-dev.txt)
+python -m scripts.sweep_backtest      # IS Sharpe for 96 parameter sets; never loads OOS
+python -m scripts.bench_kernel        # pandas reference vs C++ kernel
+
 # Step 7: Alpaca paper trading
 python -m paper_trading.run           # dry-run (default, safe)
 python -m paper_trading.run --execute # actually send orders to paper account

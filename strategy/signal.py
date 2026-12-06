@@ -19,6 +19,13 @@ Two pieces:
 
 Both functions take and return wide-format DataFrames (rows = dates,
 cols = tickers). Calendar months are approximated as 21 trading days.
+
+A missing price gives a missing return on that day and the next
+(`pct_change(fill_method=None)`): no price is carried forward. pandas 2
+carried the last price forward by default and pandas 3 does not, so the
+choice is written out. It also keeps a delisted name out of the ranking
+instead of letting a frozen price look like zero volatility. The C++ kernel
+(backtest/kernel.py) follows the same rule.
 """
 
 from __future__ import annotations
@@ -58,7 +65,7 @@ def compute_risk_adjusted_momentum(
     mom_ret = np.exp(cum_log_ret.shift(skip_days)) - 1.0
 
     # Realized vol over the same lookback window, annualized.
-    daily_ret = close_wide.pct_change()
+    daily_ret = close_wide.pct_change(fill_method=None)
     mom_vol = (
         daily_ret.rolling(lookback_days, min_periods=lookback_days).std()
         * np.sqrt(TRADING_DAYS_PER_YEAR)
@@ -81,7 +88,7 @@ def compute_filter_volatility(
     the current riskiness, not a stale one.
     """
     lookback_days = lookback_months * TRADING_DAYS_PER_MONTH
-    daily_ret = close_wide.pct_change()
+    daily_ret = close_wide.pct_change(fill_method=None)
     vol = daily_ret.rolling(lookback_days, min_periods=lookback_days).std() * np.sqrt(
         TRADING_DAYS_PER_YEAR
     )

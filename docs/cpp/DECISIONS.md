@@ -284,3 +284,67 @@ under a second, and a worker would need a second copy of the module.
 Self-trade prevention: deferred in D-004, so a visitor can trade against
 their own resting order.
 
+---
+
+## D-015 · The backtest kernel: the research pipeline in C++, checked against Python
+**Date:** 2026-12-06 · **Status:** accepted
+
+**Decision.** The signal, the monthly portfolio and the daily NAV run in a C++
+kernel (`cpp/include/alphaloop/backtest.hpp`, `cpp/src/backtest.cpp`), built as
+a Python module with pybind11 (`cpp/python/kernel_module.cpp` →
+`backtest/_kernel*.so`). `backtest/kernel.py` converts between DataFrames and
+arrays and returns the same DataFrames as the Python functions. The Python
+modules (`strategy/signal.py`, `strategy/portfolio.py`, `backtest/engine.py`)
+stay the reference and the code the published results come from.
+
+**Why the whole pipeline, not only the NAV loop.** Profiling one parameter
+set in Python: signals 45%, portfolio 25%, NAV loop 30%. A parameter sweep
+changes the signal's parameters, so a kernel that only replaced the loop would
+leave most of the time in pandas.
+
+**Why picks must match exactly.** Picks are discrete: a name just above the
+selection cut-off is held, one just below is not. A difference in the last bit
+of a cut-off could flip a pick and change every NAV after it. So:
+- **Quantiles reproduce numpy operation by operation.** pandas passes `q × 100` to `np.percentile`, which divides by 100 again, then interpolates from the nearer end (`b − (b − a)(1 − γ)` when γ ≥ 0.5). The kernel does the same. A test compares it with pandas for equality, not closeness.
+- **No fused multiply-add.** Clang on arm64 contracts `b − d × (1 − γ)` into one FMA instruction, which rounds once instead of twice. The first comparison found a one-bit difference this way. `cpp/src/backtest.cpp` is compiled with `-ffp-contract=off`.
+- **Everything else to 1e-12, picks exactly.** Rolling windows cannot be bit-identical: pandas updates rolling sums incrementally, the kernel subtracts running sums. Signals differ in the 14th to 15th digit. The tests compare dates, tickers and weights exactly and floating-point results to a relative 1e-12. On the real in-sample panel, all 96 parameter sets give identical picks and NAV within 6.4e-16.
+
+**Why signals only on rebalance days, from running sums.** The reference
+computes rolling windows for all 375 days and then reads one row a month. The
+kernel computes a signal only on month-ends, and builds per-asset running
+sums of log returns, returns and squared returns once per panel, so any window
+is a subtraction. Variance comes from the sums
+(`(Σr² − (Σr)²/n) / (n − 1)`). Cancellation is small for daily returns: the
+mean is about 1/20 of the standard deviation or less, so Σr² is barely larger than the
+centred sum. A running count of missing returns marks incomplete windows. The
+effect of each step is in BENCHMARKS.md.
+
+**Missing prices: no carry-forward, now explicit.** pandas 2's `pct_change()`
+carries the last price forward over a gap by default; pandas 3 does not. CI
+installs pandas 3, so the reference could have changed meaning with a version
+bump. The reference now passes `fill_method=None` everywhere, and the kernel
+follows the same rule: a missing price gives a missing return on that day and
+the next, and a window containing one has no signal. A delisted name therefore
+drops out of the ranking instead of looking like a zero-volatility stock. The
+published panels have no interior or trailing gaps, so nothing changed: the
+in-sample and out-of-sample results are reproduced exactly, and the
+survivorship-bias-free panel (27,291 trailing gaps from delistings) gives the
+same 1,209 positions and the same metrics under either rule.
+
+**Why the sweep is in-sample only.** `scripts/sweep_backtest.py` loads the
+in-sample panel only. The out-of-sample window was run once with frozen
+parameters; a grid searched on it would be a fit to the test set.
+
+**Build and CI.** `scripts/build_kernel.sh` configures CMake with
+`ALPHALOOP_BUILD_PYTHON=ON` against pip's pybind11 and writes the module next
+to `backtest/kernel.py` (gitignored). The C++ code is tested by GoogleTest in
+the GCC, Clang and sanitizer jobs; the Python job builds the module and runs
+`tests/test_kernel.py` with `ALPHALOOP_REQUIRE_KERNEL=1`, so a missing build
+fails instead of skipping.
+
+**Not included.** Threads for the sweep: 96 sets take 39 ms. Sharing signals
+between sets with the same lookback: possible, but the per-set time is
+already below the cost of building the panel. A dead rule from the first
+version, "the return into the first day of the slice counts as zero", was
+removed: mutation testing showed it could never change a result, because
+nothing is held before the first rebalance (TESTING.md, run 5).

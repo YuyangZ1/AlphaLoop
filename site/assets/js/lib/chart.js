@@ -302,3 +302,93 @@ export function barChart(container, opts) {
 
   onResize(plot, draw);
 }
+
+// ---------------------------------------------------------------------------
+// Heatmap over a grid of parameters, one sequential colour scale
+//
+// opts: { rows: [label], cols: [label], values: [[v | null]], color(v),
+//         format(v), rowTitle, colTitle, highlight?: [row, col],
+//         details(r, c) -> [[value, name]] for the tooltip and table,
+//         cellLabel(r, c), label, tableCaption, tableHead }
+// ---------------------------------------------------------------------------
+export function heatmap(container, opts) {
+  const { rows, cols, values, format } = opts;
+  const frame = h("div", { class: "chart" });
+  const plot = h("div", { class: "chart-plot" });
+  const tip = h("div", { class: "tooltip", role: "status", "aria-live": "polite" });
+  plot.append(tip);
+  frame.append(plot);
+  const tableRows = [];
+  rows.forEach((_, r) => cols.forEach((_, c) => {
+    tableRows.push([opts.cellLabel(r, c), ...opts.details(r, c).map(([v]) => v)]);
+  }));
+  frame.append(tableView(opts.tableCaption || "Show data", opts.tableHead, tableRows));
+  container.append(frame);
+
+  const cellH = 26;
+  const gap = 2;
+  const m = { top: 8, right: 8, bottom: 44, left: 62 };
+  const height = m.top + rows.length * cellH + m.bottom;
+
+  function draw(width) {
+    plot.querySelector("svg")?.remove();
+    const cellW = (width - m.left - m.right) / cols.length;
+    const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": opts.label, class: "chart-svg heatmap" });
+
+    rows.forEach((label, r) => {
+      const t = svg("text", { x: m.left - 10, y: m.top + r * cellH + cellH / 2, class: "tick", "text-anchor": "end", "dominant-baseline": "middle" }, root);
+      t.textContent = label;
+    });
+    const step = cellW < 34 ? 2 : 1;
+    cols.forEach((label, c) => {
+      if (c % step) return;
+      const t = svg("text", { x: m.left + c * cellW + cellW / 2, y: m.top + rows.length * cellH + 16, class: "tick", "text-anchor": "middle" }, root);
+      t.textContent = label;
+    });
+    const xt = svg("text", { x: m.left + (width - m.left - m.right) / 2, y: height - 6, class: "axis-title", "text-anchor": "middle" }, root);
+    xt.textContent = opts.colTitle;
+    const yt = svg("text", { x: 12, y: m.top + (rows.length * cellH) / 2, class: "axis-title", "text-anchor": "middle", transform: `rotate(-90 12 ${m.top + (rows.length * cellH) / 2})` }, root);
+    yt.textContent = opts.rowTitle;
+
+    const ring = svg("rect", { class: "heat-hover", rx: 4, fill: "none", visibility: "hidden" });
+    rows.forEach((_, r) => cols.forEach((_, c) => {
+      const v = values[r][c];
+      const x = m.left + c * cellW;
+      const y = m.top + r * cellH;
+      const g = svg("g", { class: "heat-cell", tabindex: "0", role: "img", "aria-label": `${opts.cellLabel(r, c)}: ${v == null ? "no result" : format(v)}` }, root);
+      svg("rect", {
+        x: x + gap / 2, y: y + gap / 2, width: Math.max(1, cellW - gap), height: cellH - gap, rx: 3,
+        fill: v == null ? "var(--bar-muted)" : opts.color(v),
+      }, g);
+      const show = () => {
+        tip.replaceChildren(
+          h("div", { class: "tooltip-date", text: opts.cellLabel(r, c) }),
+          ...opts.details(r, c).map(([val, name]) => h("div", { class: "tooltip-row" }, h("strong", { text: val }), h("span", { text: name }))),
+        );
+        tip.classList.add("is-visible");
+        const left = x + cellW + 10;
+        tip.style.left = `${left + tip.offsetWidth > width ? Math.max(0, x - tip.offsetWidth - 10) : left}px`;
+        tip.style.top = `${Math.max(0, y - 8)}px`;
+        for (const [k, val] of Object.entries({ x: x + gap / 2 - 1, y: y + gap / 2 - 1, width: cellW - gap + 2, height: cellH - gap + 2 })) ring.setAttribute(k, val);
+        ring.setAttribute("visibility", "visible");
+      };
+      const hide = () => {
+        tip.classList.remove("is-visible");
+        ring.setAttribute("visibility", "hidden");
+      };
+      g.addEventListener("pointerenter", show);
+      g.addEventListener("pointerleave", hide);
+      g.addEventListener("focus", show);
+      g.addEventListener("blur", hide);
+    }));
+
+    if (opts.highlight) {
+      const [r, c] = opts.highlight;
+      svg("rect", { x: m.left + c * cellW + gap / 2 - 1, y: m.top + r * cellH + gap / 2 - 1, width: cellW - gap + 2, height: cellH - gap + 2, rx: 4, class: "heat-chosen" }, root);
+    }
+    root.append(ring);
+    plot.prepend(root);
+  }
+
+  onResize(plot, draw);
+}

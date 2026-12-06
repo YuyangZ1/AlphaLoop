@@ -78,6 +78,7 @@ jobs:
       TEST_DATABASE_URL: postgresql+psycopg2://quant:quant@localhost:5432/quant_test
       TEST_REDIS_URL: redis://localhost:6379/0
       ALPHALOOP_REQUIRE_SERVICES: "1"
+      ALPHALOOP_REQUIRE_KERNEL: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,6 +88,9 @@ jobs:
           cache-dependency-path: requirements*.txt
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Build the C++ backtest kernel
+        # tests/test_kernel.py checks it against the Python reference.
+        run: scripts/build_kernel.sh
       - name: Test
         run: pytest
 

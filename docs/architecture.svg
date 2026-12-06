@@ -86,8 +86,9 @@
   </g>
   <text x="175" y="404" text-anchor="middle" class="t title">Split by date</text>
   <text x="175" y="424" text-anchor="middle" class="t sub">75% IS / 25% OOS</text>
-  <text x="530" y="434" text-anchor="middle" class="t title">Strategy design</text>
-  <text x="530" y="454" text-anchor="middle" class="t sub">tuned on IS only</text>
+  <text x="530" y="428" text-anchor="middle" class="t title">Strategy design</text>
+  <text x="530" y="448" text-anchor="middle" class="t sub">tuned on IS only</text>
+  <text x="530" y="467" text-anchor="middle" class="t sub">C++ kernel · IS sweep</text>
   <text x="890" y="404" text-anchor="middle" class="t title">OOS positions</text>
   <text x="890" y="424" text-anchor="middle" class="t sub">monthly · top 20%</text>
   <text x="1130" y="404" text-anchor="middle" class="t title">OOS backtest</text>

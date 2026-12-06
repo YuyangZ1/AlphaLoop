@@ -111,3 +111,40 @@ def test_engineering_scores_match_the_testing_records():
     assert committed["mutation"]["cpp"] == ex._mutation_score(ex.CPP_TESTING_MD, ex.CPP_MUTATION_RUN)
     assert committed["mutation"]["python"] == [13, 13]
     assert committed["mutation"]["cpp"] == [14, 14]
+
+
+# --- sweep.json (scripts/sweep_backtest.py) ---------------------------------
+
+@pytest.fixture
+def sweep_payload():
+    return json.loads((SITE_DATA / "sweep.json").read_text())
+
+
+def test_committed_sweep_data_passes_the_content_check(sweep_payload):
+    from scripts.sweep_backtest import check_sweep_payload
+
+    check_sweep_payload(sweep_payload)
+    assert sweep_payload["parity"]["pick_mismatches"] == 0
+    assert sweep_payload["window"]["end"] <= json.loads((SITE_DATA / "strategy.json").read_text())["split"]["is_end"]
+
+
+@pytest.mark.parametrize(
+    "mutate, match",
+    [
+        pytest.param(lambda p: p.update(prices=[190.1]), "unexpected keys", id="extra top-level key"),
+        pytest.param(lambda p: p["cells"][0][0].update(close=190.1), "unexpected keys", id="extra cell field"),
+        pytest.param(lambda p: p["frozen"].update(ticker="AAPL"), "unexpected keys", id="extra frozen field"),
+        pytest.param(lambda p: p["cells"][0].pop(), "do not match the axes", id="short row"),
+        pytest.param(lambda p: p.pop("parity"), "parity must have", id="no parity"),
+        pytest.param(lambda p: p["speed"].pop("machine"), "speed must have", id="incomplete speed"),
+        pytest.param(lambda p: p["chosen"].update(top_pct=0.33), "not on the grid", id="chosen off the grid"),
+        pytest.param(lambda p: p["cells"][1][1].update(sharpe="high"), "not a number", id="non-numeric metric"),
+    ],
+)
+def test_sweep_content_check_rejects_bad_payloads(sweep_payload, mutate, match):
+    from scripts.sweep_backtest import check_sweep_payload
+
+    bad = copy.deepcopy(sweep_payload)
+    mutate(bad)
+    with pytest.raises(ValueError, match=match):
+        check_sweep_payload(bad)
