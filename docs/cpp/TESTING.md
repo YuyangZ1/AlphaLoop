@@ -13,10 +13,12 @@ run worth keeping. Newest results at the top of each table.
 | `OrderBookWindow.*` | `cpp/tests/test_order_book_window.cpp` | Tick-window growth in both directions, best price after growth, the max-window error, volume queries outside the window (D-009) |
 | `FlatIdMap.*` | `cpp/tests/test_flat_id_map.cpp` | Order-id index edge cases, growth, and 500,000 random steps against `std::unordered_map` (D-010) |
 | `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
+| `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
+| `SpeedTest.*` | `cpp/tests/test_book_session.cpp` | The in-browser speed test runs both books on the benchmark flow and they produce the same trades |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **60 tests** — 2 smoke, 19 × 2 matching,
-5 × 2 differential, 4 window, 4 flat map, 2 API.
+and `OrderBook` (optimized). Total: **71 tests** — 2 smoke, 19 × 2 matching,
+5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test.
 
 ### Differential scenarios
 
@@ -58,6 +60,10 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-06 | live order book (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 71/71 pass | — | — | — |
+| 2026-12-06 | live order book (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 71/71 pass, no sanitizer reports | — | — | — |
+| 2026-12-06 | live order book (uncommitted) | `gcc:14` container, `-Wall -Wextra -Wpedantic -Werror` + ASan/UBSan, session and speed-test headers | — | — | Clean build; 20,000-step consistency run and checksum agreement pass | — | — | — |
+| 2026-12-06 | live order book (uncommitted) | Emscripten 4.0.10, `-O3 -Werror`, WebAssembly | — | — | Clean build; site tests 27/27 (9 against the module) | — | — | — |
 | 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, GCC 13.3, Release, `-Werror` | 20,000 | 17 per book | 60/60 pass | — | — | — |
 | 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, Clang 18.1, Release, `-Werror` | 20,000 | 17 per book | 60/60 pass | — | — | — |
 | 2026-12-05 | CI setup (uncommitted) | `ubuntu:24.04`, Clang 18.1, Debug + ASan/UBSan (fatal) | 200,000 | 17 per book | 60/60 pass | — | — | — |
@@ -70,11 +76,54 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 | 2026-12-05 | stage 2 (uncommitted) | Debug + ASan/UBSan | 20,000 | 14 | 25/25 pass, no sanitizer reports | — | — | — |
 | 2026-12-05 | c1ff6b1 | Release + ASan/UBSan | — | — | 20/20 pass (unit tests only) | — | — | — |
 
+## Native and WebAssembly builds agree
+
+The WebAssembly module is compiled from the same engine sources. The speed
+test uses `engine_bench`'s default workload (same prefill and warm-up), so the
+browser runs exactly the native benchmark flow. To check that the shipped
+build behaves like the native one, the flow (seed 42) was run through both and
+the trade checksums compared:
+
+| Build | Standard library | 50,000 ops | 200,000 ops | 2,000,000 ops |
+|---|---|---:|---:|---:|
+| Native, Apple Clang 16 (`engine_bench` and the speed test) | libc++ | 640,169 | 2,563,559 | 25,677,870 |
+| WebAssembly, Emscripten 4.0.10, Node 22 | libc++ | 640,169 | 2,563,559 | 25,677,870 |
+| Native, GCC 14 | libstdc++ | 628,223 | 2,528,078 | 25,628,604 |
+
+In every build the baseline and the optimized book agree with each other. The
+GCC flow differs because the C++ standard specifies what `std::` random
+distributions produce statistically, not the exact sequence; libc++ and libstdc++
+implement them differently. The two libc++ builds generate the same flow and
+produce identical trades. `site/tests/orderbook-wasm.test.mjs` pins the 50,000-op
+value, so a WebAssembly build that diverged from native would fail CI.
+
 ## Mutation testing
 
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 4 — 2026-12-06, browser session layer (71 tests)**
+
+Mutants target `cpp/wasm/book_session.hpp`; run against `BookSession.*` and
+`SpeedTest.*`. Each mutant waits a second after the previous build, so `make`
+sees the change (see the method note under Run 1).
+
+| Mutant | Bug planted | Result | Failing tests |
+|---|---|---|---|
+| W1 | A fully filled maker stays in the shadow record | killed (3) | CrossingOrderFillsMakersAndRestsRemainder, MarketOrderSweepsLevelsAndNeverRests, ShadowMatchesEngineOverRandomFlow |
+| W2 | Bid depth listed worst price first | killed (1) | DepthIsBestFirstAndCapped |
+| W3 | The maximum price itself rejected | killed (1) | RejectsInvalidInputWithoutTouchingTheBook |
+| W4 | A market order's unfilled remainder recorded as resting | killed (2) | MarketOrderSweepsLevelsAndNeverRests, ShadowMatchesEngineOverRandomFlow |
+| W5 | A rejected order consumes an order id | killed (1) | RejectsInvalidInputWithoutTouchingTheBook |
+| W6 | Depth returns one level more than asked | killed (1) | DepthIsBestFirstAndCapped |
+| W7 | Simulated cancels bypass the shadow record | killed (1) | ShadowMatchesEngineOverRandomFlow |
+
+**Score: 7/7 killed.** The first pass reported W4 as killed only by the
+validation test, the same failure as W3. The pause between builds had been
+left out, so W4 ran against W3's binary. With the pause, every mutant fails its
+own tests. The run was repeated after the final change to the simulated flow,
+with the same verdicts.
 
 **Run 3 — 2026-12-05, optimized `OrderBook` (stage 3, 60 tests)**
 

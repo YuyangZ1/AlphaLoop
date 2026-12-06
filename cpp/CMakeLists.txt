@@ -52,7 +52,10 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_order_book_window.cpp
     tests/test_flat_id_map.cpp
     tests/test_order_book_api.cpp
+    tests/test_book_session.cpp
   )
+  # The browser demo's session layer (cpp/wasm/) is tested natively here.
+  target_include_directories(engine_tests PRIVATE wasm bench)
   target_link_libraries(engine_tests PRIVATE alphaloop_engine GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(engine_tests)
