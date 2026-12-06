@@ -32,6 +32,7 @@ Entry template:
 - Release 71/71; ASan + UBSan 71/71 with no reports; GCC 14 `-Werror` with ASan/UBSan builds the new headers cleanly and passes a 20,000-step consistency run.
 - Native (Apple Clang) and WebAssembly builds produce identical trades on `engine_bench`'s workload: checksum 25,677,870 over 2M operations, the same as `engine_bench` itself. The site tests pin the 50,000-op value (640,169). [TESTING.md](TESTING.md#native-and-webassembly-builds-agree)
 - Mutation run 4: 7/7 session mutants killed ([TESTING.md](TESTING.md)).
+- On GitHub: the GCC, Clang and sanitizer jobs pass with the new tests, and the Site job builds the module with the pinned Emscripten image and passes the tests against it (CI runs 47627059440 on PR #7 and 47627393028 on `main`). The deployed page produces the native checksum.
 - Native vs WebAssembly on the same machine, interleaved: the optimized book in WebAssembly reached about 88% of native throughput, and the baseline ran faster than native (likely the allocator; not profiled). Recorded in [BENCHMARKS.md](BENCHMARKS.md#in-the-browser-webassembly).
 
 ### Issues / learnings
