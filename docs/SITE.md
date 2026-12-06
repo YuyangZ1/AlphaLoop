@@ -22,6 +22,7 @@ cpp/wasm/                    session layer, speed test and JS bindings (D-014)
 scripts/build_wasm.sh        compiles the engine to site/assets/wasm/
 scripts/export_site_data.py  writes site/data/*.json
 scripts/build_site.py        assembles _site/ for preview and deployment
+scripts/demo/                records docs/demo.gif (the README demo) from the built site
 .github/workflows/pages.yml  builds and deploys on changes to main
 ```
 
@@ -71,6 +72,14 @@ per-ticker market data, and nothing derived row by row from CRSP/WRDS.
 `check_strategy_payload` enforces this on every export and in
 `tests/test_site_export.py`, using a field allow-list and range checks that a
 price series or a price in place of a weight would fail.
+
+## README demo GIF
+
+`docs/demo.gif` shows the live order book: a limit order that sweeps the best
+ask, a resting order marked on the ladder, a market order, simulated flow, and
+the speed test. It is recorded from the built site, not edited by hand. The
+commands are at the top of `scripts/demo/record.mjs`. Re-record it when the
+order book section changes visibly.
 
 ## Design decisions
 
@@ -126,10 +135,19 @@ written on every row (Bid / Ask, Buy / Sell), so it never depends on colour
 alone. Prices and sizes stay in text colour; colour marks only the depth bars
 and side dots.
 
+**S-009 — The README demo is recorded by a script.** The GIF is driven over
+the Chrome DevTools protocol against the built site, so it shows the real page
+and can be re-recorded after a change. The opening book is seeded, so the
+orders and fills are the same in every recording. All frames share one
+palette, seeded with the accent colours: a palette built from the frames
+alone merged the blue into gray, because the blue covers few pixels.
+
 ## Verification
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-06 | README demo GIF (`docs/demo.gif`, 880 × 712, 24.5 s, 577 KB) | Sampled frames checked by eye; accent colours exact after seeding the palette. Re-recorded with the committed scripts: 30 of 41 frames pixel-identical, the rest differ only in the timing of the row-flash animation and, on the last frame, the machine-dependent speed figures |
+| 2026-12-06 | Live order book deployed (PR #7; CI run 47627059440 on the PR and 47627393028 on `main`, all five jobs pass; Pages run 47627393029) | Live: seven sections, no errors; the module is served as `application/wasm`, the same size as the local build; orders, simulated flow and the speed test work on the live page, and the speed-test checksum (2,563,559 for 200,000 operations) equals the native build's |
 | 2026-12-06 | Live order book: headless Chrome at 1400 px and 420 px, driven over the DevTools protocol (crossing limit order, resting order, simulated flow, speed test) | All sections render, no errors. Fixed: depth bars ran under the price column, and the speed-test labels were cut off at narrow widths |
 | 2026-12-06 | Interaction check (place, rest, invalid price, market order, cancel list, tape) | Messages, resting-order list and tape correct |
 | 2026-12-06 | Site tests (helpers and the compiled module) | 27/27 |
@@ -142,6 +160,11 @@ and side dots.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-06 — README live demo** (branch `feat/readme-live-demo`)
+- "Live demo" button under the README badges, a demo GIF of the order book linked to the live section, a highlight for the in-browser engine, and the commands to build the site locally.
+- `scripts/demo/`: the recorder and GIF assembler (S-009).
+- Deployment check of the live order book recorded under Verification.
 
 **2026-12-06 — Live order book** (branch `feat/site-orderbook-wasm`)
 - New section 03, "Live book": an order ticket (limit and market, buy and sell), a depth ladder with eight levels per side, the visitor's resting orders with cancel buttons, a trade tape, and a button that adds 40 orders of simulated flow. Selecting a ladder row copies its price into the ticket.

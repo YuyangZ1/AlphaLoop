@@ -9,13 +9,24 @@
 ![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
+<p>
+  <a href="https://yuyangz1.github.io/AlphaLoop/"><img src="https://img.shields.io/badge/Live_demo-yuyangz1.github.io%2FAlphaLoop-338ced?style=for-the-badge" alt="Live demo: yuyangz1.github.io/AlphaLoop"></a>
+</p>
+
 AlphaLoop takes an equity strategy from raw market data to live orders in one closed loop:
 **ingest → clean → split → signal → backtest → execute → audit**.
 Every stage is built so that future data cannot leak into past decisions.
 
+<p align="center">
+  <a href="https://yuyangz1.github.io/AlphaLoop/#orderbook"><img src="docs/demo.gif" alt="The C++ order book running in the browser: a limit order sweeps the best ask, a resting order appears on the ladder, a market order hits the bids, simulated traders move the book, and a speed test compares the std::map baseline with the optimized engine" width="100%"></a>
+  <br>
+  <sub>The C++ matching engine compiled to WebAssembly, running on the <a href="https://yuyangz1.github.io/AlphaLoop/">live site</a>. Every fill comes from the same code as the native build.</sub>
+</p>
+
 ## Highlights
 
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
+- **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
@@ -77,6 +88,13 @@ cd cpp
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
 ctest --test-dir build                 # 71 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
+```
+
+Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](docs/SITE.md)):
+
+```bash
+scripts/build_wasm.sh && python -m scripts.build_site
+python -m http.server -d _site 8000   # http://localhost:8000
 ```
 
 Run the Python tests (integration tests need PostgreSQL and Redis, otherwise they are skipped; see [docs/TESTING.md](docs/TESTING.md)):
