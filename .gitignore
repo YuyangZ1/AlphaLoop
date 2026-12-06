@@ -26,7 +26,6 @@ Thumbs.db
 
 # Personal files (not part of the project)
 *.docx
-*面试准备*.md
 Claude outputs/
 intl_newgrad_*
 github-profile-README.md
