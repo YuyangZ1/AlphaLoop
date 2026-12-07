@@ -1,0 +1,2765 @@
+{
+  "rebalance_date": "2026-11-30",
+  "session": "2026-12-04",
+  "run_at": "2026-12-07T09:24:25.331013+00:00",
+  "mode": "dry-run",
+  "params": {
+    "lookback_months": 6,
+    "skip_months": 1,
+    "vol_filter_months": 12,
+    "top_pct": 0.2,
+    "vol_filter_pct": 0.0,
+    "max_weight": 0.02,
+    "min_universe_size": 50
+  },
+  "data": {
+    "source": "Alpaca daily bars, SIP feed, split-adjusted",
+    "panel_start": "2024-12-02",
+    "panel_end": "2026-11-30",
+    "tickers_requested": 503,
+    "tickers_with_bars": 503,
+    "tickers_after_cleaning": 498,
+    "dropped": {
+      "BNY": [
+        "known-bad"
+      ],
+      "PSKY": [
+        "coverage=0.66",
+        "max_gap=169d",
+        "zero_vol=0.42"
+      ],
+      "Q": [
+        "coverage=0.54",
+        "max_gap=230d",
+        "zero_vol=0.46"
+      ],
+      "SATS": [
+        "coverage=0.06",
+        "max_gap=471d",
+        "zero_vol=0.94"
+      ],
+      "SNDK": [
+        "max_gap=49d"
+      ]
+    }
+  },
+  "targets": [
+    {
+      "ticker": "CRL",
+      "weight": 0.01,
+      "signal": 2.693470584116967
+    },
+    {
+      "ticker": "RVTY",
+      "weight": 0.01,
+      "signal": 2.370062915825208
+    },
+    {
+      "ticker": "VEEV",
+      "weight": 0.01,
+      "signal": 2.1087985275024805
+    },
+    {
+      "ticker": "CRWD",
+      "weight": 0.01,
+      "signal": 2.0884055858984083
+    },
+    {
+      "ticker": "MPC",
+      "weight": 0.01,
+      "signal": 2.008941308560267
+    },
+    {
+      "ticker": "PANW",
+      "weight": 0.01,
+      "signal": 1.9198216950282583
+    },
+    {
+      "ticker": "HUM",
+      "weight": 0.01,
+      "signal": 1.8293962745708794
+    },
+    {
+      "ticker": "IQV",
+      "weight": 0.01,
+      "signal": 1.8110890798202262
+    },
+    {
+      "ticker": "NTAP",
+      "weight": 0.01,
+      "signal": 1.7803940521881436
+    },
+    {
+      "ticker": "LH",
+      "weight": 0.01,
+      "signal": 1.692541978511417
+    },
+    {
+      "ticker": "PSX",
+      "weight": 0.01,
+      "signal": 1.6439923972014876
+    },
+    {
+      "ticker": "WAT",
+      "weight": 0.01,
+      "signal": 1.6092265125768728
+    },
+    {
+      "ticker": "WST",
+      "weight": 0.01,
+      "signal": 1.6078374678792835
+    },
+    {
+      "ticker": "TMO",
+      "weight": 0.01,
+      "signal": 1.587423021181555
+    },
+    {
+      "ticker": "BBY",
+      "weight": 0.01,
+      "signal": 1.5685439877483534
+    },
+    {
+      "ticker": "A",
+      "weight": 0.01,
+      "signal": 1.5357713947106562
+    },
+    {
+      "ticker": "ABBV",
+      "weight": 0.01,
+      "signal": 1.5187499866302323
+    },
+    {
+      "ticker": "HPE",
+      "weight": 0.01,
+      "signal": 1.4630297517611852
+    },
+    {
+      "ticker": "LLY",
+      "weight": 0.01,
+      "signal": 1.456663060111317
+    },
+    {
+      "ticker": "MRNA",
+      "weight": 0.01,
+      "signal": 1.4534423593484977
+    },
+    {
+      "ticker": "DELL",
+      "weight": 0.01,
+      "signal": 1.4009234640093555
+    },
+    {
+      "ticker": "EA",
+      "weight": 0.01,
+      "signal": 1.3463424315917054
+    },
+    {
+      "ticker": "VLO",
+      "weight": 0.01,
+      "signal": 1.339661123866471
+    },
+    {
+      "ticker": "WSM",
+      "weight": 0.01,
+      "signal": 1.3368545817066106
+    },
+    {
+      "ticker": "DDOG",
+      "weight": 0.01,
+      "signal": 1.3215262453880472
+    },
+    {
+      "ticker": "TRV",
+      "weight": 0.01,
+      "signal": 1.2948331639891861
+    },
+    {
+      "ticker": "EXPD",
+      "weight": 0.01,
+      "signal": 1.2855494504495322
+    },
+    {
+      "ticker": "DGX",
+      "weight": 0.01,
+      "signal": 1.2615066372409298
+    },
+    {
+      "ticker": "ZBRA",
+      "weight": 0.01,
+      "signal": 1.2491822812876825
+    },
+    {
+      "ticker": "CAH",
+      "weight": 0.01,
+      "signal": 1.2371775610255697
+    },
+    {
+      "ticker": "V",
+      "weight": 0.01,
+      "signal": 1.2322831489375672
+    },
+    {
+      "ticker": "MA",
+      "weight": 0.01,
+      "signal": 1.2186910443755519
+    },
+    {
+      "ticker": "ADP",
+      "weight": 0.01,
+      "signal": 1.2044175109939987
+    },
+    {
+      "ticker": "BDX",
+      "weight": 0.01,
+      "signal": 1.1755506255431303
+    },
+    {
+      "ticker": "MET",
+      "weight": 0.01,
+      "signal": 1.1583769584737036
+    },
+    {
+      "ticker": "ALLE",
+      "weight": 0.01,
+      "signal": 1.108075476864465
+    },
+    {
+      "ticker": "FTNT",
+      "weight": 0.01,
+      "signal": 1.093935465781412
+    },
+    {
+      "ticker": "AMGN",
+      "weight": 0.01,
+      "signal": 1.082208506933373
+    },
+    {
+      "ticker": "AAPL",
+      "weight": 0.01,
+      "signal": 1.081592219924681
+    },
+    {
+      "ticker": "AIZ",
+      "weight": 0.01,
+      "signal": 1.0741432448307024
+    },
+    {
+      "ticker": "BRK.B",
+      "weight": 0.01,
+      "signal": 1.0500314173760128
+    },
+    {
+      "ticker": "MRK",
+      "weight": 0.01,
+      "signal": 1.0226322482949959
+    },
+    {
+      "ticker": "WDAY",
+      "weight": 0.01,
+      "signal": 0.9774873143756622
+    },
+    {
+      "ticker": "AES",
+      "weight": 0.01,
+      "signal": 0.9715581392517686
+    },
+    {
+      "ticker": "HPQ",
+      "weight": 0.01,
+      "signal": 0.9672447071510294
+    },
+    {
+      "ticker": "MTD",
+      "weight": 0.01,
+      "signal": 0.9657781986177176
+    },
+    {
+      "ticker": "GILD",
+      "weight": 0.01,
+      "signal": 0.9649845473993334
+    },
+    {
+      "ticker": "VRTX",
+      "weight": 0.01,
+      "signal": 0.9569851573549462
+    },
+    {
+      "ticker": "DHR",
+      "weight": 0.01,
+      "signal": 0.9538062368185833
+    },
+    {
+      "ticker": "SWK",
+      "weight": 0.01,
+      "signal": 0.948468915715253
+    },
+    {
+      "ticker": "PM",
+      "weight": 0.01,
+      "signal": 0.9458610107680301
+    },
+    {
+      "ticker": "CPAY",
+      "weight": 0.01,
+      "signal": 0.9423402660160493
+    },
+    {
+      "ticker": "EL",
+      "weight": 0.01,
+      "signal": 0.9291149866239218
+    },
+    {
+      "ticker": "PRU",
+      "weight": 0.01,
+      "signal": 0.9246213897674219
+    },
+    {
+      "ticker": "VTRS",
+      "weight": 0.01,
+      "signal": 0.9245612198509088
+    },
+    {
+      "ticker": "SJM",
+      "weight": 0.01,
+      "signal": 0.9235010551924955
+    },
+    {
+      "ticker": "BIIB",
+      "weight": 0.01,
+      "signal": 0.9208278658899947
+    },
+    {
+      "ticker": "GEN",
+      "weight": 0.01,
+      "signal": 0.9137538586390628
+    },
+    {
+      "ticker": "CTAS",
+      "weight": 0.01,
+      "signal": 0.9022371648577382
+    },
+    {
+      "ticker": "HST",
+      "weight": 0.01,
+      "signal": 0.9021371433086453
+    },
+    {
+      "ticker": "AJG",
+      "weight": 0.01,
+      "signal": 0.8927579632404169
+    },
+    {
+      "ticker": "MU",
+      "weight": 0.01,
+      "signal": 0.882377749904993
+    },
+    {
+      "ticker": "BAX",
+      "weight": 0.01,
+      "signal": 0.8677140973900117
+    },
+    {
+      "ticker": "WTW",
+      "weight": 0.01,
+      "signal": 0.8670696853027628
+    },
+    {
+      "ticker": "KO",
+      "weight": 0.01,
+      "signal": 0.8544425563412176
+    },
+    {
+      "ticker": "MMM",
+      "weight": 0.01,
+      "signal": 0.8453326290098608
+    },
+    {
+      "ticker": "MSFT",
+      "weight": 0.01,
+      "signal": 0.8375314856753113
+    },
+    {
+      "ticker": "DXCM",
+      "weight": 0.01,
+      "signal": 0.8355058616914778
+    },
+    {
+      "ticker": "SOLV",
+      "weight": 0.01,
+      "signal": 0.8235594531100352
+    },
+    {
+      "ticker": "IT",
+      "weight": 0.01,
+      "signal": 0.8195429176191678
+    },
+    {
+      "ticker": "GWW",
+      "weight": 0.01,
+      "signal": 0.8165068331205583
+    },
+    {
+      "ticker": "JNJ",
+      "weight": 0.01,
+      "signal": 0.8158359934741298
+    },
+    {
+      "ticker": "AMD",
+      "weight": 0.01,
+      "signal": 0.8142184814697445
+    },
+    {
+      "ticker": "DLTR",
+      "weight": 0.01,
+      "signal": 0.8092384781328613
+    },
+    {
+      "ticker": "AMCR",
+      "weight": 0.01,
+      "signal": 0.8070422358235594
+    },
+    {
+      "ticker": "CVX",
+      "weight": 0.01,
+      "signal": 0.8016913892904055
+    },
+    {
+      "ticker": "FDS",
+      "weight": 0.01,
+      "signal": 0.79708149604152
+    },
+    {
+      "ticker": "VLTO",
+      "weight": 0.01,
+      "signal": 0.7924432925516616
+    },
+    {
+      "ticker": "ROP",
+      "weight": 0.01,
+      "signal": 0.7923868727657192
+    },
+    {
+      "ticker": "FAST",
+      "weight": 0.01,
+      "signal": 0.7889066804988661
+    },
+    {
+      "ticker": "CNC",
+      "weight": 0.01,
+      "signal": 0.7705972373849047
+    },
+    {
+      "ticker": "LMT",
+      "weight": 0.01,
+      "signal": 0.7583342925454509
+    },
+    {
+      "ticker": "KDP",
+      "weight": 0.01,
+      "signal": 0.7580552360885606
+    },
+    {
+      "ticker": "GEHC",
+      "weight": 0.01,
+      "signal": 0.7498201720078087
+    },
+    {
+      "ticker": "IFF",
+      "weight": 0.01,
+      "signal": 0.7435649304809878
+    },
+    {
+      "ticker": "ECL",
+      "weight": 0.01,
+      "signal": 0.729221013296895
+    },
+    {
+      "ticker": "HSIC",
+      "weight": 0.01,
+      "signal": 0.7285540119446104
+    },
+    {
+      "ticker": "HAS",
+      "weight": 0.01,
+      "signal": 0.7214141611933887
+    },
+    {
+      "ticker": "EMR",
+      "weight": 0.01,
+      "signal": 0.7183671140702723
+    },
+    {
+      "ticker": "XOM",
+      "weight": 0.01,
+      "signal": 0.7129442613508684
+    },
+    {
+      "ticker": "MDT",
+      "weight": 0.01,
+      "signal": 0.7118562395995846
+    },
+    {
+      "ticker": "URI",
+      "weight": 0.01,
+      "signal": 0.6983042332643492
+    },
+    {
+      "ticker": "TECH",
+      "weight": 0.01,
+      "signal": 0.6926378052214983
+    },
+    {
+      "ticker": "PKG",
+      "weight": 0.01,
+      "signal": 0.6912396148050679
+    },
+    {
+      "ticker": "PTC",
+      "weight": 0.01,
+      "signal": 0.6851144316013071
+    },
+    {
+      "ticker": "MNST",
+      "weight": 0.01,
+      "signal": 0.6809860949605016
+    },
+    {
+      "ticker": "INCY",
+      "weight": 0.01,
+      "signal": 0.6789144870583523
+    },
+    {
+      "ticker": "MCK",
+      "weight": 0.01,
+      "signal": 0.6747472619727426
+    },
+    {
+      "ticker": "MRSH",
+      "weight": 0.01,
+      "signal": 0.669356893623424
+    },
+    {
+      "ticker": "WBD",
+      "weight": 0.01,
+      "signal": 0.6671141441840224
+    }
+  ],
+  "account_before": {
+    "equity": 95798.59,
+    "cash": 104.22,
+    "positions": 93
+  },
+  "unpriced": [],
+  "orders": [
+    {
+      "ticker": "ADI",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -842.8,
+      "last_price": 350.115,
+      "qty": 2.441830362,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ADM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -943.0,
+      "last_price": 66.01,
+      "qty": 14.191104658,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AKAM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -965.74,
+      "last_price": 108.8,
+      "qty": 8.739710427,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ALB",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -582.87,
+      "last_price": 84.755,
+      "qty": 6.873475901,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AMAT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -547.19,
+      "last_price": 321.63,
+      "qty": 1.71706429,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "APA",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1452.2,
+      "last_price": 45.35,
+      "qty": 32.014885382,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BEN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1091.91,
+      "last_price": 34.145,
+      "qty": 31.955294117,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -868.0,
+      "last_price": 91.07,
+      "qty": 9.537428876,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BKR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -899.12,
+      "last_price": 48.9,
+      "qty": 18.261888586,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CASY",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -924.34,
+      "last_price": 722.82,
+      "qty": 1.289187828,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CAT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -617.86,
+      "last_price": 586.53,
+      "qty": 1.067255583,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CBOE",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1610.58,
+      "last_price": 371.15,
+      "qty": 4.284701195,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CFG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -937.73,
+      "last_price": 59.24,
+      "qty": 15.826611716,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CIEN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -663.32,
+      "last_price": 278.11,
+      "qty": 2.428484314,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CMI",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -663.15,
+      "last_price": 443.91,
+      "qty": 1.493416666,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CNC",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -160.33,
+      "last_price": 65.24,
+      "qty": 2.4576,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "COHR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -659.84,
+      "last_price": 241.58,
+      "qty": 2.760828818,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "COP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1334.32,
+      "last_price": 137.32,
+      "qty": 9.814051094,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CSX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1226.04,
+      "last_price": 52.37,
+      "qty": 23.406643508,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CTVA",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -111.8,
+      "last_price": 8.18,
+      "qty": 13.730434782,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DD",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -3613.87,
+      "last_price": 160.68,
+      "qty": 22.485473684,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DOV",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1007.14,
+      "last_price": 211.08,
+      "qty": 4.770452528,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DOW",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1012.62,
+      "last_price": 29.45,
+      "qty": 34.652271994,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DVN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1107.21,
+      "last_price": 43.595,
+      "qty": 25.307728557,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ECHO",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -903.43,
+      "last_price": 90.05,
+      "qty": 10.096444319,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EIX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -961.03,
+      "last_price": 64.37,
+      "qty": 14.867358229,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EME",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -852.39,
+      "last_price": 670.22,
+      "qty": 1.272572341,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EOG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1228.31,
+      "last_price": 149.91,
+      "qty": 8.193675889,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EQIX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -990.93,
+      "last_price": 1014.395,
+      "qty": 0.977304745,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FANG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1062.94,
+      "last_price": 182.33,
+      "qty": 5.783144194,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FCX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -839.73,
+      "last_price": 54.08,
+      "qty": 15.608361155,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FDX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1063.88,
+      "last_price": 324.29,
+      "qty": 3.280732265,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FFIV",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1122.02,
+      "last_price": 396.01,
+      "qty": 2.757076923,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FIX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -626.96,
+      "last_price": 1182.4,
+      "qty": 0.531780415,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GEV",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -722.95,
+      "last_price": 783.97,
+      "qty": 0.948117449,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -957.94,
+      "last_price": 154.33,
+      "qty": 6.2039003,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GLW",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -591.71,
+      "last_price": 112.975,
+      "qty": 5.334092597,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GNRC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -837.22,
+      "last_price": 227.55,
+      "qty": 3.71437931,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GOOG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -863.82,
+      "last_price": 281.67,
+      "qty": 3.02617359,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GOOGL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -877.59,
+      "last_price": 285.22,
+      "qty": 3.031719626,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HAL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -987.48,
+      "last_price": 31.655,
+      "qty": 30.849056603,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HLT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1141.7,
+      "last_price": 369.77,
+      "qty": 3.087013994,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HST",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -144.55,
+      "last_price": 25.79,
+      "qty": 5.6049,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "IEX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1118.31,
+      "last_price": 236.55,
+      "qty": 4.727404734,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "INTC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -450.85,
+      "last_price": 58.23,
+      "qty": 7.772007233,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "JBHT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -924.83,
+      "last_price": 237.1,
+      "qty": 3.901582806,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "JBL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -692.22,
+      "last_price": 245.68,
+      "qty": 2.837097625,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "JNJ",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -306.35,
+      "last_price": 268.36,
+      "qty": 1.1416,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KEY",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -909.76,
+      "last_price": 19.21,
+      "qty": 47.186707477,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KEYS",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -833.54,
+      "last_price": 291.65,
+      "qty": 2.86736,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KIM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1088.27,
+      "last_price": 25.37,
+      "qty": 43.530653674,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KLAC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -580.05,
+      "last_price": 145.69,
+      "qty": 4.056018396,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KMI",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1125.67,
+      "last_price": 33.23,
+      "qty": 33.88518402,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KO",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -341.03,
+      "last_price": 95.71,
+      "qty": 3.5631,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LIN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1108.34,
+      "last_price": 528.905,
+      "qty": 2.09888737,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LITE",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -717.26,
+      "last_price": 577.84,
+      "qty": 1.260799212,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LRCX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -527.34,
+      "last_price": 196.41,
+      "qty": 2.704308241,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LYB",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -993.9,
+      "last_price": 55.39,
+      "qty": 18.23673054,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MAR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1168.29,
+      "last_price": 422.97,
+      "qty": 2.745181138,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MCHP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -649.75,
+      "last_price": 62.44,
+      "qty": 10.582226158,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MO",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1229.51,
+      "last_price": 79.28,
+      "qty": 15.469440459,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MPWR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -873.48,
+      "last_price": 1340.09,
+      "qty": 0.675121963,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MRK",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -408.65,
+      "last_price": 144.55,
+      "qty": 2.827,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MRNA",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -3364.38,
+      "last_price": 253.3,
+      "qty": 13.2822,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "NDSN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1210.55,
+      "last_price": 336.12,
+      "qty": 3.600354171,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "NTRS",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1028.48,
+      "last_price": 168.38,
+      "qty": 6.107340129,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "NUE",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1190.47,
+      "last_price": 274.13,
+      "qty": 4.360694297,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ODFL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -872.67,
+      "last_price": 181.87,
+      "qty": 4.796999866,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ON",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -553.79,
+      "last_price": 66.36,
+      "qty": 8.434158959,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PFG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1063.99,
+      "last_price": 109.76,
+      "qty": 9.696455947,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PNC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -976.87,
+      "last_price": 212.8,
+      "qty": 4.590110077,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PWR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -974.41,
+      "last_price": 654.85,
+      "qty": 1.510196629,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ROST",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -929.25,
+      "last_price": 205.0,
+      "qty": 4.521698906,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "SBUX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1157.8,
+      "last_price": 109.4,
+      "qty": 10.609373458,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "SLB",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1080.23,
+      "last_price": 48.435,
+      "qty": 22.236134105,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "STLD",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -992.39,
+      "last_price": 232.81,
+      "qty": 4.26081435,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "STT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1024.22,
+      "last_price": 162.97,
+      "qty": 6.276271186,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "STX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -528.79,
+      "last_price": 542.66,
+      "qty": 0.986468014,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TER",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -547.12,
+      "last_price": 235.58,
+      "qty": 2.360407428,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TGT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1428.33,
+      "last_price": 176.88,
+      "qty": 8.106276909,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TPR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -937.76,
+      "last_price": 128.225,
+      "qty": 7.309721278,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TRGP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1286.24,
+      "last_price": 312.02,
+      "qty": 4.087508553,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TSN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1229.31,
+      "last_price": 63.51,
+      "qty": 19.353131749,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TXN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -909.12,
+      "last_price": 282.22,
+      "qty": 3.256523581,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "UNP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1254.96,
+      "last_price": 302.21,
+      "qty": 4.155509387,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VLO",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -655.91,
+      "last_price": 356.54,
+      "qty": 1.8396,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VRT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -591.38,
+      "last_price": 191.495,
+      "qty": 3.14548765,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VTRS",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -457.58,
+      "last_price": 20.445,
+      "qty": 22.381,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WAB",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1179.39,
+      "last_price": 298.535,
+      "qty": 3.875875947,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WDC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -433.68,
+      "last_price": 315.71,
+      "qty": 1.394793166,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WMB",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1075.85,
+      "last_price": 73.09,
+      "qty": 14.643333787,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WMT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1158.52,
+      "last_price": 126.75,
+      "qty": 9.102874049,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "XOM",
+      "side": "sell",
+      "target_weight": 0.01,
+      "delta_dollars": -312.09,
+      "last_price": 162.31,
+      "qty": 1.9228,
+      "notional": null,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "A",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 184.32,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AAPL",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 345.71,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ABBV",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 289.35,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ADP",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 320.035,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AES",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 15.04,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AIZ",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 315.88,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AJG",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 290.77,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ALLE",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 192.31,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AMCR",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 45.4,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AMD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 449.48,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "AMGN",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 485.43,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BAX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 26.56,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BBY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 105.6,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BDX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 217.52,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BIIB",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 301.315,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "BRK.B",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 581.455,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CAH",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 269.79,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CPAY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 465.4,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CRL",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 363.11,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CRWD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 266.08,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CTAS",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 222.49,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "CVX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 212.3,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DDOG",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 186.575,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DELL",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 354.98,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DGX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 270.24,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DHR",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 232.58,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DLTR",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 152.885,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "DXCM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 72.515,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EA",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 209.86,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ECL",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 313.35,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EL",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 114.135,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EMR",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 167.0,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "EXPD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 207.04,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FAST",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 54.33,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FDS",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 332.185,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "FTNT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 178.26,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GEHC",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 84.13,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GEN",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 32.27,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GILD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 174.82,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "GWW",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 1480.64,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HAS",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 112.62,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HPE",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 46.23,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HPQ",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 31.5,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HSIC",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 84.75,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "HUM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 429.58,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "IFF",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 85.72,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "INCY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 120.425,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "IQV",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 265.32,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "IT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 189.83,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "KDP",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 35.15,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LH",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 381.71,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LLY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 1423.51,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "LMT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 626.83,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MA",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 667.85,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MCK",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 1073.05,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MDT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 94.07,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MET",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 99.5,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MMM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 191.93,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MNST",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 45.15,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MPC",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 376.08,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MRSH",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 215.265,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MSFT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 450.2,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MTD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 1710.32,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "MU",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 727.43,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "NTAP",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 172.48,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PANW",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 466.69,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PKG",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 247.19,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 190.59,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PRU",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 119.165,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PSX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 251.81,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "PTC",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 196.535,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ROP",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 492.64,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "RVTY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 157.53,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "SJM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 136.185,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "SOLV",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 86.69,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "SWK",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 109.57,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TECH",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 73.0,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TMO",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 706.07,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "TRV",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 407.74,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "URI",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 1136.385,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "V",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 431.01,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VEEV",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 274.53,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VLTO",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 120.35,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "VRTX",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 547.24,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WAT",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 486.87,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WBD",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 30.99,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WDAY",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 173.46,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WSM",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 193.38,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WST",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 366.74,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "WTW",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 355.51,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    },
+    {
+      "ticker": "ZBRA",
+      "side": "buy",
+      "target_weight": 0.01,
+      "delta_dollars": 957.99,
+      "last_price": 332.075,
+      "qty": null,
+      "notional": 957.99,
+      "status": "dry-run",
+      "order_id": null,
+      "error": null
+    }
+  ],
+  "fills": null
+}
