@@ -41,6 +41,9 @@ from paper_trading.rebalance import get_current_account, get_latest_prices, plan
 
 # Planned orders may skip at most this share of target names for want of a price.
 MAX_MISSING_PRICE_SHARE = 0.05
+# At most this share of target names may be untradable at the broker (taken
+# over or delisted after the signal date); their weight is held in cash.
+MAX_UNTRADABLE_SHARE = 0.10
 
 
 class RebalanceRefused(RuntimeError):
@@ -61,6 +64,16 @@ def order_state(trading, order_id: str) -> dict:
         "filled_avg_price": None if price is None else float(price),
         "filled_at": None if filled_at is None else pd.Timestamp(filled_at).isoformat(),
     }
+
+
+def tradable_symbols(trading) -> set[str]:
+    """Symbols the broker will currently accept orders for."""
+    from alpaca.trading.enums import AssetClass, AssetStatus
+    from alpaca.trading.requests import GetAssetsRequest
+
+    assets = trading.get_all_assets(GetAssetsRequest(status=AssetStatus.ACTIVE,
+                                                     asset_class=AssetClass.US_EQUITY))
+    return {a.symbol for a in assets if a.tradable}
 
 
 def open_orders(trading) -> list:
@@ -106,11 +119,24 @@ def rebalance(ledger: Ledger, trading, data, *, rebalance_date: pd.Timestamp,
     params = live.load_params()
     targets, info = live.targets_for(data, rebalance_date, params)
     account = get_current_account(trading)
-    names = sorted(set(targets["ticker"]) | set(account["positions"]))
+
+    # A target the broker no longer trades (taken over or delisted after the
+    # signal date) keeps its weight in cash until the next rebalance; a
+    # holding it no longer trades is left as it is.
+    tradable = tradable_symbols(trading)
+    not_tradable = sorted(set(targets["ticker"]) - tradable)
+    if len(not_tradable) > MAX_UNTRADABLE_SHARE * len(targets):
+        raise RebalanceRefused(f"{len(not_tradable)} target names are not tradable: {not_tradable[:10]}")
+    held_not_tradable = sorted(set(account["positions"]) - tradable)
+    to_trade = targets[~targets["ticker"].isin(not_tradable)]
+
+    # Prices only for tradable names: the planner skips a name without a
+    # price, so an untradable holding gets no order.
+    names = sorted((set(to_trade["ticker"]) | set(account["positions"])) & tradable)
     prices = get_latest_prices(data, names)
     unpriced = [t for t in names if prices.get(t, 0) <= 0]
-    orders = plan_orders(targets, account, prices)
-    check_orders(orders, targets, account, prices)
+    orders = plan_orders(to_trade, account, prices)
+    check_orders(orders, to_trade, account, prices)
     orders.sort(key=lambda o: (o.side != "sell", o.ticker))   # sells first
 
     results = submit_orders(trading, orders, dry_run=not execute)
@@ -133,6 +159,8 @@ def rebalance(ledger: Ledger, trading, data, *, rebalance_date: pd.Timestamp,
             "cash": account["cash"],
             "positions": len(account["positions"]),
         },
+        "not_tradable": not_tradable,
+        "held_not_tradable": held_not_tradable,
         "unpriced": unpriced,
         "orders": results,
         "fills": None,

@@ -41,9 +41,9 @@ Each run (`paper_trading.daily.run`):
 3. **Rebalance**, if T has not been executed:
    - No rebalance while any order is still open.
    - Daily bars for the 503 names in `universe/sp500_constituents.csv`, over the 500 sessions ending on T: Alpaca, SIP feed, split-adjusted.
-   - Cleaning with `cleaning.clean.clean_long`, the rules that built the research panel.
+   - Cleaning with `cleaning.clean.clean_long`, the rules that built the research panel. Names that did not trade on T are left out of the ranking (P-009).
    - Target weights from `strategy.signal` and `strategy.portfolio` with `data/strategy/params_oos.json`.
-   - Checks on the targets and on the planned orders (P-006).
+   - Checks on the targets and on the planned orders (P-006). Targets that Alpaca no longer trades keep their weight in cash, and untradable holdings are left alone (P-009).
    - Orders sent sells first: market orders, notional for buys, share quantity for sells.
 4. **Equity.** From the first executed rebalance on, the account's daily equity (Alpaca portfolio history) and SPY's daily total return (Alpaca, dividend-adjusted).
 5. **Meta.** Last session recorded, next rebalance date, run time.
@@ -62,7 +62,7 @@ https://github.com/YuyangZ1/AlphaLoop/tree/paper-ledger
 |---|---|
 | `meta.json` | `start` (session of the first executed rebalance), `as_of`, `next_rebalance`, `last_run_utc` |
 | `equity.csv` | `date, equity, spy_return`: one row per session from the start |
-| `rebalances/YYYY-MM-DD.json` | Per month-end: mode (`dry-run`, `executed`, `partial`), the data used (panel window, tickers dropped and why), every target with its weight and signal, the account before trading, every order sent with its id and status, names without a price, and the fills once known |
+| `rebalances/YYYY-MM-DD.json` | Per month-end: mode (`dry-run`, `executed`, `partial`), the data used (panel window, tickers dropped and why, names with no trade on the signal date), every target with its weight and signal, targets and holdings Alpaca does not trade, the account before trading, every order sent with its id and status, names without a price, and the fills once known |
 
 An executed record is never overwritten (`Ledger.write_rebalance` refuses).
 A dry run's or partial run's record is replaced by the next attempt. A
@@ -140,6 +140,7 @@ every check passes (S-012). `paper.json` is generated in CI, never committed.
 | Stacking on unfinished orders | No rebalance while any order is open |
 | A broken data pull | No bars for T stops the run. Targets must have 20–200 names, all in the universe, no duplicates, weights in (0, cap] summing to 0.9–1 |
 | Bad orders | No sale larger than the holding; buys at most the account's equity; at most 5% of target names without a price |
+| A target taken over or delisted | No trade on the signal date: not ranked. Untradable at the broker by the time of trading: held as cash, recorded; more than 10% of targets untradable refuses the rebalance (P-009) |
 | A partly rejected rebalance | Recorded as `partial`; the run fails visibly and the next run replans from the actual holdings |
 | Look-ahead | The panel ends on T, so later prices cannot reach the weights (a test moves every later price and gets the same targets) |
 | Leaked keys | The secrets are passed only to the two steps that read them, not to `pip install` or git |
@@ -160,6 +161,31 @@ $95,710 on 2026-12-04). The first scheduled rebalance replaces them: the dry
 run on 2026-12-07 planned 93 sales and 91 purchases, about 182% of equity
 traded. Later months trade only the names that change.
 
+### P-009: Names that stopped trading
+
+**Found on the first executed run** (2026-12-07, run 47790278323, ledger
+commit 4842da8). Alpaca accepted 180 of the 184 orders. It rejected four buys,
+AES, EA, TECH and WBD, as "asset is not active". The run recorded the
+rebalance as `partial` and exited with an error, as designed (P-006). The 180
+accepted orders were queued for the open.
+
+**Cause.**
+- EA and WBD stopped trading before 2026-11-20, when they were taken over. The cleaning rules carry a price over gaps of up to 30 sessions, and here that carried both names to the rebalance date at a stale price. Their momentum and volatility windows end a month earlier (skip month), so both looked like valid candidates.
+- AES and TECH still traded on 2026-11-30 and were delisted on 2026-12-01 and 12-02, before the orders went out.
+
+The backtest never met this: its data ended in June and covered names listed
+when it was downloaded.
+
+**Fix.** Two rules, one for each case:
+- **A name must trade on the signal date to be ranked** (`live.targets_for`). This is the point-in-time version of the universe: on T only names that traded on T could be bought. The cleaning rules themselves are unchanged.
+- **The broker's list of tradable assets is read before planning** (`daily.tradable_symbols`). A target Alpaca no longer trades keeps its weight in cash until the next rebalance. A holding it no longer trades gets no order. Both are recorded in the rebalance file, and neither fails the run. If more than 10% of the targets are untradable, the rebalance is refused instead, since that points to a data problem rather than a few corporate events.
+
+**Effect on the 2026-11-30 rebalance.**
+- No trade on 11-30: AVB, EA, EQR, KVUE and WBD are left out of the ranking.
+- Targets: 99 instead of 100; EA and WBD out, CSX in.
+- Not tradable: AES and TECH, about 2% of the account, held in cash until 12-31.
+- The next run replans from the holdings that the 180 orders produced. It needs only the differences.
+
 ## Verification
 
 | Date | Check | Result |
@@ -172,6 +198,10 @@ traded. Later months trade only the names that change.
 | 2026-12-07 | Tests | 62 new (`tests/test_paper_live.py` 42, `tests/test_paper_site.py` 20); full suite 180 pass, 15 skipped (services not running); mutation run 5: 18/18 ([TESTING.md](TESTING.md)) |
 | 2026-12-07 | `ubuntu:24.04`, only `paper_trading/requirements.txt` + pytest (pandas 3.1.2, numpy 2.5.5, pandas_market_calendars 5.7.0, alpaca-py 0.45.0) | 59 pass, 1 skipped (research data); `scripts.paper_site` without a ledger writes the not-started file |
 | 2026-12-07 | The workflow's git steps, against a local bare repository | First run creates `paper-ledger` with only the ledger files; a second clone fetches it, commits and pushes on top; the CI step reads both days. `git worktree add --orphan` needs git 2.42, so the first run uses `checkout --orphan` instead |
+| 2026-12-07 | First workflow run, dry run (run 47789540388; ledger commit 47fff84; CI 47789653700 started by it) | All steps pass. `paper-ledger` created with `meta.json` and the 2026-11-30 dry-run record, matching the local dry run: 503 tickers with bars, 498 after cleaning, 100 targets, 93 sales and 91 purchases ($87,177), no order ids. CI passed and redeployed; the section still shows "Scheduled" |
+| 2026-12-07 | First executed run (run 47790278323; ledger commit 4842da8) | 180 of 184 orders accepted; AES, EA, TECH, WBD rejected as inactive; recorded `partial`, run failed as designed (P-009) |
+| 2026-12-07 | P-009 rules on Alpaca data for 2026-11-30 (read only) | No trade on the date: AVB, EA, EQR, KVUE, WBD. 99 targets (EA, WBD out; CSX in). 13,544 tradable US symbols; targets not tradable: AES, TECH; universe names not tradable: AES, AVB, EA, EQR, KVUE, PSKY, TECH, WBD |
+| 2026-12-07 | P-009 tests | 4 new tests (`test_paper_live.py` 45, `test_paper_site.py` 21); full suite 184 pass, 15 skipped; site 31/31; mutants P19–P23 killed ([TESTING.md](TESTING.md), run 5). The Linux run was skipped (Docker not running); CI runs pandas 3 |
 | 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
 
 ## Log
@@ -182,3 +212,7 @@ traded. Later months trade only the names that change.
 - Site section 03, "Paper trading" ([SITE.md](SITE.md), S-015); later sections renumbered.
 - 62 tests, mutation run 5 (18/18 after two tests were added).
 - Found: the research panel lacks 39 of the 503 constituents, and Massive's split adjustment shows spin-offs as price drops (P-002).
+
+**2026-12-07 — Names that stopped trading** (branch `fix/paper-untradable`)
+- The first executed run had four buys rejected for names taken over or delisted (P-009). Fixed with two rules: rank only names that traded on the signal date, and hold untradable targets as cash.
+- First dry run and first executed run recorded under Verification.

@@ -53,11 +53,11 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 | `tests/test_kernel.py` | **The C++ backtest kernel against the Python reference** (cpp/DECISIONS.md, D-015). On random panels with the gaps real data has (late listings, a delisting, a trading halt) and four parameter sets, including the volatility filter and a binding weight cap: the same rebalance dates, tickers and weights exactly, and signals, NAV, returns and costs to 1e-12. Also the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` set it up, sweep metrics against `compute_metrics`, quantiles equal to pandas bit for bit, and the same errors. With the research data present, it reproduces the published in-sample and out-of-sample backtests. |
 | `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. `sweep.json` (the parameter sweep) passes its own allow-list check: parameters and metrics only, cells matching the axes, the frozen parameters on the grid, speed and agreement figures present, and an in-sample window. `attribution.json` passes its own check (allow-listed keys, finite numbers, SPY as a growth-of-1 series, R² in [0, 1], decompositions that add up), and its dates and totals match `strategy.json`. Its in-sample variant test has the three expected rankings, and its "strategy" row equals the in-sample window's full model. |
 | `tests/test_attribution.py` | **Factor attribution** ([ATTRIBUTION.md](ATTRIBUTION.md)). The factor-file parser reads the first table in decimals and refuses a missing header, short rows, missing-value markers and dates out of order; the two files must share a vintage. OLS recovers known coefficients, and its Newey-West covariance equals a term-by-term loop implementation of the formula for 0, 1 and 4 lags (and statsmodels, when installed). SPY's total return adds the dividend on the ex-date. The decomposition adds up to the excess return over the risk-free rate; capture is measured separately on up and down days; a missing factor day is an error, never a dropped row; the entry day stays out of the regressions. With the research data present, the totals match the backtests' NAV. |
-| `tests/test_paper_live.py` | **Scheduled paper trading** ([PAPER_TRADING.md](PAPER_TRADING.md)). The last completed session (45 minutes after the close, weekends, Thanksgiving, the early close the day after) and month-end sessions from the NYSE calendar, including a month ending on a weekend. Bars dated in New York time. On a synthetic panel served by a fake Alpaca client, the targets equal the research code's; moving every price after the rebalance date leaves them unchanged; missing bars on that date stop the run. The target and order checks refuse each unsafe case. Daily runs against a fake broker: a dry run sends nothing; an executed run sends sells first, sells names outside the targets in full, reports holdings without a price, and does nothing more the same day; the next day records fills (and checks again an order not yet final) and equity from the start; a missed month-end is traded by the next run; open orders block a rebalance; a rejected order leaves the month pending until a later run completes it. With the research data present, the live code reproduces the frozen backtest's holdings at all six out-of-sample month-ends. |
-| `tests/test_paper_site.py` | The site's paper-trading data. Growth of the account and of SPY from the ledger, rebalances latest first with fills, turnover and names in and out, holdings from the latest executed rebalance; dry and partial runs are never shown; the not-started cases. The payload holds no dollar amounts or prices, and the content check rejects extra or missing keys, a price series, a summary that disagrees with the series, more fills than orders, and holdings from another rebalance. |
+| `tests/test_paper_live.py` | **Scheduled paper trading** ([PAPER_TRADING.md](PAPER_TRADING.md)). The last completed session (45 minutes after the close, weekends, Thanksgiving, the early close the day after) and month-end sessions from the NYSE calendar, including a month ending on a weekend. Bars dated in New York time. On a synthetic panel served by a fake Alpaca client, the targets equal the research code's; moving every price after the rebalance date leaves them unchanged; missing bars on that date stop the run. The target and order checks refuse each unsafe case. Daily runs against a fake broker: a dry run sends nothing; a name that stopped trading before the signal date is not ranked, although cleaning fills its price; targets the broker does not trade are held as cash and untradable holdings get no order, and too many untradable targets refuse the rebalance; an executed run sends sells first, sells names outside the targets in full, reports holdings without a price, and does nothing more the same day; the next day records fills (and checks again an order not yet final) and equity from the start; a missed month-end is traded by the next run; open orders block a rebalance; a rejected order leaves the month pending until a later run completes it. With the research data present, the live code reproduces the frozen backtest's holdings at all six out-of-sample month-ends. |
+| `tests/test_paper_site.py` | The site's paper-trading data. Growth of the account and of SPY from the ledger, rebalances latest first with fills, turnover and names in and out, holdings from the latest executed rebalance; dry and partial runs are never shown; the not-started cases; targets the broker could not trade are not listed as holdings. The payload holds no dollar amounts or prices, and the content check rejects extra or missing keys, a price series, a summary that disagrees with the series, more fills than orders, and holdings from another rebalance. |
 | `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
 
-Total: **195 tests** — 180 unit tests and 15 integration tests. The two
+Total: **199 tests** — 184 unit tests and 15 integration tests. The two
 real-data tests in `tests/test_kernel.py` and the ones in
 `tests/test_attribution.py` and `tests/test_paper_live.py` skip where the
 research data is absent, as in CI.
@@ -108,6 +108,7 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-07 | Untradable names (uncommitted) | macOS, Python 3.13, pandas 2.2.3, kernel built, research data present | `tests/test_paper_live.py` 45/45 and `tests/test_paper_site.py` 21/21; full suite 184 pass, 15 skipped (services not running); site 31/31 |
 | 2026-12-07 | Scheduled paper trading (uncommitted) | macOS, Python 3.13, pandas 2.2.3, kernel built, research data present | `tests/test_paper_live.py` 42/42 and `tests/test_paper_site.py` 20/20; full suite 180 pass, 15 skipped (services not running); site 31/31 |
 | 2026-12-07 | Scheduled paper trading (uncommitted) | `ubuntu:24.04`, only `paper_trading/requirements.txt` + pytest: pandas 3.1.2, numpy 2.5.5, pandas_market_calendars 5.7.0, alpaca-py 0.45.0, no research data | 59 pass, 1 skipped (the real-data test) |
 | 2026-12-07 | Factor attribution (uncommitted) | macOS, Python 3.13, pandas 2.2.3, numpy 2.5.5, kernel built, research data present | 116 pass, 15 skipped (services not running); `tests/test_attribution.py` 25/25 with statsmodels 0.15 installed |
@@ -167,12 +168,25 @@ Mutants target `paper_trading/live.py`, `daily.py`, `ledger.py` and
 | P16 | Growth computed from the last day instead of the first | killed |
 | P17 | Allow-list check removed from the site export | killed |
 | P18 | Dry runs shown on the site as trades | killed (after a new test) |
+| P19 | A name with no trade on the signal date ranked | killed |
+| P20 | Untradable targets planned | killed (after a sharper test) |
+| P21 | No limit on the share of untradable targets | killed |
+| P22 | Untradable holdings priced, and so sold | killed (after a sharper test) |
+| P23 | Untradable targets listed as holdings on the site | killed |
 
-**Score: 18/18 killed**, after a first pass of 16/18. P14 survived because
+**Score: 23/23 killed** (P1–P18 first, at 18/18 after a first pass of 16/18; then P19–P23 with all 23 rerun). P14 survived because
 in every test the orders were filled by the time fills were first checked; a
 test now checks fills before the open and again after. P18 survived because
 the only dry-run case had not started trading, which returns before reading
 any record; a test now adds a dry run and a partial run to a running ledger.
+
+P19–P23 were added with the fix for untradable names
+([PAPER_TRADING.md](PAPER_TRADING.md), P-009), all 23 then run again. P20
+and P22 first survived. Their test used three untradable targets, and the
+held untradable name had no price, so another guard did the same job. With
+four targets (over the 5% missing-price limit) and a priced holding, each
+mutant fails. One guard was redundant, a filter on the planned orders that
+repeated the price filter, and it was removed.
 
 **Run 4 — 2026-12-07, factor attribution**
 

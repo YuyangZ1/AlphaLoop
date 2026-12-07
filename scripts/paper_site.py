@@ -67,7 +67,8 @@ def build_payload(ledger: Path | None) -> dict:
     executed = [r for r in records if r["mode"] == "executed"]
     rebalances, held = [], set()
     for r in executed:
-        names = {t["ticker"] for t in r["targets"]}
+        # Targets the broker could not trade were held as cash.
+        names = {t["ticker"] for t in r["targets"]} - set(r.get("not_tradable", []))
         sent = [o for o in r["orders"] if o.get("order_id")]
         fills = (r.get("fills") or {}).get("orders")
         rebalances.append({
