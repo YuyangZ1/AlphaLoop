@@ -9,6 +9,7 @@ const CI_JOBS = [
   { name: "C++ · ASan + UBSan", detail: "Debug build under sanitizers; any report fails the run" },
   { name: "Python 3.11", detail: "Builds the C++ backtest kernel, then pytest against PostgreSQL 16 and Redis 7 service containers" },
   { name: "Site · Node 22", detail: "Order book built for WebAssembly, JavaScript tests, site build" },
+  { name: "Deploy · GitHub Pages", detail: "On main only, after all five jobs pass: publishes the site built and tested above" },
 ];
 
 const GUARDS = [
@@ -32,7 +33,7 @@ export default {
       title: "Tests that are checked to fail",
       lede:
         "Each suite was mutation-tested: realistic bugs were planted one at a time, and the suite had to " +
-        "catch every one. CI runs everything on every pull request.",
+        "catch every one. CI runs everything on every pull request, and this page is published only when all of it passes.",
     });
 
     const py = e.python_tests.unit + e.python_tests.integration;
@@ -54,7 +55,7 @@ export default {
 
     el.append(h("div", { class: "grid grid--2" },
       card("What the Python tests guarantee", guards),
-      card("Continuous integration", jobs, badge),
+      card("Continuous integration and deployment", jobs, badge),
     ));
   },
 };

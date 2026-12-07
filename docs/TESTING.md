@@ -16,10 +16,11 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
 | Python | ubuntu-24.04, Python 3.11 | Build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers |
 | Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, then a site build |
+| Deploy site | ubuntu-24.04 | On `main` only (push or manual run), after the five jobs above pass: publishes the site the Site job built to GitHub Pages |
 
-A second workflow, [`.github/workflows/pages.yml`](../.github/workflows/pages.yml),
-publishes the showcase site to GitHub Pages when `main` changes it. See
-[SITE.md](SITE.md).
+Continuous deployment is the last job of the same workflow, so a commit whose
+tests fail is never published. On a pull request the deploy job is skipped;
+the five required checks are unchanged. See [SITE.md](SITE.md), S-012.
 
 Design notes:
 - **Warnings are errors in CI only** (`-DALPHALOOP_WERROR=ON`). Local builds keep warnings non-fatal, so a new compiler version cannot block someone building the project.
@@ -27,6 +28,8 @@ Design notes:
 - **The benchmark smoke run fails if implementations disagree.** `engine_bench` exits with an error when the trade checksums differ. CI machines are too noisy for the timing numbers to mean anything, so only agreement is checked.
 - **Integration tests cannot be skipped silently in CI.** With `ALPHALOOP_REQUIRE_SERVICES=1`, an unreachable database or Redis fails the run instead of skipping the tests.
 - **Neither can the kernel tests.** Without a built kernel, `tests/test_kernel.py` skips locally; `ALPHALOOP_REQUIRE_KERNEL=1` in CI turns that into a failure.
+- **Deployment waits for every test.** Until 2026-12-06 a separate Pages workflow deployed the site in parallel with CI. Branch protection already required the checks before a merge, but the deploy itself did not wait for them on `main`. It is now a job in `ci.yml` that needs all five.
+- **Runs on `main` are never cancelled.** A new push to a pull request cancels that pull request's older run; on `main`, each merge's run finishes, so each is tested and deployed in order.
 - **CI runs pandas 3.** `requirements.txt` asks for `pandas>=2.0`, and pip installs the newest. The reference now spells out `pct_change(fill_method=None)`, whose default changed between pandas 2 and 3 (cpp/DECISIONS.md, D-015).
 
 ## Python test suites
