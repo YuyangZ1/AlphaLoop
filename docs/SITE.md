@@ -223,6 +223,7 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-07 | Scheduled paper trading deployed (PR #16; CI run 47784855948 on the PR, deploy skipped; run 47785321279 on `main`) | All five checks pass on both runs; the Site job's new "Paper-trading data" step ran in both. On `main` the deploy job started at 09:00:23, after the last test job (09:00:19). Live: nine sections numbered 01–09, no errors; `paper.json` (not started), `engineering.json` (180 unit), `paper.js`, `app.js` and the architecture diagram identical to the repository; the section shows "Scheduled" |
 | 2026-12-07 | Paper-trading section: headless Chrome at 1400 px and 420 px, not started and with a synthetic ledger (scratch only) | No errors; nine sections numbered 01–09 and nine nav links. Fixed: at 420 px the rebalance table overflowed its card (the "Traded" column now hides) and the holdings card touched the chart card above. The architecture diagram's execution band names the daily job; rendered and checked |
 | 2026-12-07 | Attribution review deployed (PR #14; CI run 47767362347 on the PR, deploy skipped; run 47768672451 on `main`) | All five checks pass on both runs; on `main` the deploy job started at 07:04:35, after the last test job (07:04:31), and succeeded. Live: nine sections, no errors; `attribution.json`, `strategy.json`, `engineering.json` and the three changed section scripts identical to the repository. Hero and strategy tiles show SPY (20.1%, 1.46); attribution tiles and four notes as reviewed, in both windows; Python test count 118 unit · 15 integration |
 | 2026-12-07 | Attribution review: headless Chrome at 1400 px (both windows) and 420 px | No errors. Hero and strategy tiles show SPY next to equal-weight (out-of-sample 20.1% and Sharpe 1.46); attribution tiles read "Beta to SPY" and "Variance explained by factors" (83% / 78%); four notes, the in-sample one with the sweep rank. Fixed: the second note's title said "gain" in the window where the strategy trailed SPY |
@@ -248,6 +249,11 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-07 — Names that stopped trading** (branch `fix/paper-untradable`)
+- The holdings list leaves out targets the broker could not trade ([PAPER_TRADING.md](PAPER_TRADING.md), P-009).
+- The PR #16 deployment check is recorded under Verification.
+- Python test count on the page updated to 184.
 
 **2026-12-07 — Scheduled paper trading** (branch `feat/scheduled-trading`)
 - New section 03, "Paper trading" (S-015), with data `paper.json` built in CI from the `paper-ledger` branch; later sections renumbered 04–09.

@@ -134,7 +134,7 @@ class FakeData:
         wide = self.panel.assign(SPY=self.spy) if self.spy is not None else self.panel
         cols = [c for c in req.symbol_or_symbols if c in wide.columns]
         window = wide.loc[(wide.index >= start) & (wide.index <= end), cols]
-        long = window.rename_axis(index="timestamp", columns="symbol").stack().rename("close")
+        long = window.rename_axis(index="timestamp", columns="symbol").stack().dropna().rename("close")
         long = long.reset_index()
         long["timestamp"] = long["timestamp"].dt.tz_localize(ET).dt.tz_convert("UTC")
         df = long.set_index(["symbol", "timestamp"]).sort_index()
@@ -174,6 +174,18 @@ def test_prices_after_the_rebalance_date_cannot_change_the_targets():
     a, _ = live.targets_for(FakeData(panel), REBAL, PARAMS, list(panel.columns))
     b, _ = live.targets_for(FakeData(moved), REBAL, PARAMS, list(panel.columns))
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_a_name_that_stopped_trading_is_left_out():
+    """A name with no trade on the signal date is not ranked, though cleaning fills its price."""
+    panel = synthetic_panel()
+    before, _ = live.targets_for(FakeData(panel), REBAL, PARAMS, list(panel.columns))
+    gone = before["ticker"].iloc[0]
+    stopped = panel.copy()
+    stopped.loc[stopped.index > pd.Timestamp("2026-11-16"), gone] = np.nan   # last trade 11-16
+    after, info = live.targets_for(FakeData(stopped), REBAL, PARAMS, list(panel.columns))
+    assert gone not in set(after["ticker"])
+    assert info["no_trade_on_date"] == [gone] and gone not in info["dropped"]
 
 
 def test_missing_bars_on_the_rebalance_date_stop_the_run():
@@ -241,6 +253,11 @@ class FakeBroker:
         self.open = []
         self.reject = set()
         self.history = []                      # (session date, equity)
+        self.untradable = set()
+
+    def get_all_assets(self, req):
+        symbols = [f"T{i:03d}" for i in range(N_TICKERS)] + ["GONE"]
+        return [SimpleNamespace(symbol=s, tradable=s not in self.untradable) for s in symbols]
 
     def get_account(self):
         return SimpleNamespace(equity=str(self.equity), cash="0", buying_power=str(2 * self.equity))
@@ -379,6 +396,37 @@ def test_rejected_orders_leave_the_rebalance_pending(tmp_path, market):
     s = daily.run(ledger, broker, data, now=et("2026-12-08 18:00"), execute=True)
     rec = ledger.rebalance("2026-11-30")
     assert s["rebalanced"] == "executed" and rec["previous_attempts"][0]["mode"] == "partial"
+
+
+def test_untradable_targets_are_held_as_cash(tmp_path, market):
+    data, _, _ = market
+    targets, _ = live.targets_for(data, REBAL, PARAMS, list(data.panel.columns))
+    # Four of about 60: under the 10% limit, over the 5% allowed for missing prices,
+    # so they must be set aside before the price check.
+    gone = set(targets["ticker"].iloc[:4])
+    held = next(t for t in data.panel.columns if t not in set(targets["ticker"]))   # priced, not a target
+    broker = FakeBroker(positions={"T001": 4.0, held: 2.0})
+    broker.untradable = gone | {held}
+    ledger = Ledger(tmp_path)
+    s = daily.run(ledger, broker, data, now=et("2026-12-07 18:00"), execute=True)
+    rec = ledger.rebalance("2026-11-30")
+    assert s["rebalanced"] == "executed" and rec["mode"] == "executed"
+    assert rec["not_tradable"] == sorted(gone) and rec["held_not_tradable"] == [held]
+    sent = {o.symbol for o in broker.submitted}
+    assert not sent & (gone | {held}), "nothing is sent for a name the broker does not trade"
+    weight = float(targets["weight"].iloc[0])
+    bought = sum(o.notional for o in broker.submitted if o.side.value == "buy")
+    assert bought <= broker.equity * (1 - 4 * weight) + 1.0, "their weight stays in cash"
+
+
+def test_too_many_untradable_targets_refuse_the_rebalance(tmp_path, market):
+    data, _, _ = market
+    targets, _ = live.targets_for(data, REBAL, PARAMS, list(data.panel.columns))
+    broker = FakeBroker()
+    broker.untradable = set(targets["ticker"].iloc[: len(targets) // 10 + 1])
+    with pytest.raises(daily.RebalanceRefused, match="not tradable"):
+        daily.run(Ledger(tmp_path), broker, data, now=et("2026-12-07 18:00"), execute=True)
+    assert broker.submitted == []
 
 
 def _order(side, ticker="AAA", qty=None, notional=None):

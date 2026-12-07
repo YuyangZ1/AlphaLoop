@@ -69,6 +69,16 @@ def test_payload_from_a_ledger(ledger):
     assert p["holdings"] == {"date": "2026-12-31", "tickers": ["BBB", "CCC"]}
 
 
+def test_untradable_targets_are_not_listed_as_holdings(tmp_path):
+    lg = Ledger(tmp_path)
+    lg.write_meta({"start": "2026-12-07", "as_of": "2026-12-07", "next_rebalance": "2026-12-31"})
+    rec = _record("2026-11-30", "2026-12-07", ["AAA", "BBB", "EEE"], [_order("o1", "AAA", "buy", 1.0)])
+    rec["not_tradable"] = ["EEE"]
+    lg.write_rebalance(rec)
+    p = ps.build_payload(tmp_path)
+    assert p["holdings"]["tickers"] == ["AAA", "BBB"] and p["rebalances"][0]["names"] == 2
+
+
 def test_only_executed_rebalances_are_shown(ledger):
     Ledger(ledger).write_rebalance(_record("2027-01-29", "2027-01-29", ["EEE"], [], mode="dry-run"))
     Ledger(ledger).write_rebalance(_record("2027-02-26", "2027-02-26", ["FFF"],

@@ -238,6 +238,14 @@ def targets_for(data_client, rebalance_date, params=None, universe=None):
         last = None if bars.empty else bars["date"].max().date()
         raise RuntimeError(f"no bars for {pd.Timestamp(rebalance_date).date()} (latest: {last})")
     wide, dropped = build_close_panel(bars, sessions)
+    # Point in time, a name can only be bought if it traded on the signal
+    # date. The cleaning rules carry a price over gaps of up to 30 sessions,
+    # which also carries a name that has stopped trading (taken over,
+    # delisted) up to the rebalance date with a stale price; such a name is
+    # left out of the ranking.
+    traded = set(bars.loc[bars["date"] == pd.Timestamp(rebalance_date), "ticker"])
+    no_trade = sorted(set(wide.columns) - traded)
+    wide = wide.drop(columns=no_trade)
     targets = compute_targets(wide, params, rebalance_date)
     check_targets(targets, params, universe)
     info = {
@@ -246,8 +254,9 @@ def targets_for(data_client, rebalance_date, params=None, universe=None):
         "panel_end": str(sessions[-1].date()),
         "tickers_requested": len(universe),
         "tickers_with_bars": int(bars["ticker"].nunique()),
-        "tickers_after_cleaning": int(wide.shape[1]),
+        "tickers_after_cleaning": int(wide.shape[1] + len(no_trade)),
         "dropped": dropped,
+        "no_trade_on_date": no_trade,
     }
     return targets, info
 
