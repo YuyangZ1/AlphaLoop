@@ -1,8 +1,9 @@
 # Showcase Site
 
 A public page that shows AlphaLoop's results without cloning the repository:
-strategy results, the matching-engine benchmarks, a live order book running the
-C++ engine in the browser, the C++ backtest kernel and its in-sample parameter
+strategy results, a factor attribution against SPY and the Fama-French
+factors, the matching-engine benchmarks, a live order book running the C++
+engine in the browser, the C++ backtest kernel and its in-sample parameter
 sweep, tests and CI, and the architecture. Published by GitHub Pages at
 **https://yuyangz1.github.io/AlphaLoop/**.
 
@@ -23,6 +24,7 @@ cpp/wasm/                    session layer, speed test and JS bindings (D-014)
 scripts/build_wasm.sh        compiles the engine to site/assets/wasm/
 scripts/export_site_data.py  writes site/data/*.json (except sweep.json)
 scripts/sweep_backtest.py    runs the kernel's in-sample sweep, writes site/data/sweep.json
+scripts/attribution.py       factor attribution, writes site/data/attribution.json
 scripts/bench_kernel.py      times the pandas reference against the kernel
 scripts/build_site.py        assembles _site/ for preview and deployment
 scripts/demo/                records docs/demo.gif (the README demo) from the built site
@@ -51,8 +53,7 @@ builder to `scripts/export_site_data.py`. `render` may be async (the live order
 book awaits its WebAssembly module). Sections fail independently: a missing
 data file or module replaces only that section with an error line.
 
-Planned sections, one per roadmap item: a parameter-sweep heatmap with the C++
-vs Python kernel speed-up, return attribution, and paper-trading P&L.
+Planned section, the last roadmap item: paper-trading P&L.
 
 ## Data
 
@@ -61,6 +62,7 @@ vs Python kernel speed-up, return attribution, and paper-trading P&L.
 | `strategy.json` | Local research outputs (`data/strategy`, `data/clean`), which are not in the repository | By hand after a new backtest; committed |
 | `engine.json` | `docs/cpp/BENCHMARKS.md` Results table | `--only engine`; the Python CI job fails if the committed file is stale |
 | `engineering.json` | `pytest --collect-only`, `engine_tests --gtest_list_tests`, mutation scores in the testing records | `--only engineering` after test changes |
+| `attribution.json` | The backtests' NAV (`data/strategy`), Fama-French factors and SPY (`data/factors`, `data/benchmark`), none in the repository | `python -m scripts.attribution --export` (`--fetch` to download the inputs); committed |
 | `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and a timing run | `python -m scripts.sweep_backtest --export --speed "$(python -m scripts.bench_kernel --json)"`; committed |
 
 ```bash
@@ -77,7 +79,9 @@ per-ticker market data, and nothing derived row by row from CRSP/WRDS.
 `tests/test_site_export.py`, using a field allow-list and range checks that a
 price series or a price in place of a weight would fail. `sweep.json` has its
 own allow-list (`check_sweep_payload`): parameters and metrics per grid cell,
-nothing per ticker.
+nothing per ticker. So does `attribution.json` (`check_attribution_payload`):
+SPY only as a growth-of-1 series, regression results, no prices, dividends or
+factor values.
 
 ## README demo GIF
 
@@ -172,11 +176,31 @@ the Site job built and tested, rather than a second build. The workflow no
 longer filters by path, so every merge to `main` redeploys, which takes about
 a minute and keeps the page in step with the repository. A manual run
 (`workflow_dispatch`) tests and deploys the same way.
+**S-013 — The attribution section.** Placed right after the strategy, as
+section 02, because it explains the strategy's result; later sections move
+down one. It has the same window switch as the strategy section, out-of-sample
+first, and keeps the windows separate (S-006): the pooled regression appears
+only as a figure in the text. The four tiles answer the first questions in
+order: did it beat SPY, how much market risk, how much momentum, what is left.
+The three notes are generated from the data, with a branch for a window where
+the momentum factor itself earned little, so the text stays true if the
+inputs change. Every t-value is shown next to its estimate, and the note on
+precision states how large an alpha would have to be to stand out.
+
+**S-014 — The decomposition chart.** Horizontal bars from a zero line, one
+per factor plus alpha below a rule. Sign is carried three ways: direction,
+colour and the signed value. The colours are the bid and ask pair already
+validated against the card surface (S-008): blue for positive, orange for
+negative. A stacked bar was rejected because negative parts cannot stack
+legibly with positive ones. The model table bolds estimates with |t| ≥ 2; on
+narrow screens the t-value moves under its estimate.
 
 ## Verification
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-07 | Attribution section: headless Chrome at 1400 px (both windows) and 420 px, a decomposition bar hovered | Nine sections numbered 01–08 after the hero, no errors. Tiles out-of-sample +6.3% / 1.05 / 0.39 / −13.1%, in-sample −0.6% / 1.06 / 0.33 / +1.7%; tooltip and both data tables present. Fixed: the model table was cut off by the 260 px data-table scroll box, and at 420 px its cells and headers ran together |
+| 2026-12-07 | Deploy after tests (PR #12; CI run 47753058001 on the PR, deploy job skipped; run 47753331340 on `main`) | All five checks pass on both runs. On `main`, the deploy job started at 05:04:07, five seconds after the last test job finished, and succeeded; no separate Pages run. Live: eight sections, no errors; the CI card lists the deploy job; `strategy.json`, `sweep.json` and `engineering.json` served identical to the repository; the module served as `application/wasm` |
 | 2026-12-06 | Deploy after tests: headless Chrome at 1400 px and 420 px; workflow structure read back from `ci.yml` | Eight sections, no errors; the CI card lists six jobs with the deploy job last. The deploy job needs all four test jobs (five checks), runs only on `main`, and has the only write permissions in the workflow; site tests 31/31, `tests/test_site_export.py` 23/23 |
 | 2026-12-06 | Backtest kernel deployed (PR #10; CI run 47711064391 on the PR and 47711414707 on `main`, all five jobs pass; Pages run 47711414717) | Live: eight sections, no errors; `sweep.json` served identical to the repository; the order book module served as `application/wasm`. GitHub's language bar after the merge: Python 62.4%, C++ 16.6% |
 | 2026-12-06 | Backtest kernel section: headless Chrome at 1400 px and 420 px, with a heatmap cell hovered | Eight sections, no errors; tiles read 260×, 39 ms, 0 differing picks, < 1e-15. Fixed: the heatmap card touched the tiles above it |
@@ -196,6 +220,13 @@ a minute and keeps the page in step with the repository. A manual run
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-07 — Factor attribution** (branch `feat/factor-attribution`)
+- New section 02, "Attribution": tiles, cumulative return against SPY, the decomposition of the excess return, a table of loadings for three models, the SPY comparison, and three notes written from the data (S-013, S-014). Data: `attribution.json`, with its own content check.
+- The chart kit gains `divergingBars` (bars around a zero line, with tooltips and a data table).
+- Later sections renumbered (Engine 03, Live book 04, Kernel 05, Engineering 06, Architecture 07, Contact 08). Python test count on the page updated to 131.
+- The architecture diagram's backtest box mentions the attribution.
+- The PR #12 deployment check is recorded under Verification.
 
 **2026-12-06 — Deploy after tests** (branch `ci/deploy-after-tests`)
 - The site is deployed by a new last job in `ci.yml`, which needs all five test jobs; `pages.yml` is removed (S-012). The Site job uploads the site it built, and the deploy job publishes that artifact.

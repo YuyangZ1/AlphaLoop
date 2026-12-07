@@ -28,6 +28,7 @@ Every stage is built so that future data cannot leak into past decisions.
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
 - **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **260× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 39 ms.
+- **Factor attribution** — daily returns regressed on the Fama-French five factors plus momentum with Newey-West standard errors (NumPy, matching statsmodels to 1e-14). Out of sample the strategy beat SPY by 6.3 points, with a momentum loading of 0.39 (t = 11): the gain comes from the exposure it was built to hold.
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
@@ -50,6 +51,18 @@ Every stage is built so that future data cannot leak into past decisions.
 | Transaction costs | 5 bps / side | — |
 
 <sub>Out-of-sample, Dec 2025 – Jun 2026 · S&P 500 universe · monthly rebalance · 6-1 risk-adjusted momentum, top 20%, equal weight.</sub>
+
+### Factor attribution
+
+| | Out-of-sample | In-sample |
+|---|---:|---:|
+| Total return, strategy vs SPY | **+14.8%** vs +8.5% | +10.5% vs +11.1% |
+| Market beta | 1.05 | 1.06 |
+| Momentum loading (t) | **0.39 (11.2)** | 0.33 (5.1) |
+| Alpha after FF5 + momentum, a year (t) | −13.1% (−1.1) | +1.7% (0.2) |
+| R², FF5 + momentum | 0.83 | 0.78 |
+
+<sub>Daily excess returns over T-bills, 107 and 110 days · Newey-West standard errors, 4 lags · beta against SPY · SPY with dividends reinvested, strategy price returns only · factors from the Kenneth R. French Data Library. Neither alpha is distinguishable from zero; the momentum loading is significant in both windows. Method in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).</sub>
 
 ### Matching engine
 
@@ -78,7 +91,7 @@ Every stage is built so that future data cannot leak into past decisions.
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
 | **Build & test** | CMake · pybind11 · GoogleTest · pytest · ASan / UBSan · GitHub Actions |
 | **Infrastructure** | Docker Compose |
-| **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP |
+| **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP · Kenneth R. French Data Library |
 
 ## Quick Start
 
@@ -109,6 +122,12 @@ python -m scripts.sweep_backtest       # in-sample Sharpe for 96 parameter sets
 python -m scripts.bench_kernel         # pandas reference vs C++ kernel
 ```
 
+Run the factor attribution (downloads the Fama-French factors and SPY into `data/`; the Massive key comes from `.env`):
+
+```bash
+python -m scripts.attribution --fetch    # strategy vs SPY, CAPM / FF3 / FF5 + momentum
+```
+
 Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](docs/SITE.md)):
 
 ```bash
@@ -129,7 +148,7 @@ pytest
 - [x] **C++ backtest kernel** — exposed to Python via pybind11, checked against the pandas reference; powers the in-sample parameter sweep on the site
 - [x] **Testing, CI & CD** — pytest + GoogleTest on GitHub Actions; the site deploys only after every check passes
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
-- [ ] **Factor attribution** — SPY benchmark and Fama-French regression
+- [x] **Factor attribution** — SPY benchmark and Fama-French five-factor plus momentum regression, on the site
 - [ ] **Scheduled trading** — automated rebalances with a running P&L log
 
 ## License

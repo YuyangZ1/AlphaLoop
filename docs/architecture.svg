@@ -82,7 +82,7 @@
     <rect x="80"   y="370" width="190" height="80" rx="11" fill="url(#card)" stroke="url(#edge)" stroke-width="1.2"/>
     <rect x="420"  y="398" width="220" height="84" rx="11" fill="url(#card)" stroke="url(#edge)" stroke-width="1.2"/>
     <rect x="790"  y="370" width="200" height="80" rx="11" fill="url(#card)" stroke="url(#edge)" stroke-width="1.2"/>
-    <rect x="1040" y="370" width="180" height="80" rx="11" fill="url(#card)" stroke="url(#edge)" stroke-width="1.2"/>
+    <rect x="1040" y="370" width="180" height="90" rx="11" fill="url(#card)" stroke="url(#edge)" stroke-width="1.2"/>
   </g>
   <text x="175" y="404" text-anchor="middle" class="t title">Split by date</text>
   <text x="175" y="424" text-anchor="middle" class="t sub">75% IS / 25% OOS</text>
@@ -93,6 +93,7 @@
   <text x="890" y="424" text-anchor="middle" class="t sub">monthly · top 20%</text>
   <text x="1130" y="404" text-anchor="middle" class="t title">OOS backtest</text>
   <text x="1130" y="424" text-anchor="middle" class="t sub">5 bps/side vs EW</text>
+  <text x="1130" y="443" text-anchor="middle" class="t sub">factor attribution</text>
 
   <!-- split -> OOS positions (locked path, over the top) -->
   <path d="M175,370 V330 H890 V368" class="wire" marker-end="url(#arrow)"/>

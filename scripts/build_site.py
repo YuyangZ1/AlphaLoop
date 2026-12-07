@@ -26,6 +26,7 @@ SHARED = {
 
 REQUIRED = ["index.html", "assets/site.css", "assets/js/app.js",
             "data/strategy.json", "data/engine.json", "data/engineering.json", "data/sweep.json",
+            "data/attribution.json",
             # Built by scripts/build_wasm.sh, not committed.
             "assets/wasm/orderbook.mjs", "assets/wasm/orderbook.wasm"]
 

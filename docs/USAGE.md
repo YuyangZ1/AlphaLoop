@@ -43,7 +43,11 @@ scripts/build_kernel.sh               # needs pybind11 (requirements-dev.txt)
 python -m scripts.sweep_backtest      # IS Sharpe for 96 parameter sets; never loads OOS
 python -m scripts.bench_kernel        # pandas reference vs C++ kernel
 
-# Step 7: Alpaca paper trading
+# Step 7 (optional): factor attribution, strategy vs SPY and Fama-French
+python -m scripts.attribution --fetch     # downloads factors and SPY into data/, prints the report
+python -m scripts.attribution --export    # also writes site/data/attribution.json
+
+# Step 8: Alpaca paper trading
 python -m paper_trading.run           # dry-run (default, safe)
 python -m paper_trading.run --execute # actually send orders to paper account
 ```

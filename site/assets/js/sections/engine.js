@@ -12,7 +12,7 @@ export default {
   render(el, { engine }) {
     const f = engine.final;
     sectionHeader(el, {
-      index: "02",
+      index: "03",
       eyebrow: "C++ matching engine",
       title: "A limit order book, optimized one profile at a time",
       lede:
