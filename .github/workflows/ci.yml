@@ -1,16 +1,22 @@
 name: CI
 
+# Tests every pull request and every push to main. On main, the showcase site
+# is deployed to GitHub Pages only after all five test jobs pass.
+
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request replaces the old run. Runs on main all
+  # finish, so every merge is tested and deployed in order.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   cpp:
@@ -111,3 +117,27 @@ jobs:
         # The data files themselves are checked by tests/test_site_export.py
         # in the Python job.
         run: python3 -m scripts.build_site
+      - name: Upload the site for deployment
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy site (GitHub Pages)
+    # The site built and tested above, published only when every job passed.
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [cpp, cpp-sanitizers, python, site]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

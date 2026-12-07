@@ -274,8 +274,8 @@ jobs as the engine. The JavaScript tests then cover only the boundary:
 conversions, argument checks, and a checksum pinned to the native build.
 
 **Build.** `scripts/build_wasm.sh`, using `em++` from PATH or the pinned
-`emscripten/emsdk:4.0.10` Docker image. CI and the Pages workflow run the same
-script. The output (`site/assets/wasm/`, 48 KB of JavaScript and 70 KB of
+`emscripten/emsdk:4.0.10` Docker image. The CI job that builds and deploys the
+site runs the same script. The output (`site/assets/wasm/`, 48 KB of JavaScript and 70 KB of
 WebAssembly) is not committed, so the deployed module is always built from the
 sources in the same commit.
 

@@ -26,7 +26,7 @@ scripts/sweep_backtest.py    runs the kernel's in-sample sweep, writes site/data
 scripts/bench_kernel.py      times the pandas reference against the kernel
 scripts/build_site.py        assembles _site/ for preview and deployment
 scripts/demo/                records docs/demo.gif (the README demo) from the built site
-.github/workflows/pages.yml  builds and deploys on changes to main
+.github/workflows/ci.yml     tests everything; its last job deploys the site from main
 ```
 
 No framework, no JavaScript build step, no third-party scripts or fonts. Charts
@@ -128,7 +128,7 @@ switches between the two windows, out-of-sample by default.
 could have been a JavaScript imitation of the matching rules; it runs the C++
 engine instead, compiled to WebAssembly from the same files as the native
 build and tested in the same CI jobs (D-014). The module is built by CI and
-the Pages workflow and never committed, so the deployed module always comes
+never committed, so the deployed module always comes
 from the sources in the same commit. The page labels the speed test as
 measured on the visitor's device, next to the native figure.
 
@@ -163,11 +163,22 @@ of 96) instead of highlighting the best cell, and explains why picking the
 best would fit noise. The speed and agreement figures come from runs on the
 author's machine and are committed with the data; CI cannot regenerate them
 because the research data is not in the repository.
+**S-012 — The site is deployed only after every test passes.** The Pages
+workflow used to run alongside CI on each push to `main`, so a commit could
+be published before its tests finished, or even if they failed. Deployment is
+now the last job of `ci.yml`: it needs the two C++ builds, the sanitizer
+build, the Python job and the Site job, and it publishes the exact `_site/`
+the Site job built and tested, rather than a second build. The workflow no
+longer filters by path, so every merge to `main` redeploys, which takes about
+a minute and keeps the page in step with the repository. A manual run
+(`workflow_dispatch`) tests and deploys the same way.
 
 ## Verification
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-06 | Deploy after tests: headless Chrome at 1400 px and 420 px; workflow structure read back from `ci.yml` | Eight sections, no errors; the CI card lists six jobs with the deploy job last. The deploy job needs all four test jobs (five checks), runs only on `main`, and has the only write permissions in the workflow; site tests 31/31, `tests/test_site_export.py` 23/23 |
+| 2026-12-06 | Backtest kernel deployed (PR #10; CI run 47711064391 on the PR and 47711414707 on `main`, all five jobs pass; Pages run 47711414717) | Live: eight sections, no errors; `sweep.json` served identical to the repository; the order book module served as `application/wasm`. GitHub's language bar after the merge: Python 62.4%, C++ 16.6% |
 | 2026-12-06 | Backtest kernel section: headless Chrome at 1400 px and 420 px, with a heatmap cell hovered | Eight sections, no errors; tiles read 260×, 39 ms, 0 differing picks, < 1e-15. Fixed: the heatmap card touched the tiles above it |
 | 2026-12-06 | `sweep.json` export | Agreement check on all 96 sets before writing: 0 differing picks over 664 rebalances, NAV within 6.4e-16 |
 | 2026-12-06 | README on github.com after PR #8 (CI run 47629130665 on the PR and 47629305057 on `main`, all five jobs pass) | The Live demo badge, demo GIF, its link to the live section and the highlight render; the GIF animates |
@@ -185,6 +196,12 @@ because the research data is not in the repository.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-06 — Deploy after tests** (branch `ci/deploy-after-tests`)
+- The site is deployed by a new last job in `ci.yml`, which needs all five test jobs; `pages.yml` is removed (S-012). The Site job uploads the site it built, and the deploy job publishes that artifact.
+- Runs on `main` are no longer cancelled by a newer push, so each merge is tested and deployed.
+- The Engineering section lists the deploy job.
+- The PR #10 deployment check is recorded under Verification.
 
 **2026-12-06 — Backtest kernel section** (branch `feat/cpp-backtest-kernel`)
 - New section 04, "Kernel": four tiles (speed-up per parameter set, time for the full grid, picks that differ from Python, the largest NAV difference), a heatmap of in-sample Sharpe over 12 lookbacks × 8 selection sizes with the frozen parameters outlined, and three notes: agreement with Python, where the speed comes from, and why the sweep is in-sample only (S-010, S-011).

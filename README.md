@@ -127,7 +127,7 @@ pytest
 
 - [x] **C++ matching engine** — limit order book with price-time priority, benchmarked for throughput and tail latency
 - [x] **C++ backtest kernel** — exposed to Python via pybind11, checked against the pandas reference; powers the in-sample parameter sweep on the site
-- [x] **Testing & CI** — pytest + GoogleTest, GitHub Actions
+- [x] **Testing, CI & CD** — pytest + GoogleTest on GitHub Actions; the site deploys only after every check passes
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [ ] **Factor attribution** — SPY benchmark and Fama-French regression
 - [ ] **Scheduled trading** — automated rebalances with a running P&L log

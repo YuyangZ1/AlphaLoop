@@ -6,8 +6,8 @@ Assemble the showcase site into one directory, ready to serve or deploy.
     python -m http.server -d _site 8000          # preview at localhost:8000
 
 Copies site/ (without its tests) and the files the site shares with the rest
-of the repository, so each exists in one place only. The GitHub Pages workflow
-runs the same script.
+of the repository, so each exists in one place only. The CI workflow runs the
+same script and deploys its output to GitHub Pages.
 """
 
 from __future__ import annotations
