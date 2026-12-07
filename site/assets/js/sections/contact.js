@@ -9,7 +9,7 @@ export default {
   nav: "Contact",
   render(el) {
     sectionHeader(el, {
-      index: "08",
+      index: "09",
       eyebrow: "Contact",
       title: AUTHOR,
       lede: "Designed and built AlphaLoop end to end: data pipeline, research, execution, and the C++ matching engine.",

@@ -15,8 +15,14 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
 | Python | ubuntu-24.04, Python 3.11 | Build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers |
-| Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, then a site build |
+| Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, build `paper.json` from the `paper-ledger` branch (with its content check), then a site build |
 | Deploy site | ubuntu-24.04 | On `main` only (push or manual run), after the five jobs above pass: publishes the site the Site job built to GitHub Pages |
+
+A second workflow, [`.github/workflows/paper.yml`](../.github/workflows/paper.yml),
+runs the scheduled paper trading on weekdays after the US close
+([PAPER_TRADING.md](PAPER_TRADING.md)). It commits its ledger to the
+`paper-ledger` branch and then starts `ci.yml` on `main`, so the site picks
+up the new day through the same five checks.
 
 Continuous deployment is the last job of the same workflow, so a commit whose
 tests fail is never published. On a pull request the deploy job is skipped;
@@ -47,11 +53,14 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 | `tests/test_kernel.py` | **The C++ backtest kernel against the Python reference** (cpp/DECISIONS.md, D-015). On random panels with the gaps real data has (late listings, a delisting, a trading halt) and four parameter sets, including the volatility filter and a binding weight cap: the same rebalance dates, tickers and weights exactly, and signals, NAV, returns and costs to 1e-12. Also the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` set it up, sweep metrics against `compute_metrics`, quantiles equal to pandas bit for bit, and the same errors. With the research data present, it reproduces the published in-sample and out-of-sample backtests. |
 | `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. `sweep.json` (the parameter sweep) passes its own allow-list check: parameters and metrics only, cells matching the axes, the frozen parameters on the grid, speed and agreement figures present, and an in-sample window. `attribution.json` passes its own check (allow-listed keys, finite numbers, SPY as a growth-of-1 series, R² in [0, 1], decompositions that add up), and its dates and totals match `strategy.json`. Its in-sample variant test has the three expected rankings, and its "strategy" row equals the in-sample window's full model. |
 | `tests/test_attribution.py` | **Factor attribution** ([ATTRIBUTION.md](ATTRIBUTION.md)). The factor-file parser reads the first table in decimals and refuses a missing header, short rows, missing-value markers and dates out of order; the two files must share a vintage. OLS recovers known coefficients, and its Newey-West covariance equals a term-by-term loop implementation of the formula for 0, 1 and 4 lags (and statsmodels, when installed). SPY's total return adds the dividend on the ex-date. The decomposition adds up to the excess return over the risk-free rate; capture is measured separately on up and down days; a missing factor day is an error, never a dropped row; the entry day stays out of the regressions. With the research data present, the totals match the backtests' NAV. |
+| `tests/test_paper_live.py` | **Scheduled paper trading** ([PAPER_TRADING.md](PAPER_TRADING.md)). The last completed session (45 minutes after the close, weekends, Thanksgiving, the early close the day after) and month-end sessions from the NYSE calendar, including a month ending on a weekend. Bars dated in New York time. On a synthetic panel served by a fake Alpaca client, the targets equal the research code's; moving every price after the rebalance date leaves them unchanged; missing bars on that date stop the run. The target and order checks refuse each unsafe case. Daily runs against a fake broker: a dry run sends nothing; an executed run sends sells first, sells names outside the targets in full, reports holdings without a price, and does nothing more the same day; the next day records fills (and checks again an order not yet final) and equity from the start; a missed month-end is traded by the next run; open orders block a rebalance; a rejected order leaves the month pending until a later run completes it. With the research data present, the live code reproduces the frozen backtest's holdings at all six out-of-sample month-ends. |
+| `tests/test_paper_site.py` | The site's paper-trading data. Growth of the account and of SPY from the ledger, rebalances latest first with fills, turnover and names in and out, holdings from the latest executed rebalance; dry and partial runs are never shown; the not-started cases. The payload holds no dollar amounts or prices, and the content check rejects extra or missing keys, a price series, a summary that disagrees with the series, more fills than orders, and holdings from another rebalance. |
 | `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
 
-Total: **133 tests** — 118 unit tests and 15 integration tests. The two
-real-data tests in `tests/test_kernel.py` and the one in
-`tests/test_attribution.py` skip where the research data is absent, as in CI.
+Total: **195 tests** — 180 unit tests and 15 integration tests. The two
+real-data tests in `tests/test_kernel.py` and the ones in
+`tests/test_attribution.py` and `tests/test_paper_live.py` skip where the
+research data is absent, as in CI.
 
 The site has its own 31 tests (`site/tests/`, run with
 `node --test site/tests/*.test.mjs` after `scripts/build_wasm.sh`):
@@ -99,6 +108,8 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-07 | Scheduled paper trading (uncommitted) | macOS, Python 3.13, pandas 2.2.3, kernel built, research data present | `tests/test_paper_live.py` 42/42 and `tests/test_paper_site.py` 20/20; full suite 180 pass, 15 skipped (services not running); site 31/31 |
+| 2026-12-07 | Scheduled paper trading (uncommitted) | `ubuntu:24.04`, only `paper_trading/requirements.txt` + pytest: pandas 3.1.2, numpy 2.5.5, pandas_market_calendars 5.7.0, alpaca-py 0.45.0, no research data | 59 pass, 1 skipped (the real-data test) |
 | 2026-12-07 | Factor attribution (uncommitted) | macOS, Python 3.13, pandas 2.2.3, numpy 2.5.5, kernel built, research data present | 116 pass, 15 skipped (services not running); `tests/test_attribution.py` 25/25 with statsmodels 0.15 installed |
 | 2026-12-07 | Attribution review (uncommitted) | macOS, Python 3.13, research data present | `tests/test_attribution.py` and `tests/test_site_export.py` 61/61; full suite 118 pass, 15 skipped (services not running); site 31/31 |
 | 2026-12-07 | Factor attribution (uncommitted) | Node 22.17 | Site 31/31 pass |
@@ -128,6 +139,40 @@ every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
 The backtest kernel's mutants run against `tests/test_kernel.py` as well as
 GoogleTest; they are recorded with the C++ runs
 ([cpp/TESTING.md](cpp/TESTING.md), run 5: 12/12 killed by each suite).
+
+**Run 5 — 2026-12-07, scheduled paper trading**
+
+Mutants target `paper_trading/live.py`, `daily.py`, `ledger.py` and
+`scripts/paper_site.py`; run against `tests/test_paper_live.py` and
+`tests/test_paper_site.py`, with the research data present and
+`PYTHONDONTWRITEBYTECODE=1`.
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| P1 | No settle time after the close | killed |
+| P2 | Calendar read only up to the run date, so a month counts before it ends | killed |
+| P3 | Panel end not checked against the rebalance date | killed |
+| P4 | Panel runs past the signal date | killed |
+| P5 | Target weight-sum check removed | killed |
+| P6 | A sale larger than the holding allowed | killed |
+| P7 | Buys beyond the account's equity allowed | killed |
+| P8 | Orders sent in ticker order, not sells first | killed |
+| P9 | Open orders ignored | killed |
+| P10 | A rebalance with rejected orders counted as executed | killed |
+| P11 | A dry run starts the record | killed |
+| P12 | Portfolio history before the start kept | killed |
+| P13 | An executed record can be overwritten | killed |
+| P14 | Orders still open treated as final, so their fills are never recorded | killed (after a new test) |
+| P15 | Orders never sent counted on the site | killed |
+| P16 | Growth computed from the last day instead of the first | killed |
+| P17 | Allow-list check removed from the site export | killed |
+| P18 | Dry runs shown on the site as trades | killed (after a new test) |
+
+**Score: 18/18 killed**, after a first pass of 16/18. P14 survived because
+in every test the orders were filled by the time fills were first checked; a
+test now checks fills before the open and again after. P18 survived because
+the only dry-run case had not started trading, which returns before reading
+any record; a test now adds a dry run and a partial run to a running ledger.
 
 **Run 4 — 2026-12-07, factor attribution**
 

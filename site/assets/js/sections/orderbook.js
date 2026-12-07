@@ -20,7 +20,7 @@ export default {
   data: ["engine"],
   async render(el, { engine }) {
     sectionHeader(el, {
-      index: "04",
+      index: "05",
       eyebrow: "Live demo · WebAssembly",
       title: "The same order book, running in your browser",
       lede:

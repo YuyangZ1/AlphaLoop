@@ -372,3 +372,23 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .heat-bar { width: 140px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--ramp)); }
 .heat-key { display: inline-flex; align-items: center; gap: 8px; }
 .heat-key::before { content: ""; width: 14px; height: 10px; border: 2px solid var(--pearl); border-radius: 3px; }
+
+/* ---- paper trading ----------------------------------------------------------------------- */
+.tiles--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 560px; }
+.paper-steps { margin: 0; padding-left: 20px; font-size: 14px; color: var(--text-secondary); }
+.paper-steps li { padding: 6px 0 6px 4px; }
+.paper-steps--plain { list-style: none; padding-left: 0; }
+.paper-steps--plain li { padding-left: 0; border-bottom: 1px solid var(--hairline); padding-block: 9px; }
+.paper-steps--plain li:last-child { border-bottom: 0; }
+.metrics--plain td, .metrics--plain td:nth-child(2), .metrics--plain td:nth-child(3) { color: var(--text-secondary); font-weight: 400; white-space: nowrap; padding-left: 14px; }
+.metrics--plain thead th { padding-left: 14px; }
+.metrics--plain thead th.is-left { text-align: left; padding-left: 0; }
+.metrics--plain tbody th { color: var(--pearl); white-space: nowrap; }
+.metrics--plain .row-detail td { text-align: left; padding: 0 0 10px; font-size: 13px; color: var(--text-tertiary); white-space: normal; }
+.metrics--plain tr:has(+ .row-detail) th, .metrics--plain tr:has(+ .row-detail) td { border-bottom: 0; }
+.chips--tickers { margin: 0; }
+.chips--tickers li { font-size: 12.5px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
+.card-note a { color: var(--pearl); }
+.paper-steps + .card-note { margin-top: 14px; }
+.paper-holdings { margin: 20px 0; }
+@media (max-width: 560px) { .metrics--plain .col-traded { display: none; } }

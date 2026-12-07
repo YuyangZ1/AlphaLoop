@@ -48,8 +48,13 @@ python -m scripts.attribution --fetch     # downloads factors and SPY into data/
 python -m scripts.attribution --export    # also writes site/data/attribution.json
 
 # Step 8: Alpaca paper trading
-python -m paper_trading.run           # dry-run (default, safe)
+python -m paper_trading.run           # dry-run (default, safe): latest stored backtest positions
 python -m paper_trading.run --execute # actually send orders to paper account
+
+# Scheduled paper trading (docs/PAPER_TRADING.md): targets rebuilt from fresh
+# Alpaca bars at each month-end; .github/workflows/paper.yml runs it daily
+python -m paper_trading.daily --ledger _ledger             # dry run
+python -m paper_trading.daily --ledger _ledger --execute   # send orders
 ```
 
 Downstream strategy code should load data via `splits.loader.load_in_sample()`.
@@ -120,7 +125,7 @@ cleaning/       raw → clean panel
 splits/         IS / OOS split + locked loader
 strategy/       signal, portfolio construction
 backtest/       NAV engine + metrics
-paper_trading/  order planner + Alpaca client
+paper_trading/  order planner + Alpaca client; scheduled daily run and ledger
 api/ db/ ratelimit/   service layer
 crsp/ currency/ alpaca_data/   validation & side studies
 docs/           reports

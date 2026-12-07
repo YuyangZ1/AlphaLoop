@@ -2,6 +2,7 @@
 Assemble the showcase site into one directory, ready to serve or deploy.
 
     scripts/build_wasm.sh                        # C++ order book -> site/assets/wasm/
+    python -m scripts.paper_site                 # paper-trading data -> site/data/paper.json
     python -m scripts.build_site                 # writes _site/
     python -m http.server -d _site 8000          # preview at localhost:8000
 
@@ -27,6 +28,8 @@ SHARED = {
 REQUIRED = ["index.html", "assets/site.css", "assets/js/app.js",
             "data/strategy.json", "data/engine.json", "data/engineering.json", "data/sweep.json",
             "data/attribution.json",
+            # Built from the paper-ledger branch by scripts/paper_site.py, not committed.
+            "data/paper.json",
             # Built by scripts/build_wasm.sh, not committed.
             "assets/wasm/orderbook.mjs", "assets/wasm/orderbook.wasm"]
 
@@ -42,6 +45,8 @@ def build(out: Path) -> None:
     missing = [p for p in REQUIRED if not (out / p).exists()]
     if missing:
         hint = " (run scripts/build_wasm.sh first)" if any("wasm" in p for p in missing) else ""
+        if "data/paper.json" in missing:
+            hint += " (run python -m scripts.paper_site first)"
         raise SystemExit(f"site build is missing: {', '.join(missing)}{hint}")
 
 

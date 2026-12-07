@@ -1,0 +1,9 @@
+# What the scheduled paper trading needs (.github/workflows/paper.yml):
+# the strategy, the cleaning rules, the NYSE calendar and the Alpaca client.
+# Same version floors as requirements.txt.
+pandas>=2.0
+numpy>=1.24
+python-dotenv>=1.0
+tqdm>=4.66
+pandas_market_calendars>=4.4
+alpaca-py>=0.30

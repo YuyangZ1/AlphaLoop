@@ -92,6 +92,76 @@ def _align_one(
     return df.reset_index()
 
 
+def clean_long(
+    long_df: pd.DataFrame,
+    trading_days: pd.DatetimeIndex,
+    min_coverage: float = 0.8,
+    max_missing_streak: int = 30,
+    max_zero_volume_frac: float = 0.30,
+) -> tuple[pd.DataFrame, dict[str, list[str]]]:
+    """
+    Align long-format bars to `trading_days` and drop low-quality tickers.
+
+    Returns the cleaned long panel and, for every dropped ticker, the
+    reasons it was dropped. Used by `clean()` for the research panel and by
+    the scheduled paper trading (paper_trading/live.py) on fresh bars, so
+    both apply the same rules. Thresholds are described in `clean()`.
+    """
+    aligned: list[pd.DataFrame] = []
+    for ticker, group in long_df.groupby("ticker"):
+        aligned.append(_align_one(group, ticker, trading_days))
+    panel = pd.concat(aligned, ignore_index=True)
+
+    coverage = (
+        panel.dropna(subset=["close"])
+        .groupby("ticker")
+        .size()
+        .div(len(trading_days))
+    )
+    bad_coverage = coverage[coverage < min_coverage].index.tolist()
+
+    # Long contiguous gaps in close (a NaN run > max_missing_streak)
+    def _max_gap(s: pd.Series) -> int:
+        is_na = s.isna()
+        if not is_na.any():
+            return 0
+        # Run-length: id each contiguous group of equal values, count NaN runs
+        run_id = (is_na != is_na.shift()).cumsum()
+        return int(is_na.groupby(run_id).sum().max())
+
+    max_gaps = panel.groupby("ticker")["close"].apply(_max_gap)
+    bad_gaps = max_gaps[max_gaps > max_missing_streak].index.tolist()
+
+    # Stale forward-fill detector: high fraction of zero-volume days means
+    # the underlying security stopped trading and our ffill is masking it.
+    zero_vol_frac = (
+        (panel["volume"] == 0).groupby(panel["ticker"]).mean()
+    )
+    bad_zero_vol = zero_vol_frac[zero_vol_frac > max_zero_volume_frac].index.tolist()
+
+    drop_set = (
+        set(bad_coverage)
+        | set(bad_gaps)
+        | set(bad_zero_vol)
+        | (set(KNOWN_BAD_TICKERS) & set(panel["ticker"]))
+    )
+    reasons: dict[str, list[str]] = {}
+    for t in sorted(drop_set):
+        reason = []
+        if t in bad_coverage:
+            reason.append(f"coverage={coverage[t]:.2f}")
+        if t in bad_gaps:
+            reason.append(f"max_gap={max_gaps[t]}d")
+        if t in bad_zero_vol:
+            reason.append(f"zero_vol={zero_vol_frac[t]:.2f}")
+        if t in KNOWN_BAD_TICKERS:
+            reason.append("known-bad")
+        reasons[t] = reason
+    if drop_set:
+        panel = panel[~panel["ticker"].isin(drop_set)]
+    return panel, reasons
+
+
 def clean(
     min_coverage: float = 0.8,
     max_missing_streak: int = 30,
@@ -124,60 +194,14 @@ def clean(
     trading_days = _nyse_calendar(start, end)
     print(f"  window: {start.date()} → {end.date()} ({len(trading_days)} trading days)")
 
-    print("Step 3/5: aligning each ticker to the calendar...")
-    aligned: list[pd.DataFrame] = []
-    for ticker, group in tqdm(long_df.groupby("ticker"), desc="aligning"):
-        aligned.append(_align_one(group, ticker, trading_days))
-    panel = pd.concat(aligned, ignore_index=True)
-
-    print("Step 4/5: dropping low-quality tickers...")
-    coverage = (
-        panel.dropna(subset=["close"])
-        .groupby("ticker")
-        .size()
-        .div(len(trading_days))
+    print("Steps 3-4/5: aligning each ticker to the calendar, dropping low-quality tickers...")
+    panel, reasons = clean_long(
+        long_df, trading_days, min_coverage, max_missing_streak, max_zero_volume_frac
     )
-    bad_coverage = coverage[coverage < min_coverage].index.tolist()
-
-    # Long contiguous gaps in close (a NaN run > max_missing_streak)
-    def _max_gap(s: pd.Series) -> int:
-        is_na = s.isna()
-        if not is_na.any():
-            return 0
-        # Run-length: id each contiguous group of equal values, count NaN runs
-        run_id = (is_na != is_na.shift()).cumsum()
-        return int(is_na.groupby(run_id).sum().max())
-
-    max_gaps = panel.groupby("ticker")["close"].apply(_max_gap)
-    bad_gaps = max_gaps[max_gaps > max_missing_streak].index.tolist()
-
-    # Stale forward-fill detector: high fraction of zero-volume days means
-    # the underlying security stopped trading and our ffill is masking it.
-    zero_vol_frac = (
-        (panel["volume"] == 0).groupby(panel["ticker"]).mean()
-    )
-    bad_zero_vol = zero_vol_frac[zero_vol_frac > max_zero_volume_frac].index.tolist()
-
-    drop_set = (
-        set(bad_coverage)
-        | set(bad_gaps)
-        | set(bad_zero_vol)
-        | set(KNOWN_BAD_TICKERS)
-    )
-    if drop_set:
-        print(f"  dropping {len(drop_set)} tickers:")
-        for t in sorted(drop_set):
-            reason = []
-            if t in bad_coverage:
-                reason.append(f"coverage={coverage[t]:.2f}")
-            if t in bad_gaps:
-                reason.append(f"max_gap={max_gaps[t]}d")
-            if t in bad_zero_vol:
-                reason.append(f"zero_vol={zero_vol_frac[t]:.2f}")
-            if t in KNOWN_BAD_TICKERS:
-                reason.append("known-bad")
+    if reasons:
+        print(f"  dropping {len(reasons)} tickers:")
+        for t, reason in reasons.items():
             print(f"    {t}: {', '.join(reason)}")
-        panel = panel[~panel["ticker"].isin(drop_set)]
     else:
         print("  all tickers passed quality bar")
 

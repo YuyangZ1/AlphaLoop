@@ -1,0 +1,184 @@
+# Scheduled Paper Trading
+
+The frozen strategy trading an Alpaca paper account on its own. A GitHub
+Actions workflow runs after every US close. Every day it records the
+account. On the last trading day of each month it rebuilds the target
+portfolio from that day's data, using the out-of-sample parameters
+unchanged, and sends the orders for the next open. Results are on the site
+(section 03, "Paper trading").
+
+```bash
+python -m paper_trading.daily --ledger _ledger              # dry run: plans, sends nothing
+python -m paper_trading.daily --ledger _ledger --execute    # sends orders to the paper account
+python -m scripts.paper_site --ledger _ledger               # site data from the ledger
+```
+
+## Layout
+
+```
+paper_trading/live.py       NYSE calendar, Alpaca bars, target weights from the research code
+paper_trading/daily.py      one daily run: fills, month-end rebalance, equity
+paper_trading/ledger.py     the ledger files (meta, equity, one record per rebalance)
+paper_trading/rebalance.py  order planner and submission (shared with the Flask API)
+paper_trading/requirements.txt   what the workflow installs
+scripts/paper_site.py       site/data/paper.json from the ledger, with a content check
+.github/workflows/paper.yml the schedule
+tests/test_paper_live.py, tests/test_paper_site.py
+```
+
+## Turning it on
+
+1. Repository secrets `ALPACA_API_KEY` and `ALPACA_SECRET`: the paper account's keys. Without them each run does nothing.
+2. Run the workflow once by hand (Actions → Paper trading → Run workflow). It is a dry run: it creates the `paper-ledger` branch with a dry-run record of the orders it would send, and starts CI on `main` to rebuild the site.
+3. Repository variable `PAPER_TRADING_EXECUTE` = `true`. From the next run on, orders are sent. Removing the variable, or setting it to anything else, stops trading.
+
+## How a run works
+
+Each run (`paper_trading.daily.run`):
+
+1. **Dates.** D is the last NYSE session whose close was at least 45 minutes ago. T is the last month-end session on or before D. Both come from the exchange calendar, so holidays and early closes are handled.
+2. **Fills.** Orders from executed rebalances that have not reached a final state are looked up again, and their status, filled quantity and price are recorded.
+3. **Rebalance**, if T has not been executed:
+   - No rebalance while any order is still open.
+   - Daily bars for the 503 names in `universe/sp500_constituents.csv`, over the 500 sessions ending on T: Alpaca, SIP feed, split-adjusted.
+   - Cleaning with `cleaning.clean.clean_long`, the rules that built the research panel.
+   - Target weights from `strategy.signal` and `strategy.portfolio` with `data/strategy/params_oos.json`.
+   - Checks on the targets and on the planned orders (P-006).
+   - Orders sent sells first: market orders, notional for buys, share quantity for sells.
+4. **Equity.** From the first executed rebalance on, the account's daily equity (Alpaca portfolio history) and SPY's daily total return (Alpaca, dividend-adjusted).
+5. **Meta.** Last session recorded, next rebalance date, run time.
+
+The workflow then commits the ledger to the `paper-ledger` branch and starts
+CI on `main`. CI builds `paper.json` from the ledger and deploys the site
+only after all five checks pass, as for any change.
+
+## Ledger
+
+The ledger is on the `paper-ledger` branch, with one commit per run:
+
+https://github.com/YuyangZ1/AlphaLoop/tree/paper-ledger
+
+| File | Contents |
+|---|---|
+| `meta.json` | `start` (session of the first executed rebalance), `as_of`, `next_rebalance`, `last_run_utc` |
+| `equity.csv` | `date, equity, spy_return`: one row per session from the start |
+| `rebalances/YYYY-MM-DD.json` | Per month-end: mode (`dry-run`, `executed`, `partial`), the data used (panel window, tickers dropped and why), every target with its weight and signal, the account before trading, every order sent with its id and status, names without a price, and the fills once known |
+
+An executed record is never overwritten (`Ledger.write_rebalance` refuses).
+A dry run's or partial run's record is replaced by the next attempt. A
+partial attempt is kept inside the new record under `previous_attempts`.
+
+## Design decisions
+
+### P-001: Targets rebuilt from fresh data, not read from the backtest
+
+`paper_trading/run.py` (the earlier manual script) sent the last rebalance
+stored in `positions_oos.parquet`. That file ends with the out-of-sample
+window on 2026-06-05, so the account has held the same 93 names since a manual
+run on 2026-06-21. A schedule needs each month's portfolio computed from
+that month's prices. `live.targets_for` does it with the research code itself:
+the same universe file, cleaning function, signal, portfolio construction
+and frozen parameters. Only the data source is new (P-002). To share the
+cleaning rules, the body of `cleaning.clean.clean()` was moved into
+`clean_long()` without changing it. Rebuilt from the raw files, the research
+panel is identical: `panel_long.parquet` and `close_wide.parquet` compare equal.
+
+### P-002: Alpaca bars, and what that changes
+
+The workflow needs a source it can reach every day within the free tiers.
+Alpaca's free market data serves daily SIP bars for any symbol list in a few
+paged requests (about 8 seconds for 503 names over two years), with the same
+keys as the account. The research data came from Massive, one request per
+ticker.
+
+Checked against the research data (Verification):
+- **Same code, same prices, same picks.** On the research panel, `compute_targets` gives the frozen backtest's holdings at all six out-of-sample month-ends, name for name. This is a test (`test_live_targets_reproduce_the_frozen_backtest_on_its_own_panel`).
+- **Same names, different source.** Restricted to the 464 tickers in the research panel, Alpaca bars give 92 of the 93 names on 2026-05-29. Daily returns agree: median difference 0, and 0.4% of ticker-days differ by more than 1 bp. The largest gaps are spin-offs: DD on 2025-11-03 (Qnity), FTV, HON and LEN. Massive's split-adjusted series shows a spin-off as a price drop, such as −59% for DD. Alpaca adjusts for it, which is the economically right return. DD is the one name that differs.
+- **The full universe.** The research panel has 464 of the 503 listed constituents: 31 were never downloaded, and 8 were dropped by the cleaning rules. Among the missing are MU, GE and AXP. With the whole list, the live portfolio has about 100 names (the top 20% of about 498). Compared with the backtest, 92 names are shared and 8 are added each month.
+
+The live strategy therefore uses the full constituent list and Alpaca's
+adjustments. The rules are unchanged; the input is more complete. One rule
+is kept on purpose: BNY stays excluded. That rule exists because Massive
+served a delisted predecessor's data, and Alpaca's BNY is the real one. It
+is kept so that the live rules stay identical to the research rules.
+
+### P-003: Month-ends from the exchange calendar
+
+The backtest takes the last day of each month present in its price panel
+(`monthly_rebalance_dates`). The panel ended on 2026-06-05, so that day
+counted as a rebalance. Live, the data always ends today, so the same rule
+would make every run a month-end. `live.month_end_sessions` reads the NYSE
+calendar past the end of the month, so a session is the month's last only
+when the calendar has no later session in that month.
+
+### P-004: Signals at the close, orders for the next open
+
+The backtest rebalances at the month-end close, using that close. Live, the
+close is only known after the market closes, so the orders are market orders
+filled at the next open: one session later than the backtest. The returns
+include that gap, which is the cost of trading on closing prices. The run
+waits 45 minutes after the close (`SETTLE`) for the day's bars to be final.
+The cron time, 22:30 UTC, is after the close in both winter and summer.
+
+### P-005: Ledger on its own branch; the site rebuilt by CI
+
+`main` accepts changes only through pull requests with five passing checks,
+so a daily bot commit cannot go there. The ledger goes to `paper-ledger`, a
+branch with its own history and only ledger files. The workflow then starts
+`ci.yml` on `main` with `workflow_dispatch`. That is the one event a
+workflow's own token may trigger, so the site is still deployed only after
+every check passes (S-012). `paper.json` is generated in CI, never committed.
+
+### P-006: Safeguards
+
+| Risk | Guard |
+|---|---|
+| Real money | `client.py` refuses any endpoint without "paper" in it |
+| Trading by accident | Dry run unless `--execute`; the workflow passes it only when `PAPER_TRADING_EXECUTE` is `true` |
+| A missed or delayed run | The latest month-end stays pending until executed, so the next run trades it |
+| Trading twice | An executed month is never traded again, and its record is never overwritten |
+| Stacking on unfinished orders | No rebalance while any order is open |
+| A broken data pull | No bars for T stops the run. Targets must have 20–200 names, all in the universe, no duplicates, weights in (0, cap] summing to 0.9–1 |
+| Bad orders | No sale larger than the holding; buys at most the account's equity; at most 5% of target names without a price |
+| A partly rejected rebalance | Recorded as `partial`; the run fails visibly and the next run replans from the actual holdings |
+| Look-ahead | The panel ends on T, so later prices cannot reach the weights (a test moves every later price and gets the same targets) |
+| Leaked keys | The secrets are passed only to the two steps that read them, not to `pip install` or git |
+| Publishing data | `paper.json` holds returns since the start, counts and names; an allow-list check rejects anything else (`equity`, prices, notionals) |
+
+### P-007: Equity and the benchmark
+
+Equity is Alpaca's daily portfolio history, which is the account's own end-of-day
+value. Returns start at the close of the session on which the first orders
+were sent, so the first day's return includes the move into the new portfolio.
+SPY uses Alpaca's split- and dividend-adjusted bars, so its return is a total
+return, as in the attribution.
+
+### P-008: The account's starting state
+
+The paper account held 93 positions from the 2026-06-21 manual run (equity
+$95,710 on 2026-12-04). The first scheduled rebalance replaces them: the dry
+run on 2026-12-07 planned 93 sales and 91 purchases, about 182% of equity
+traded. Later months trade only the names that change.
+
+## Verification
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-07 | `clean_long` refactor | Rebuilt from the 472 raw files: `panel_long.parquet` (232,000 rows) and `close_wide.parquet` equal to the stored files; the same 8 tickers dropped |
+| 2026-12-07 | Live code on the research panel | Holdings equal the frozen backtest at all six out-of-sample month-ends (2025-12-31 to 2026-05-29), name for name, weight 1/93 |
+| 2026-12-07 | Alpaca against Massive, research universe | 495 common days: median absolute return difference 0, 0.40% of ticker-days above 1 bp; largest DD 0.59 (spin-off, 2025-11-03), FTV 0.24, HON 0.057, LEN 0.031. 2026-05-29 picks: 92 of 93 shared (DD out, HUBB in) |
+| 2026-12-07 | Alpaca, full universe, six month-ends | 100 names each month, 92 shared with the backtest; 497–499 tickers after cleaning; about 8 s per month for 503 names |
+| 2026-12-07 | Dry run against the paper account (no orders sent) | D = 2026-12-04, T = 2026-11-30, next 2026-12-31. 503 tickers with bars, 498 after cleaning (BNY, PSKY, Q, SATS, SNDK dropped). 100 targets at 1%. 184 orders, sells first: 93 sales of $87,179, 91 purchases of $87,096, equity $95,710 |
+| 2026-12-07 | Tests | 62 new (`tests/test_paper_live.py` 42, `tests/test_paper_site.py` 20); full suite 180 pass, 15 skipped (services not running); mutation run 5: 18/18 ([TESTING.md](TESTING.md)) |
+| 2026-12-07 | `ubuntu:24.04`, only `paper_trading/requirements.txt` + pytest (pandas 3.1.2, numpy 2.5.5, pandas_market_calendars 5.7.0, alpaca-py 0.45.0) | 59 pass, 1 skipped (research data); `scripts.paper_site` without a ledger writes the not-started file |
+| 2026-12-07 | The workflow's git steps, against a local bare repository | First run creates `paper-ledger` with only the ledger files; a second clone fetches it, commits and pushes on top; the CI step reads both days. `git worktree add --orphan` needs git 2.42, so the first run uses `checkout --orphan` instead |
+| 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
+
+## Log
+
+**2026-12-07 — Scheduled paper trading** (branch `feat/scheduled-trading`)
+- `paper_trading/live.py`, `daily.py`, `ledger.py`; `cleaning.clean.clean_long` extracted for reuse.
+- `.github/workflows/paper.yml`; CI builds `paper.json` from the `paper-ledger` branch.
+- Site section 03, "Paper trading" ([SITE.md](SITE.md), S-015); later sections renumbered.
+- 62 tests, mutation run 5 (18/18 after two tests were added).
+- Found: the research panel lacks 39 of the 503 constituents, and Massive's split adjustment shows spin-offs as price drops (P-002).
