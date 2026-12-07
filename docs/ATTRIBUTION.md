@@ -96,6 +96,9 @@ Reading:
   with the factors it is −13.1%. Neither is distinguishable from zero.
 - In-sample, the momentum factor itself returned almost nothing, so it
   contributed little; the market carried the return.
+- The investment (CMA) loading is significant in both windows, and
+  profitability (RMW) in-sample. These tilts come from the stocks that were
+  winning, not from dividing by volatility (A-008).
 - With about 110 days per window, an alpha needs to exceed roughly ±22% a
   year (in-sample) or ±23% (out-of-sample) to reach |t| = 2; ±18% for the
   stacked 217 days. The regressions identify exposures well and alpha poorly.
@@ -145,6 +148,43 @@ the gap between the windows become neighbours, so Newey-West treats them as
 adjacent days. With 4 lags and 217 rows, this affects 10 of the 858 lagged
 cross products and does not change any conclusion.
 
+**A-008 — Where the investment and profitability tilts come from.** The
+strategy ranks by return over volatility, so the volatility scaling was the
+first suspect. `in_sample_variants` rebuilds the in-sample portfolios with
+every parameter frozen and three rankings, then runs the full model on each:
+
+| In-sample ranking | Total return | Momentum | Investment | Profitability | Market | R² |
+|---|---:|---:|---:|---:|---:|---:|
+| Return over volatility (the strategy) | +10.5% | 0.33 (5.1) | 0.66 (5.1) | −0.38 (−4.6) | 0.98 | 0.78 |
+| Return only | +14.0% | 0.33 (4.8) | 0.56 (4.4) | −0.37 (−3.9) | 1.15 | 0.83 |
+| Low volatility only | −0.9% | 0.02 (0.3) | 0.64 (3.5) | −0.12 (−1.4) | 0.28 | 0.38 |
+
+Ranking by return alone keeps both tilts, so they come from which stocks
+were winning; momentum portfolios take on the style of recent winners. The
+names held at every rebalance (shown on the site) are mostly hardware and
+semiconductor-equipment, industrial, defense and materials companies. The
+rebuilt strategy must reproduce the frozen in-sample backtest to 1e-12, and
+return over volatility must reproduce the strategy's signal, or the export
+fails. Only in-sample data is used; the out-of-sample window is not
+rerun with other rankings.
+
+**A-009 — Presentation.** Three changes after reviewing the first version
+for anything that could read as inconsistent:
+- "Market beta" on the site and in the README was the beta against SPY
+  (1.05), while the model table's "Market" row is the loading on the
+  Fama-French market factor (1.02 in CAPM, 0.89 with all six factors). The
+  tile and README now say "Beta to SPY".
+- The headline compared the strategy with the equal-weight benchmark only,
+  which returned less than SPY out of sample. The hero and strategy tiles and
+  the README results now show SPY too: 20.1% a year and Sharpe 1.46, against
+  the strategy's 34.3% and 1.82 (Sharpe computed as in `compute_metrics`).
+- The fourth tile showed alpha, which a quick reader could take for a loss.
+  It now shows the share of daily variance the factors explain (R²), with the
+  alpha and its t-statistic in the tile's note; alpha stays in the chart, the
+  table and the notes.
+In-sample, where the strategy trailed SPY, the notes add that the parameters
+were not picked for the best in-sample result (rank 71 of 96 in the sweep).
+
 ## Verification
 
 | Date | Check | Result |
@@ -156,6 +196,8 @@ cross products and does not change any conclusion.
 | 2026-12-07 | Totals against the site | Out-of-sample 14.80% and in-sample 10.47%, equal to `strategy.json`; annualized out-of-sample return 34.3%, as in the README |
 | 2026-12-07 | Massive's adjusted closes | Equal to unadjusted closes for SPY and XOM (A-002) |
 | 2026-12-07 | Mutation run 4 ([TESTING.md](TESTING.md)) | 15/15 killed after two tests were added |
+| 2026-12-07 | In-sample variants (A-008) | Rebuilt strategy reproduces the frozen in-sample NAV to 1e-12; return over volatility reproduces the signal to 1e-12 relative |
+| 2026-12-07 | Deployed (PR #13; CI run 47757234969 on the PR, 47757529965 on `main`) | All five checks pass on both; deploy job succeeded at 05:38:38 after the last test job finished at 05:38:19. Live: `attribution.json` identical to the repository, section renders in both windows with no errors |
 
 ## Log
 
@@ -163,3 +205,7 @@ cross products and does not change any conclusion.
 - `attribution/` package, `scripts/attribution.py`, 25 unit tests and 11 site-data tests.
 - New site section 02, "Attribution" ([SITE.md](SITE.md), S-013, S-014).
 - Found and documented that the price panel is split-adjusted only (A-002).
+
+**2026-12-07 — Review of the presentation** (branch `feat/attribution-review`)
+- In-sample variant test of the investment and profitability tilts, exported with the results (A-008).
+- Beta renamed, SPY added to the headline figures, R² in place of alpha on the fourth tile, a note on the in-sample result (A-009).

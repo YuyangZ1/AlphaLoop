@@ -12,8 +12,8 @@ const BENCH_COLOR = "var(--series-ref)";
 export default {
   id: "strategy",
   nav: "Strategy",
-  data: ["strategy"],
-  render(el, { strategy }) {
+  data: ["strategy", "attribution"],
+  render(el, { strategy, attribution }) {
     const p = strategy.params;
     sectionHeader(el, {
       index: "01",
@@ -38,7 +38,7 @@ export default {
     const body = h("div", { class: "period-body" });
     const control = h("div", { class: "toolbar" },
       segmented("Backtest window", strategy.periods.map((q) => ({ value: q.id, label: q.label })).reverse(), "oos",
-        (id) => renderPeriod(body, strategy, id)),
+        (id) => renderPeriod(body, strategy, attribution, id)),
     );
     el.append(control, body);
   },
@@ -87,16 +87,18 @@ function timeline(strategy) {
   return wrap;
 }
 
-function renderPeriod(body, strategy, id) {
+function renderPeriod(body, strategy, attribution, id) {
   const period = strategy.periods.find((q) => q.id === id);
   const { series, metrics } = period;
   const ms = metrics.strategy;
+  const spy = attribution.windows.find((x) => x.id === id).vs_spy;
   const mb = metrics.benchmark;
   body.replaceChildren();
 
   body.append(statTiles([
-    { label: "Annualized return", value: pct(ms.ann_return), note: `Equal-weight ${pct(mb.ann_return)}` },
-    { label: "Sharpe ratio", value: num(ms.sharpe), note: `Equal-weight ${num(mb.sharpe)}` },
+    { label: "Annualized return", value: pct(ms.ann_return),
+      note: `Equal-weight ${pct(mb.ann_return)} · SPY ${pct(spy.spy_ann_return)}` },
+    { label: "Sharpe ratio", value: num(ms.sharpe), note: `Equal-weight ${num(mb.sharpe)} · SPY ${num(spy.spy_ann_return / spy.spy_ann_vol)}` },
     { label: "Max drawdown", value: pct(ms.max_drawdown), note: `Equal-weight ${pct(mb.max_drawdown)}` },
     { label: "Total return", value: pct(ms.total_return, 1, true), note: `${fmtDate(period.start, "short")} – ${fmtDate(period.end)}` },
   ]));
