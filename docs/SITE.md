@@ -181,8 +181,12 @@ section 02, because it explains the strategy's result; later sections move
 down one. It has the same window switch as the strategy section, out-of-sample
 first, and keeps the windows separate (S-006): the pooled regression appears
 only as a figure in the text. The four tiles answer the first questions in
-order: did it beat SPY, how much market risk, how much momentum, what is left.
-The three notes are generated from the data, with a branch for a window where
+order: did it beat SPY, how much market risk (beta to SPY), how much
+momentum, and how much of the daily variance the factors explain, with alpha
+in that tile's note. Alpha was on the fourth tile at first; next to a positive
+return against SPY, a negative but insignificant alpha read as a loss
+([ATTRIBUTION.md](ATTRIBUTION.md), A-009).
+The four notes are generated from the data, with a branch for a window where
 the momentum factor itself earned little, so the text stays true if the
 inputs change. Every t-value is shown next to its estimate, and the note on
 precision states how large an alpha would have to be to stand out.
@@ -199,6 +203,8 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-07 | Attribution review: headless Chrome at 1400 px (both windows) and 420 px | No errors. Hero and strategy tiles show SPY next to equal-weight (out-of-sample 20.1% and Sharpe 1.46); attribution tiles read "Beta to SPY" and "Variance explained by factors" (83% / 78%); four notes, the in-sample one with the sweep rank. Fixed: the second note's title said "gain" in the window where the strategy trailed SPY |
+| 2026-12-07 | Factor attribution deployed (PR #13; CI run 47757234969 on the PR, deploy skipped; run 47757529965 on `main`) | All five checks pass on both runs; on `main` the deploy job finished at 05:38:38, after the last test job (05:38:19). Live: nine sections, no errors; `attribution.json`, `strategy.json`, `engineering.json` and `sweep.json` identical to the repository; Python test count 131 |
 | 2026-12-07 | Attribution section: headless Chrome at 1400 px (both windows) and 420 px, a decomposition bar hovered | Nine sections numbered 01–08 after the hero, no errors. Tiles out-of-sample +6.3% / 1.05 / 0.39 / −13.1%, in-sample −0.6% / 1.06 / 0.33 / +1.7%; tooltip and both data tables present. Fixed: the model table was cut off by the 260 px data-table scroll box, and at 420 px its cells and headers ran together |
 | 2026-12-07 | Deploy after tests (PR #12; CI run 47753058001 on the PR, deploy job skipped; run 47753331340 on `main`) | All five checks pass on both runs. On `main`, the deploy job started at 05:04:07, five seconds after the last test job finished, and succeeded; no separate Pages run. Live: eight sections, no errors; the CI card lists the deploy job; `strategy.json`, `sweep.json` and `engineering.json` served identical to the repository; the module served as `application/wasm` |
 | 2026-12-06 | Deploy after tests: headless Chrome at 1400 px and 420 px; workflow structure read back from `ci.yml` | Eight sections, no errors; the CI card lists six jobs with the deploy job last. The deploy job needs all four test jobs (five checks), runs only on `main`, and has the only write permissions in the workflow; site tests 31/31, `tests/test_site_export.py` 23/23 |
@@ -220,6 +226,12 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-07 — Attribution review** (branch `feat/attribution-review`)
+- Attribution tiles: "Beta to SPY" in place of "Market beta", and the share of variance explained in place of alpha (alpha moves to the tile's note).
+- The hero and strategy tiles show SPY next to the equal-weight benchmark.
+- A fourth note, "Other tilts", with the in-sample variant test and the names held at every rebalance; in-sample, the second note gives the sweep rank. Notes in a two-column grid.
+- The PR #13 deployment check is recorded under Verification.
 
 **2026-12-07 — Factor attribution** (branch `feat/factor-attribution`)
 - New section 02, "Attribution": tiles, cumulative return against SPY, the decomposition of the excess return, a table of loadings for three models, the SPY comparison, and three notes written from the data (S-013, S-014). Data: `attribution.json`, with its own content check.

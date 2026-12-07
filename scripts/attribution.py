@@ -137,7 +137,65 @@ def run() -> dict:
         }
     pooled = analysis.attribute_pooled([strategy[w] for w in WINDOWS], factors)
     return {"windows": windows, "pooled": pooled, "vintage": vintage,
-            "factor_end": factors.index[-1]}
+            "factor_end": factors.index[-1],
+            "is_variants": in_sample_variants(factors, strategy["is"])}
+
+
+IS_VARIANTS = {
+    "strategy": "Return over volatility (the strategy)",
+    "return_only": "Return only",
+    "low_vol_only": "Low volatility only",
+}
+
+
+def in_sample_variants(factors: pd.DataFrame, frozen: pd.Series) -> list[dict]:
+    """Where the non-momentum tilts come from, on in-sample data only.
+
+    The strategy ranks by 6-1 return divided by volatility. Two variants rank
+    by each ingredient alone, with every other parameter frozen: if the
+    return-only portfolio shows the same tilts, they come from which stocks
+    were winning, not from dividing by volatility. The out-of-sample window
+    is not touched.
+    """
+    import numpy as np
+
+    from backtest.engine import run_backtest
+    from splits.loader import load_in_sample
+    from strategy.portfolio import build_positions
+    from strategy.signal import (
+        TRADING_DAYS_PER_MONTH, TRADING_DAYS_PER_YEAR,
+        compute_filter_volatility, compute_risk_adjusted_momentum,
+    )
+
+    p = json.loads((STRAT_DIR / "params_is.json").read_text())
+    _, close = load_in_sample()
+    L = p["lookback_months"] * TRADING_DAYS_PER_MONTH
+    S = p["skip_months"] * TRADING_DAYS_PER_MONTH
+    ret = np.exp(np.log(close).diff().rolling(L, min_periods=L).sum().shift(S)) - 1.0
+    vol = (close.pct_change(fill_method=None).rolling(L, min_periods=L).std()
+           * np.sqrt(TRADING_DAYS_PER_YEAR)).shift(S)
+    signal = compute_risk_adjusted_momentum(close, p["lookback_months"], p["skip_months"])
+    # The two ingredients must be the ones the strategy divides.
+    if not np.allclose((ret / vol).where(signal.notna()), signal, equal_nan=True, rtol=1e-12, atol=0):
+        raise ValueError("return / volatility does not reproduce the strategy's signal")
+    filter_vol = compute_filter_volatility(close, lookback_months=p["vol_filter_months"])
+
+    out = []
+    for vid, sig in (("strategy", signal), ("return_only", ret), ("low_vol_only", -vol)):
+        pos = build_positions(sig, filter_vol, top_pct=p["top_pct"], vol_filter_pct=p["vol_filter_pct"],
+                              max_weight=p["max_weight"], min_universe_size=p["min_universe_size"])
+        nav = run_backtest(pos, close, 5.0)["nav"]
+        r = nav / nav.shift(1, fill_value=1.0) - 1.0
+        r.index = pd.DatetimeIndex(pd.to_datetime(r.index), name="date").as_unit("ns")
+        if vid == "strategy" and not np.allclose(r.to_numpy(), frozen.to_numpy(), rtol=0, atol=1e-12):
+            raise ValueError("the rebuilt strategy does not reproduce the frozen in-sample backtest")
+        out.append({
+            "id": vid,
+            "label": IS_VARIANTS[vid],
+            "total_return": float(nav.iloc[-1] / nav.iloc[0] - 1.0),
+            "model": analysis.factor_model(analysis.regression_sample(r), factors, "ff5_mom"),
+        })
+    return out
 
 
 def print_report(res: dict) -> None:
@@ -164,6 +222,12 @@ def print_report(res: dict) -> None:
             print(f"    {loads}")
             parts = "  ".join(f"{k} {pct(v)}" for k, v in m["contributions"].items())
             print(f"    excess {pct(m['excess_return_ann'])} = alpha {pct(m['alpha_ann'])} + {parts}")
+    print("\n== In-sample variants, Fama-French 5 + momentum")
+    for v in res["is_variants"]:
+        m = v["model"]
+        loads = "  ".join(f"{k} {d['beta']:+.2f} ({d['t']:+.1f})" for k, d in m["loadings"].items())
+        print(f"  {v['label']:<40} total {pct(v['total_return'])}  alpha {pct(m['alpha_ann'])}  R2 {m['r2']:.2f}")
+        print(f"    {loads}")
 
 
 # --------------------------------------------------------------------------
@@ -171,7 +235,8 @@ def print_report(res: dict) -> None:
 # --------------------------------------------------------------------------
 
 ATTRIBUTION_KEYS = {
-    "top": {"source", "factors", "models", "windows", "pooled"},
+    "top": {"source", "factors", "models", "windows", "pooled", "is_variants"},
+    "is_variant": {"id", "label", "total_return", "model"},
     "source": {"factors", "vintage", "factor_end", "benchmark", "lags_rule", "dividends_note"},
     "factor": {"id", "name"},
     "model_def": {"id", "label", "factors"},
@@ -234,6 +299,8 @@ def build_payload(res: dict) -> dict:
         "models": [{"id": k, "label": v[0], "factors": v[1]} for k, v in analysis.MODELS.items()],
         "windows": windows,
         "pooled": [_model_json(m) for m in res["pooled"]],
+        "is_variants": [{"id": v["id"], "label": v["label"], "total_return": _r(v["total_return"]),
+                         "model": _model_json(v["model"])} for v in res["is_variants"]],
     }
     check_attribution_payload(payload)
     return payload
@@ -292,6 +359,10 @@ def check_attribution_payload(payload: dict) -> None:
             raise ValueError(f"attribution.json: window {w['id']} spy_nav is not a growth-of-1 series")
         for m in w["models"]:
             check_model(m, f"window {w['id']} model {m.get('id')}")
+    for v in payload["is_variants"]:
+        keys_ok(v, "is_variant", f"variant {v.get('id')}")
+        finite(v["total_return"], f"variant {v['id']} total_return")
+        check_model(v["model"], f"variant {v['id']} model")
     for m in payload["pooled"]:
         check_model(m, f"pooled model {m.get('id')}")
 

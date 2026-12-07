@@ -174,10 +174,21 @@ def test_attribution_matches_the_strategy_data(attribution_payload, strategy_pay
         assert w["vs_spy"]["n_days"] == len(w["dates"]) - 1
 
 
+def test_in_sample_variants_rebuild_the_strategy(attribution_payload):
+    """The variant test ran on in-sample data, and its 'strategy' row is the frozen backtest."""
+    variants = {v["id"]: v for v in attribution_payload["is_variants"]}
+    assert set(variants) == {"strategy", "return_only", "low_vol_only"}
+    is_window = next(w for w in attribution_payload["windows"] if w["id"] == "is")
+    full = next(m for m in is_window["models"] if m["id"] == "ff5_mom")
+    assert variants["strategy"]["model"] == full
+    assert variants["strategy"]["total_return"] == pytest.approx(is_window["vs_spy"]["total_return"], abs=1e-6)
+
+
 @pytest.mark.parametrize(
     "mutate, match",
     [
         pytest.param(lambda p: p.update(spy_close=[590.1]), "unexpected keys", id="extra top-level key"),
+        pytest.param(lambda p: p["is_variants"][0].update(holdings=["AAPL"]), "unexpected keys", id="extra variant field"),
         pytest.param(lambda p: p["windows"][0].update(factor_returns=[0.01]), "unexpected keys", id="extra window field"),
         pytest.param(lambda p: p["windows"][0]["vs_spy"].pop("beta"), "missing keys", id="missing figure"),
         pytest.param(lambda p: p["windows"][0].update(spy_nav=[590.1] * len(p["windows"][0]["dates"])), "growth-of-1", id="prices in place of growth"),

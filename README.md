@@ -44,25 +44,25 @@ Every stage is built so that future data cannot leak into past decisions.
 
 ## Results
 
-| Metric | Strategy | Equal-weight benchmark |
-|---|---:|---:|
-| Annualized return | **34.3%** | 17.7% |
-| Sharpe ratio | **1.82** | — |
-| Transaction costs | 5 bps / side | — |
+| Metric | Strategy | Equal-weight benchmark | SPY |
+|---|---:|---:|---:|
+| Annualized return | **34.3%** | 17.7% | 20.1% |
+| Sharpe ratio | **1.82** | 1.40 | 1.46 |
+| Transaction costs | 5 bps / side | — | — |
 
-<sub>Out-of-sample, Dec 2025 – Jun 2026 · S&P 500 universe · monthly rebalance · 6-1 risk-adjusted momentum, top 20%, equal weight.</sub>
+<sub>Out-of-sample, Dec 2025 – Jun 2026 · S&P 500 universe · monthly rebalance · 6-1 risk-adjusted momentum, top 20%, equal weight · SPY with dividends reinvested, the strategy and the equal-weight benchmark without.</sub>
 
 ### Factor attribution
 
 | | Out-of-sample | In-sample |
 |---|---:|---:|
 | Total return, strategy vs SPY | **+14.8%** vs +8.5% | +10.5% vs +11.1% |
-| Market beta | 1.05 | 1.06 |
+| Beta to SPY | 1.05 | 1.06 |
 | Momentum loading (t) | **0.39 (11.2)** | 0.33 (5.1) |
 | Alpha after FF5 + momentum, a year (t) | −13.1% (−1.1) | +1.7% (0.2) |
 | R², FF5 + momentum | 0.83 | 0.78 |
 
-<sub>Daily excess returns over T-bills, 107 and 110 days · Newey-West standard errors, 4 lags · beta against SPY · SPY with dividends reinvested, strategy price returns only · factors from the Kenneth R. French Data Library. Neither alpha is distinguishable from zero; the momentum loading is significant in both windows. Method in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).</sub>
+<sub>Daily excess returns over T-bills, 107 and 110 days · Newey-West standard errors, 4 lags · SPY with dividends reinvested, strategy price returns only · factors from the Kenneth R. French Data Library. Neither alpha is distinguishable from zero; the momentum loading is significant in both windows. Method in [docs/ATTRIBUTION.md](docs/ATTRIBUTION.md).</sub>
 
 ### Matching engine
 

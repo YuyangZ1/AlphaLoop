@@ -18,9 +18,10 @@ function byline() {
 
 export default {
   id: "top",
-  data: ["strategy", "engine"],
-  render(el, { strategy, engine }) {
+  data: ["strategy", "engine", "attribution"],
+  render(el, { strategy, engine, attribution }) {
     const oos = strategy.periods.find((p) => p.id === "oos").metrics;
+    const spy = attribution.windows.find((w) => w.id === "oos").vs_spy;
     const f = engine.final;
 
     const loop = h("ol", { class: "loop", "aria-label": "Pipeline stages" });
@@ -38,8 +39,8 @@ export default {
           "slice is locked until the final test, and the matching engine is verified against a reference model." }),
         loop,
         statTiles([
-          { label: "Out-of-sample annualized return", value: pct(oos.strategy.ann_return), note: `vs ${pct(oos.benchmark.ann_return)} equal-weight` },
-          { label: "Out-of-sample Sharpe ratio", value: num(oos.strategy.sharpe), note: `vs ${num(oos.benchmark.sharpe)} equal-weight` },
+          { label: "Out-of-sample annualized return", value: pct(oos.strategy.ann_return), note: `vs ${pct(oos.benchmark.ann_return)} equal-weight · ${pct(spy.spy_ann_return)} SPY` },
+          { label: "Out-of-sample Sharpe ratio", value: num(oos.strategy.sharpe), note: `vs ${num(oos.benchmark.sharpe)} equal-weight · ${num(spy.spy_ann_return / spy.spy_ann_vol)} SPY` },
           { label: "Matching engine throughput", value: `${num(f.mops, 1)}M`, note: `orders/s · ${num(f.mops / f.baseline_mops, 1)}× the std::map baseline` },
           { label: "Matching engine p99.9 latency", value: `${f.p999} ns`, note: `from ${f.baseline_p999} ns baseline` },
         ], "tiles--hero"),
