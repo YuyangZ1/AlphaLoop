@@ -1,7 +1,9 @@
 name: CI
 
 # Tests every pull request and every push to main. On main, the showcase site
-# is deployed to GitHub Pages only after all five test jobs pass.
+# is deployed to GitHub Pages only after all five test jobs pass. The paper
+# trading workflow (paper.yml) starts this one after each daily run, so the
+# site picks up the new ledger through the same checks.
 
 on:
   push:
@@ -113,9 +115,18 @@ jobs:
         run: scripts/build_wasm.sh
       - name: Test site helpers and the WebAssembly module
         run: node --test site/tests/*.test.mjs
+      - name: Paper-trading data
+        # From the ledger that the scheduled workflow (paper.yml) commits to
+        # the paper-ledger branch; before its first run the section says so.
+        # The exporter checks the content of what it writes.
+        run: |
+          if git fetch --depth=1 origin paper-ledger; then
+            git worktree add --detach _ledger FETCH_HEAD
+          fi
+          python3 -m scripts.paper_site --ledger _ledger
       - name: Build
-        # The data files themselves are checked by tests/test_site_export.py
-        # in the Python job.
+        # The other data files are checked by tests/test_site_export.py in
+        # the Python job.
         run: python3 -m scripts.build_site
       - name: Upload the site for deployment
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

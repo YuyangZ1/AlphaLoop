@@ -6,6 +6,7 @@
 import hero from "./sections/hero.js";
 import strategy from "./sections/strategy.js";
 import attribution from "./sections/attribution.js";
+import paper from "./sections/paper.js";
 import engine from "./sections/engine.js";
 import orderbook from "./sections/orderbook.js";
 import sweep from "./sections/sweep.js";
@@ -13,7 +14,7 @@ import engineering from "./sections/engineering.js";
 import architecture from "./sections/architecture.js";
 import contact from "./sections/contact.js";
 
-const SECTIONS = [hero, strategy, attribution, engine, orderbook, sweep, engineering, architecture, contact];
+const SECTIONS = [hero, strategy, attribution, paper, engine, orderbook, sweep, engineering, architecture, contact];
 
 const cache = new Map();
 function load(name) {

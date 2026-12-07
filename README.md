@@ -3,6 +3,7 @@
 **A Leakage-Proof Quant Trading System in C++**
 
 [![CI](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml/badge.svg)](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml)
+[![Paper trading](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/paper.yml/badge.svg)](https://github.com/YuyangZ1/AlphaLoop/actions/workflows/paper.yml)
 ![C++](https://img.shields.io/badge/C++-17-00599C?logo=cplusplus&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
@@ -29,6 +30,7 @@ Every stage is built so that future data cannot leak into past decisions.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
 - **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **260× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 39 ms.
 - **Factor attribution** — daily returns regressed on the Fama-French five factors plus momentum with Newey-West standard errors (NumPy, matching statsmodels to 1e-14). Out of sample the strategy beat SPY by 6.3 points, with a momentum loading of 0.39 (t = 11): the gain comes from the exposure it was built to hold.
+- **Scheduled paper trading** — after every US close a GitHub Actions job runs the frozen strategy against an Alpaca paper account: at each month-end it rebuilds the portfolio from fresh bars with the research code itself (which reproduces the backtest's holdings name for name on the research data), sends the orders for the next open, and commits every order, fill and day's equity to a ledger branch. The running P&L against SPY is on the [live site](https://yuyangz1.github.io/AlphaLoop/#paper).
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
@@ -128,9 +130,17 @@ Run the factor attribution (downloads the Fama-French factors and SPY into `data
 python -m scripts.attribution --fetch    # strategy vs SPY, CAPM / FF3 / FF5 + momentum
 ```
 
+Run the scheduled paper trading by hand (paper account only; without `--execute` it plans the month-end orders and sends nothing; see [docs/PAPER_TRADING.md](docs/PAPER_TRADING.md)):
+
+```bash
+python -m paper_trading.daily --ledger _ledger             # dry run
+python -m paper_trading.daily --ledger _ledger --execute   # what the workflow runs once enabled
+```
+
 Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](docs/SITE.md)):
 
 ```bash
+python -m scripts.paper_site            # paper-trading data (from _ledger if present)
 scripts/build_wasm.sh && python -m scripts.build_site
 python -m http.server -d _site 8000   # http://localhost:8000
 ```
@@ -149,7 +159,7 @@ pytest
 - [x] **Testing, CI & CD** — pytest + GoogleTest on GitHub Actions; the site deploys only after every check passes
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [x] **Factor attribution** — SPY benchmark and Fama-French five-factor plus momentum regression, on the site
-- [ ] **Scheduled trading** — automated rebalances with a running P&L log
+- [x] **Scheduled trading** — month-end rebalances of an Alpaca paper account by GitHub Actions, with a daily P&L ledger and a live section on the site
 
 ## License
 

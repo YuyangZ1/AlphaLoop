@@ -13,8 +13,9 @@ data/clean/
 data/crsp/
 *.parquet
 
-# Paper trading audit log
+# Paper trading audit log, and a local checkout of the paper-ledger branch
 paper_trading/logs/
+_ledger/
 
 # OS
 .DS_Store
@@ -40,10 +41,12 @@ cpp/build*/
 backtest/_kernel*.so
 backtest/_kernel*.pyd
 
-# Built showcase site (python -m scripts.build_site) and its WebAssembly
-# build (scripts/build_wasm.sh); CI builds both from source.
+# Built showcase site (python -m scripts.build_site), its WebAssembly
+# build (scripts/build_wasm.sh) and the paper-trading data
+# (scripts/paper_site.py); CI builds all three.
 _site/
 site/assets/wasm/
+site/data/paper.json
 
 # Factor attribution inputs (downloaded by scripts/attribution.py --fetch)
 data/factors/

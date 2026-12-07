@@ -26,7 +26,7 @@ export default {
     const gridPyS = (speed.python_ms_per_set * speed.grid_sets) / 1000;
 
     sectionHeader(el, {
-      index: "05",
+      index: "06",
       eyebrow: "C++ backtest kernel",
       title: "The backtest in C++, checked against Python",
       lede:
