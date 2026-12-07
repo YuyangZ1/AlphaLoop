@@ -148,3 +148,50 @@ def test_sweep_content_check_rejects_bad_payloads(sweep_payload, mutate, match):
     mutate(bad)
     with pytest.raises(ValueError, match=match):
         check_sweep_payload(bad)
+
+
+# --- attribution.json (scripts/attribution.py) --------------------------------
+
+@pytest.fixture
+def attribution_payload():
+    return json.loads((SITE_DATA / "attribution.json").read_text())
+
+
+def test_committed_attribution_data_passes_the_content_check(attribution_payload):
+    from scripts.attribution import check_attribution_payload
+
+    check_attribution_payload(attribution_payload)
+
+
+def test_attribution_matches_the_strategy_data(attribution_payload, strategy_payload):
+    """Same days, and the same total return, as the strategy section shows."""
+    periods = {p["id"]: p for p in strategy_payload["periods"]}
+    assert [w["id"] for w in attribution_payload["windows"]] == ["is", "oos"]
+    for w in attribution_payload["windows"]:
+        p = periods[w["id"]]
+        assert w["dates"] == p["series"]["dates"]
+        assert w["vs_spy"]["total_return"] == pytest.approx(p["metrics"]["strategy"]["total_return"], abs=1e-5)
+        assert w["vs_spy"]["n_days"] == len(w["dates"]) - 1
+
+
+@pytest.mark.parametrize(
+    "mutate, match",
+    [
+        pytest.param(lambda p: p.update(spy_close=[590.1]), "unexpected keys", id="extra top-level key"),
+        pytest.param(lambda p: p["windows"][0].update(factor_returns=[0.01]), "unexpected keys", id="extra window field"),
+        pytest.param(lambda p: p["windows"][0]["vs_spy"].pop("beta"), "missing keys", id="missing figure"),
+        pytest.param(lambda p: p["windows"][0].update(spy_nav=[590.1] * len(p["windows"][0]["dates"])), "growth-of-1", id="prices in place of growth"),
+        pytest.param(lambda p: p["windows"][0]["spy_nav"].pop(), "differ in length", id="short series"),
+        pytest.param(lambda p: p["windows"][1]["models"][2]["contributions"].update(MOM=0.5), "do not sum", id="decomposition off"),
+        pytest.param(lambda p: p["windows"][1]["models"][0].update(r2=1.2), "outside", id="R2 out of range"),
+        pytest.param(lambda p: p["pooled"][0].update(alpha_t=float("nan")), "finite", id="NaN"),
+        pytest.param(lambda p: p["models"][0]["factors"].append("XYZ"), "unknown factors", id="unknown factor"),
+    ],
+)
+def test_attribution_content_check_rejects_bad_payloads(attribution_payload, mutate, match):
+    from scripts.attribution import check_attribution_payload
+
+    bad = copy.deepcopy(attribution_payload)
+    mutate(bad)
+    with pytest.raises(ValueError, match=match):
+        check_attribution_payload(bad)

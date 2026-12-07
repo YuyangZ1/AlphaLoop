@@ -44,3 +44,7 @@ backtest/_kernel*.pyd
 # build (scripts/build_wasm.sh); CI builds both from source.
 _site/
 site/assets/wasm/
+
+# Factor attribution inputs (downloaded by scripts/attribution.py --fetch)
+data/factors/
+data/benchmark/

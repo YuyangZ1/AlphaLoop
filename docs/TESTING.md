@@ -45,12 +45,13 @@ Run with `pytest` from the repository root. Config is in `pytest.ini`.
 | `tests/test_rebalance.py` | Order planning (buy, sell, full exit, never selling more than is held, tiny trades and missing prices skipped). A dry run never touches the broker. Replay against a fake broker: only orders that never executed are resubmitted, and filled, accepted, partially filled and unconfirmable orders are left alone. |
 | `tests/test_token_bucket.py` | In-process bucket with a fake clock: burst, refill, capacity cap, `acquire()` waiting. **Integration:** the Redis Lua script's burst and refill, and its atomicity — 16 threads × 10 requests at one instant are granted exactly the 60-token capacity. |
 | `tests/test_kernel.py` | **The C++ backtest kernel against the Python reference** (cpp/DECISIONS.md, D-015). On random panels with the gaps real data has (late listings, a delisting, a trading halt) and four parameter sets, including the volatility filter and a binding weight cap: the same rebalance dates, tickers and weights exactly, and signals, NAV, returns and costs to 1e-12. Also the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` set it up, sweep metrics against `compute_metrics`, quantiles equal to pandas bit for bit, and the same errors. With the research data present, it reproduces the published in-sample and out-of-sample backtests. |
-| `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. `sweep.json` (the parameter sweep) passes its own allow-list check: parameters and metrics only, cells matching the axes, the frozen parameters on the grid, speed and agreement figures present, and an in-sample window. |
+| `tests/test_site_export.py` | The public site's data. `strategy.json` passes a content check that allows only derived results: an allow-list of fields, NAV series that start near 1, drawdowns in [−1, 0], portfolio weights in (0, 1]. Each way of slipping in market data (an extra field, a price series, a price in place of a weight) is rejected. `engine.json` matches a fresh parse of `docs/cpp/BENCHMARKS.md`, so the site cannot drift from the benchmark record. `sweep.json` (the parameter sweep) passes its own allow-list check: parameters and metrics only, cells matching the axes, the frozen parameters on the grid, speed and agreement figures present, and an in-sample window. `attribution.json` passes its own check (allow-listed keys, finite numbers, SPY as a growth-of-1 series, R² in [0, 1], decompositions that add up), and its dates and totals match `strategy.json`. |
+| `tests/test_attribution.py` | **Factor attribution** ([ATTRIBUTION.md](ATTRIBUTION.md)). The factor-file parser reads the first table in decimals and refuses a missing header, short rows, missing-value markers and dates out of order; the two files must share a vintage. OLS recovers known coefficients, and its Newey-West covariance equals a term-by-term loop implementation of the formula for 0, 1 and 4 lags (and statsmodels, when installed). SPY's total return adds the dividend on the ex-date. The decomposition adds up to the excess return over the risk-free rate; capture is measured separately on up and down days; a missing factor day is an error, never a dropped row; the entry day stays out of the regressions. With the research data present, the totals match the backtests' NAV. |
 | `tests/test_db_integration.py` | **Integration.** The audit, bar and position upserts update rows instead of duplicating them, and surrogate keys stay unchanged. Every execution status fits the audit table. Replay results round-trip through PostgreSQL. `init_db()` migrates old schemas. The `/health` endpoint reports both dependencies. |
 
-Total: **95 tests** — 80 unit tests and 15 integration tests. The two
-real-data tests in `tests/test_kernel.py` skip where the research data is
-absent, as in CI.
+Total: **131 tests** — 116 unit tests and 15 integration tests. The two
+real-data tests in `tests/test_kernel.py` and the one in
+`tests/test_attribution.py` skip where the research data is absent, as in CI.
 
 The site has its own 31 tests (`site/tests/`, run with
 `node --test site/tests/*.test.mjs` after `scripts/build_wasm.sh`):
@@ -98,6 +99,9 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-07 | Factor attribution (uncommitted) | macOS, Python 3.13, pandas 2.2.3, numpy 2.5.5, kernel built, research data present | 116 pass, 15 skipped (services not running); `tests/test_attribution.py` 25/25 with statsmodels 0.15 installed |
+| 2026-12-07 | Factor attribution (uncommitted) | Node 22.17 | Site 31/31 pass |
+| 2026-12-07 | Factor attribution (uncommitted) | `ubuntu:24.04`, pandas 3.1.2, numpy 2.5.5, no statsmodels, no research data (as in CI) | `tests/test_attribution.py` and `tests/test_site_export.py`: 57 pass, 2 skipped (the statsmodels comparison and the real-data test) |
 | 2026-12-06 | Backtest kernel (uncommitted) | macOS, Python 3.13, pandas 2.2.3, kernel built | 80 pass, 15 skipped (services not running) |
 | 2026-12-06 | Backtest kernel (uncommitted) | `ubuntu:24.04`, Python 3.12, pandas 3.1.2, numpy 2.5.5, kernel built with GCC 13.3 | `tests/test_kernel.py` 19 pass, 2 skipped (no research data); `test_backtest.py`, `test_signal.py`, `test_portfolio.py` 20/20 |
 | 2026-12-06 | Backtest kernel (uncommitted) | Node 22.17 | Site 31/31 pass |
@@ -123,6 +127,43 @@ every one. Run with services available and `ALPHALOOP_REQUIRE_SERVICES=1`.
 The backtest kernel's mutants run against `tests/test_kernel.py` as well as
 GoogleTest; they are recorded with the C++ runs
 ([cpp/TESTING.md](cpp/TESTING.md), run 5: 12/12 killed by each suite).
+
+**Run 4 — 2026-12-07, factor attribution**
+
+Mutants target `attribution/` and `scripts/attribution.py`; run against
+`tests/test_attribution.py` and `tests/test_site_export.py`, with the research
+data present (for A15) and with `PYTHONDONTWRITEBYTECODE=1`.
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| A1 | Bartlett weight 1 − l/L instead of 1 − l/(L+1) | killed |
+| A2 | No n/(n−k) small-sample correction | killed |
+| A3 | Lag term not symmetrized (2Γ instead of Γ + Γ') | killed |
+| A4 | Factor percentages not converted to decimals | killed |
+| A5 | Factor files joined on all days, not common days | killed |
+| A6 | Entry day kept in the regressions | killed |
+| A7 | Contributions not annualized | killed |
+| A8 | SPY dividends ignored | killed |
+| A9 | Down-day capture computed on up days | killed (after a new test) |
+| A10 | Missing factor days dropped silently | killed |
+| A11 | Risk-free rate not subtracted | killed (after a new test) |
+| A12 | SPY's first-day move counted | killed |
+| A13 | Decomposition check removed from the export | killed |
+| A14 | Growth-of-1 check removed, so prices would pass | killed |
+| A15 | Backtest's `net_return` column used instead of the NAV | killed (real-data test) |
+
+**Score: 15/15 killed**, after a first pass of 13/15. A9 survived because
+the only capture test used a levered copy of SPY, whose up and down capture
+are equal; a test with full upside and half the downside was added. A11
+survived because the simulated risk-free rate was constant, so it moved into
+alpha unnoticed; the decomposition test now checks the excess return against
+r − RF directly.
+
+The first attempt at this run reported every mutant from A5 on as killed by
+the same test. The harness restored each file within the same second, and
+A5's mutant has the same length as the original, so Python reused the
+mutant's cached bytecode for the rest of the run. Rerun without bytecode
+caching, the results above are per mutant.
 
 **Run 3 — 2026-12-06, live order book: site helpers and WebAssembly bindings**
 

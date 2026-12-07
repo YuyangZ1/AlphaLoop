@@ -1,5 +1,5 @@
-// Small SVG chart kit: a time-series line chart and a horizontal bar chart.
-// Both redraw on resize, carry a hover/focus tooltip, a legend for two or more
+// Small SVG chart kit: a time-series line chart, horizontal bar charts and a heatmap.
+// All redraw on resize, carry a hover/focus tooltip, a legend for two or more
 // series, and a data table behind a <details> toggle so no value is hover-only.
 
 import { linearScale, niceDomain, monthTicks, nearestIndex } from "./scale.js";
@@ -297,6 +297,90 @@ export function barChart(container, opts) {
       g.addEventListener("focus", show);
       g.addEventListener("blur", hide);
     });
+    plot.prepend(root);
+  }
+
+  onResize(plot, draw);
+}
+
+// ---------------------------------------------------------------------------
+// Horizontal bars around zero: contributions that can be positive or negative
+//
+// opts: { items: [{ label, sub?, value, separate? }], format(v), posColor,
+//         negColor, label, seriesName, tableCaption, valueHeader }
+// `separate` draws a rule above that row (to set a residual apart). Sign is
+// shown by direction from the zero line, by colour, and in the value text.
+// ---------------------------------------------------------------------------
+export function divergingBars(container, opts) {
+  const { items, format } = opts;
+  const frame = h("div", { class: "chart" });
+  const plot = h("div", { class: "chart-plot" });
+  const tip = h("div", { class: "tooltip", role: "status", "aria-live": "polite" });
+  plot.append(tip);
+  frame.append(plot);
+  frame.append(
+    tableView(opts.tableCaption || "Show data", ["", opts.valueHeader || "Value"],
+      items.map((it) => [it.sub ? `${it.label} · ${it.sub}` : it.label, format(it.value)])),
+  );
+  container.append(frame);
+
+  const lo = Math.min(0, ...items.map((it) => it.value));
+  const hi = Math.max(0, ...items.map((it) => it.value));
+  const row = 34;
+  const height = items.length * row + 8;
+
+  function draw(width) {
+    plot.querySelector("svg")?.remove();
+    const labelW = width < 560 ? 104 : 150;
+    // Room for the value text beyond each bar end.
+    const padL = lo < 0 ? 64 : 0;
+    const padR = hi > 0 ? 64 : 0;
+    const x = linearScale([lo, hi], [labelW + padL, width - padR]);
+    const x0 = x(0);
+    const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": opts.label, class: "chart-svg" });
+
+    items.forEach((it, i) => {
+      const yy = i * row + 8;
+      if (it.separate) svg("line", { x1: 0, x2: width, y1: yy - 5, y2: yy - 5, class: "gridline" }, root);
+      const g = svg("g", { class: "bar", tabindex: "0", role: "img", "aria-label": `${it.label}: ${format(it.value)}` }, root);
+      const name = svg("text", { x: 0, y: yy + 11, class: "bar-label", "dominant-baseline": "middle" }, g);
+      name.textContent = it.label;
+
+      const thick = 16;
+      const top = yy + 3;
+      const w = Math.max(2, Math.abs(x(it.value) - x0));
+      const r = Math.min(4, w);
+      const neg = it.value < 0;
+      // square at the zero line, 4px rounded data end
+      const d = neg
+        ? `M${x0},${top}h-${w - r}a${r},${r} 0 0 0 -${r},${r}v${thick - 2 * r}a${r},${r} 0 0 0 ${r},${r}h${w - r}Z`
+        : `M${x0},${top}h${w - r}a${r},${r} 0 0 1 ${r},${r}v${thick - 2 * r}a${r},${r} 0 0 1 -${r},${r}h-${w - r}Z`;
+      svg("path", { d, fill: neg ? opts.negColor : opts.posColor, class: "bar-mark" }, g);
+      const end = neg ? x0 - w - 8 : x0 + w + 8;
+      const val = svg("text", { x: end, y: top + thick / 2, class: "bar-value", "dominant-baseline": "middle", "text-anchor": neg ? "end" : "start" }, g);
+      val.textContent = format(it.value);
+      svg("rect", { x: 0, y: yy - 2, width, height: row - 2, fill: "transparent" }, g);
+
+      const show = () => {
+        tip.replaceChildren(
+          h("div", { class: "tooltip-date", text: it.sub ? `${it.label} · ${it.sub}` : it.label }),
+          h("div", { class: "tooltip-row" }, h("strong", { text: format(it.value) }), h("span", { text: opts.seriesName || "" })),
+        );
+        tip.classList.add("is-visible");
+        tip.style.left = `${Math.max(0, Math.min(neg ? end - tip.offsetWidth : end, width - tip.offsetWidth))}px`;
+        tip.style.top = `${yy + 22}px`;
+        g.classList.add("is-hover");
+      };
+      const hide = () => {
+        tip.classList.remove("is-visible");
+        g.classList.remove("is-hover");
+      };
+      g.addEventListener("pointerenter", show);
+      g.addEventListener("pointerleave", hide);
+      g.addEventListener("focus", show);
+      g.addEventListener("blur", hide);
+    });
+    svg("line", { x1: x0, x2: x0, y1: 2, y2: height - 2, class: "axis-zero" }, root);
     plot.prepend(root);
   }
 

@@ -11,8 +11,9 @@ with too little history, and writes two output files to data/clean/:
                         values = adjusted close). Useful for strategy
                         + backtest math.
 
-Massive returns adjusted close (split + dividend already handled), so we
-do NOT touch corporate actions here. The remaining cleaning tasks are:
+Massive's adjusted close is adjusted for splits, not dividends (checked
+against the unadjusted series in docs/ATTRIBUTION.md, A-002), so returns
+built from it are price returns. We do NOT touch corporate actions here. The remaining cleaning tasks are:
 
   1. concat all per-ticker files into one DataFrame
   2. align every ticker to the NYSE trading calendar over a common window
