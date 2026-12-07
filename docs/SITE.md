@@ -203,6 +203,7 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-07 | Attribution review deployed (PR #14; CI run 47767362347 on the PR, deploy skipped; run 47768672451 on `main`) | All five checks pass on both runs; on `main` the deploy job started at 07:04:35, after the last test job (07:04:31), and succeeded. Live: nine sections, no errors; `attribution.json`, `strategy.json`, `engineering.json` and the three changed section scripts identical to the repository. Hero and strategy tiles show SPY (20.1%, 1.46); attribution tiles and four notes as reviewed, in both windows; Python test count 118 unit · 15 integration |
 | 2026-12-07 | Attribution review: headless Chrome at 1400 px (both windows) and 420 px | No errors. Hero and strategy tiles show SPY next to equal-weight (out-of-sample 20.1% and Sharpe 1.46); attribution tiles read "Beta to SPY" and "Variance explained by factors" (83% / 78%); four notes, the in-sample one with the sweep rank. Fixed: the second note's title said "gain" in the window where the strategy trailed SPY |
 | 2026-12-07 | Factor attribution deployed (PR #13; CI run 47757234969 on the PR, deploy skipped; run 47757529965 on `main`) | All five checks pass on both runs; on `main` the deploy job finished at 05:38:38, after the last test job (05:38:19). Live: nine sections, no errors; `attribution.json`, `strategy.json`, `engineering.json` and `sweep.json` identical to the repository; Python test count 131 |
 | 2026-12-07 | Attribution section: headless Chrome at 1400 px (both windows) and 420 px, a decomposition bar hovered | Nine sections numbered 01–08 after the hero, no errors. Tiles out-of-sample +6.3% / 1.05 / 0.39 / −13.1%, in-sample −0.6% / 1.06 / 0.33 / +1.7%; tooltip and both data tables present. Fixed: the model table was cut off by the 260 px data-table scroll box, and at 420 px its cells and headers ran together |
@@ -226,6 +227,9 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-07 — Records** (branch `docs/attribution-review-deploy`)
+- The PR #14 deployment check is recorded under Verification.
 
 **2026-12-07 — Attribution review** (branch `feat/attribution-review`)
 - Attribution tiles: "Beta to SPY" in place of "Market beta", and the share of variance explained in place of alpha (alpha moves to the tile's note).
