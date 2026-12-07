@@ -198,6 +198,7 @@ were not picked for the best in-sample result (rank 71 of 96 in the sweep).
 | 2026-12-07 | Mutation run 4 ([TESTING.md](TESTING.md)) | 15/15 killed after two tests were added |
 | 2026-12-07 | In-sample variants (A-008) | Rebuilt strategy reproduces the frozen in-sample NAV to 1e-12; return over volatility reproduces the signal to 1e-12 relative |
 | 2026-12-07 | Deployed (PR #13; CI run 47757234969 on the PR, 47757529965 on `main`) | All five checks pass on both; deploy job succeeded at 05:38:38 after the last test job finished at 05:38:19. Live: `attribution.json` identical to the repository, section renders in both windows with no errors |
+| 2026-12-07 | Review deployed (PR #14; CI run 47767362347 on the PR, 47768672451 on `main`) | All five checks pass on both; deploy job succeeded, started at 07:04:35 after the last test job finished at 07:04:31. Live: `attribution.json` identical to the repository; both windows show the variant comparison (0.66 / −0.38 against 0.56 / −0.37) and, in-sample, the sweep rank 71 of 96; no errors |
 
 ## Log
 
@@ -209,3 +210,6 @@ were not picked for the best in-sample result (rank 71 of 96 in the sweep).
 **2026-12-07 — Review of the presentation** (branch `feat/attribution-review`)
 - In-sample variant test of the investment and profitability tilts, exported with the results (A-008).
 - Beta renamed, SPY added to the headline figures, R² in place of alpha on the fourth tile, a note on the in-sample result (A-009).
+
+**2026-12-07 — Records** (branch `docs/attribution-review-deploy`)
+- The PR #14 deployment check is recorded under Verification.
