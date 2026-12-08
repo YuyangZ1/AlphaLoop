@@ -1628,7 +1628,2432 @@
       "error": null
     }
   ],
-  "fills": null,
+  "fills": {
+    "checked_at": "2026-12-08T04:07:36.654294+00:00",
+    "orders": [
+      {
+        "order_id": "b378532d-8ffb-4193-ad27-a26d89bb4d84",
+        "ticker": "ADI",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.441830362,
+        "filled_avg_price": 339.209133,
+        "filled_at": "2026-12-07T14:35:30.700345+00:00"
+      },
+      {
+        "order_id": "ff507e53-81a5-4552-b16b-edbb0f0f5e41",
+        "ticker": "ADM",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 14.191104658,
+        "filled_avg_price": 66.315409,
+        "filled_at": "2026-12-07T14:34:39.138391+00:00"
+      },
+      {
+        "order_id": "efe1213d-722f-4734-bb29-e24ba6743451",
+        "ticker": "AKAM",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 8.739710427,
+        "filled_avg_price": 107.73,
+        "filled_at": "2026-12-07T14:32:30.245825+00:00"
+      },
+      {
+        "order_id": "c9da2e96-b60b-468e-90ff-7f894fc01af3",
+        "ticker": "ALB",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 6.873475901,
+        "filled_avg_price": 83.032708,
+        "filled_at": "2026-12-07T14:32:52.839888+00:00"
+      },
+      {
+        "order_id": "f30bf19c-e1aa-4ac0-abb7-6707568480ff",
+        "ticker": "AMAT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.71706429,
+        "filled_avg_price": 306.66,
+        "filled_at": "2026-12-07T14:32:01.710118+00:00"
+      },
+      {
+        "order_id": "13b61278-04e1-4008-8f5a-c6554ff84e53",
+        "ticker": "APA",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 32.014885382,
+        "filled_avg_price": 45.57,
+        "filled_at": "2026-12-07T14:32:08.108310+00:00"
+      },
+      {
+        "order_id": "8af71d76-2ef0-4508-b58c-ce214992afc6",
+        "ticker": "BEN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 31.955294117,
+        "filled_avg_price": 34.031509,
+        "filled_at": "2026-12-07T14:34:58.434147+00:00"
+      },
+      {
+        "order_id": "3b5cb515-1ed5-4e4b-83d8-11e011ac9fd0",
+        "ticker": "BG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 9.537428876,
+        "filled_avg_price": 91.21,
+        "filled_at": "2026-12-07T14:31:57.310899+00:00"
+      },
+      {
+        "order_id": "de6edac7-81b0-4e7f-a627-49254dc5e8ae",
+        "ticker": "BKR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 18.261888586,
+        "filled_avg_price": 48.74,
+        "filled_at": "2026-12-07T14:31:53.310754+00:00"
+      },
+      {
+        "order_id": "1783ae61-2b44-4291-8f4a-b038d24a485a",
+        "ticker": "CASY",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.289187828,
+        "filled_avg_price": 727.76,
+        "filled_at": "2026-12-07T14:32:18.571725+00:00"
+      },
+      {
+        "order_id": "a9c3fd42-550b-41f4-b45b-5ac0712f64bc",
+        "ticker": "CAT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.067255583,
+        "filled_avg_price": 568.64,
+        "filled_at": "2026-12-07T14:31:42.493694+00:00"
+      },
+      {
+        "order_id": "8b3ab459-2f83-4935-8c76-a7c651da7f2d",
+        "ticker": "CBOE",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.284701195,
+        "filled_avg_price": 374.80118,
+        "filled_at": "2026-12-07T14:33:28.977488+00:00"
+      },
+      {
+        "order_id": "dfe50f5f-48c4-402d-9e3c-be03f08ec5ae",
+        "ticker": "CFG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 15.826611716,
+        "filled_avg_price": 59.448685,
+        "filled_at": "2026-12-07T14:34:48.447326+00:00"
+      },
+      {
+        "order_id": "cf42d055-265b-43cc-97de-f31cf243bdf5",
+        "ticker": "CIEN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.428484314,
+        "filled_avg_price": 262.647093,
+        "filled_at": "2026-12-07T14:32:52.417420+00:00"
+      },
+      {
+        "order_id": "2fa04057-c0bf-482e-b49a-03bc6e5beb32",
+        "ticker": "CMI",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.493416666,
+        "filled_avg_price": 433.48,
+        "filled_at": "2026-12-07T14:31:15.505918+00:00"
+      },
+      {
+        "order_id": "8f2550aa-2652-4548-a08c-5914ab7421da",
+        "ticker": "CNC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.2865,
+        "filled_avg_price": 65.300048,
+        "filled_at": "2026-12-07T14:32:48.145343+00:00"
+      },
+      {
+        "order_id": "91144a18-3b3b-45d2-9271-27a73759e5cb",
+        "ticker": "COHR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.760828818,
+        "filled_avg_price": 223.443697,
+        "filled_at": "2026-12-07T14:35:31.694367+00:00"
+      },
+      {
+        "order_id": "a31afc82-85a0-4dbb-970e-84ac939c74cf",
+        "ticker": "COP",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 9.814051094,
+        "filled_avg_price": 138.518674,
+        "filled_at": "2026-12-07T14:33:14.651021+00:00"
+      },
+      {
+        "order_id": "45a747a9-5b7a-4746-9c93-a9bf753f4d28",
+        "ticker": "CSX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 23.406643508,
+        "filled_avg_price": 52.41,
+        "filled_at": "2026-12-07T14:34:23.539828+00:00"
+      },
+      {
+        "order_id": "c4e33395-73d5-4e45-8b0e-57e0b28b49a8",
+        "ticker": "CTVA",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 13.730434782,
+        "filled_avg_price": 8.2,
+        "filled_at": "2026-12-07T14:31:53.435689+00:00"
+      },
+      {
+        "order_id": "203f5295-e897-4923-9339-180d86877b7c",
+        "ticker": "DD",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 22.485473684,
+        "filled_avg_price": 159.457957,
+        "filled_at": "2026-12-07T14:35:08.420599+00:00"
+      },
+      {
+        "order_id": "bacd0c7a-8d55-46dd-86de-eb9eae71e6ea",
+        "ticker": "DOV",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.770452528,
+        "filled_avg_price": 206.82454,
+        "filled_at": "2026-12-07T14:33:37.415607+00:00"
+      },
+      {
+        "order_id": "26ae8d23-c656-4ded-af18-91dcc004fcb9",
+        "ticker": "DOW",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 34.652271994,
+        "filled_avg_price": 29.281643,
+        "filled_at": "2026-12-07T14:32:58.621487+00:00"
+      },
+      {
+        "order_id": "31f0a4c9-6741-4faa-8a0a-978d1bb1bce6",
+        "ticker": "DVN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 25.307728557,
+        "filled_avg_price": 43.93,
+        "filled_at": "2026-12-07T14:34:26.373161+00:00"
+      },
+      {
+        "order_id": "b34a67d5-aa44-42b1-9127-4f2f0678b4c5",
+        "ticker": "ECHO",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 10.096444319,
+        "filled_avg_price": 91.68184,
+        "filled_at": "2026-12-07T14:35:46.819151+00:00"
+      },
+      {
+        "order_id": "117a0201-b27b-4fbd-b1fa-77abc2b26562",
+        "ticker": "EIX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 14.867358229,
+        "filled_avg_price": 64.46232,
+        "filled_at": "2026-12-07T14:33:28.799346+00:00"
+      },
+      {
+        "order_id": "f661d4ef-3981-49e5-b382-983264ae8977",
+        "ticker": "EME",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.272572341,
+        "filled_avg_price": 651.01,
+        "filled_at": "2026-12-07T14:30:17.155870+00:00"
+      },
+      {
+        "order_id": "3c1ae0c2-ae5e-451d-981d-08793163e475",
+        "ticker": "EOG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 8.193675889,
+        "filled_avg_price": 151.57,
+        "filled_at": "2026-12-07T14:35:32.015964+00:00"
+      },
+      {
+        "order_id": "9d8cd3dc-735a-4f80-b16b-9f1ee8162dfd",
+        "ticker": "EQIX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 0.977304745,
+        "filled_avg_price": 1002.95,
+        "filled_at": "2026-12-07T14:30:01.312633+00:00"
+      },
+      {
+        "order_id": "77c6b631-978c-41d4-8a8a-132ff0d2d802",
+        "ticker": "FANG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 5.783144194,
+        "filled_avg_price": 182.58,
+        "filled_at": "2026-12-07T14:32:26.380745+00:00"
+      },
+      {
+        "order_id": "deecdfb7-2318-4e26-b533-25a1c930ee39",
+        "ticker": "FCX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 15.608361155,
+        "filled_avg_price": 53.077795,
+        "filled_at": "2026-12-07T14:32:48.428963+00:00"
+      },
+      {
+        "order_id": "6f96e08a-c307-4921-9d7d-f9d05f46654a",
+        "ticker": "FDX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.280732265,
+        "filled_avg_price": 322.558982,
+        "filled_at": "2026-12-07T14:32:37.026204+00:00"
+      },
+      {
+        "order_id": "e56e633f-db18-43d8-9a38-bbbdf32ed820",
+        "ticker": "FFIV",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.757076923,
+        "filled_avg_price": 413.337927,
+        "filled_at": "2026-12-07T14:32:58.659607+00:00"
+      },
+      {
+        "order_id": "5d3a8de2-735f-4423-a42d-f94bc53a0c7a",
+        "ticker": "FIX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 0.531780415,
+        "filled_avg_price": 1138.07,
+        "filled_at": "2026-12-07T14:30:01.009767+00:00"
+      },
+      {
+        "order_id": "6304c9db-fbe0-4572-ab40-61435d428a27",
+        "ticker": "GEV",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 0.948117449,
+        "filled_avg_price": 729.0,
+        "filled_at": "2026-12-07T14:30:01.256349+00:00"
+      },
+      {
+        "order_id": "4dc0bbe4-75a8-43ad-9473-804ddcb2b789",
+        "ticker": "GL",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 6.2039003,
+        "filled_avg_price": 153.457968,
+        "filled_at": "2026-12-07T14:35:15.955782+00:00"
+      },
+      {
+        "order_id": "de115df0-052e-4e0b-802b-3e339b61d3b1",
+        "ticker": "GLW",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 5.334092597,
+        "filled_avg_price": 105.920017,
+        "filled_at": "2026-12-07T14:33:20.796430+00:00"
+      },
+      {
+        "order_id": "15e0e862-900b-49fa-bb59-e56f82c06334",
+        "ticker": "GNRC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.71437931,
+        "filled_avg_price": 218.02,
+        "filled_at": "2026-12-07T14:34:23.851037+00:00"
+      },
+      {
+        "order_id": "f075ef94-d73f-442a-baa2-c8437ad07a09",
+        "ticker": "GOOG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.02617359,
+        "filled_avg_price": 285.72,
+        "filled_at": "2026-12-07T14:33:41.839809+00:00"
+      },
+      {
+        "order_id": "3ff35f6a-dadc-400b-8d15-029e3e243116",
+        "ticker": "GOOGL",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.031719626,
+        "filled_avg_price": 290.35,
+        "filled_at": "2026-12-07T14:31:37.684451+00:00"
+      },
+      {
+        "order_id": "63b39886-5bfc-4aef-b2bf-bfc1846d656c",
+        "ticker": "HAL",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 30.849056603,
+        "filled_avg_price": 31.774067,
+        "filled_at": "2026-12-07T14:33:16.466173+00:00"
+      },
+      {
+        "order_id": "7cdaec5d-361e-4731-8d50-d8ed54669029",
+        "ticker": "HLT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.087013994,
+        "filled_avg_price": 369.24281,
+        "filled_at": "2026-12-07T14:33:18.762168+00:00"
+      },
+      {
+        "order_id": "e031d9a2-3882-4756-8776-e0f2c23dc718",
+        "ticker": "HST",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 5.5992,
+        "filled_avg_price": 26.03,
+        "filled_at": "2026-12-07T14:34:19.759658+00:00"
+      },
+      {
+        "order_id": "fba9c231-c41c-4f48-a064-468646814fd6",
+        "ticker": "IEX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.727404734,
+        "filled_avg_price": 233.00519,
+        "filled_at": "2026-12-07T14:35:05.461596+00:00"
+      },
+      {
+        "order_id": "fee31996-29ee-46fe-9fef-a18811b50846",
+        "ticker": "INTC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 7.772007233,
+        "filled_avg_price": 54.87964,
+        "filled_at": "2026-12-07T14:35:39.104517+00:00"
+      },
+      {
+        "order_id": "89e9a2d9-2b2d-45ba-bfdc-e2e7b14ca8ef",
+        "ticker": "JBHT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.901582806,
+        "filled_avg_price": 234.01,
+        "filled_at": "2026-12-07T14:33:29.387588+00:00"
+      },
+      {
+        "order_id": "7241a43a-9448-4f77-95ec-c4561cb10563",
+        "ticker": "JBL",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.837097625,
+        "filled_avg_price": 237.05,
+        "filled_at": "2026-12-07T14:31:12.113138+00:00"
+      },
+      {
+        "order_id": "38cebbea-f646-4e63-bc73-fd044f8bd5ee",
+        "ticker": "JNJ",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.1349,
+        "filled_avg_price": 269.16,
+        "filled_at": "2026-12-07T14:31:22.430953+00:00"
+      },
+      {
+        "order_id": "674f5595-92d1-4fc0-afbe-59865e942806",
+        "ticker": "KEY",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 47.186707477,
+        "filled_avg_price": 19.34,
+        "filled_at": "2026-12-07T14:34:10.302440+00:00"
+      },
+      {
+        "order_id": "3226a588-cb6a-4b6a-9a8a-4ea9bf0893a4",
+        "ticker": "KEYS",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.86736,
+        "filled_avg_price": 281.32,
+        "filled_at": "2026-12-07T14:33:30.655929+00:00"
+      },
+      {
+        "order_id": "1b20e35c-a636-4b2e-8cf1-cb38601e8b14",
+        "ticker": "KIM",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 43.530653674,
+        "filled_avg_price": 25.58,
+        "filled_at": "2026-12-07T14:34:13.757918+00:00"
+      },
+      {
+        "order_id": "2287b2aa-a0ea-45e7-9da5-e50abd57efa3",
+        "ticker": "KLAC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.056018396,
+        "filled_avg_price": 138.779765,
+        "filled_at": "2026-12-07T14:36:37.506785+00:00"
+      },
+      {
+        "order_id": "736990bf-d7e3-4f86-99e4-d844e04c2d11",
+        "ticker": "KMI",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 33.88518402,
+        "filled_avg_price": 33.29,
+        "filled_at": "2026-12-07T14:32:32.401495+00:00"
+      },
+      {
+        "order_id": "d1d49f0c-c7aa-4b21-86fb-80d0a77a7ce9",
+        "ticker": "KO",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.5566,
+        "filled_avg_price": 96.421565,
+        "filled_at": "2026-12-07T14:35:16.294747+00:00"
+      },
+      {
+        "order_id": "8e196b21-48e3-4221-be2d-b289c8bb18ac",
+        "ticker": "LIN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.09888737,
+        "filled_avg_price": 530.32,
+        "filled_at": "2026-12-07T14:30:27.012352+00:00"
+      },
+      {
+        "order_id": "a2562b32-e660-4eb5-9b20-25a777a8fb2a",
+        "ticker": "LITE",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.260799212,
+        "filled_avg_price": 535.82,
+        "filled_at": "2026-12-07T14:31:01.505904+00:00"
+      },
+      {
+        "order_id": "29d95fb3-6b98-4fa4-83f4-ebd1d883027b",
+        "ticker": "LRCX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.704308241,
+        "filled_avg_price": 186.28,
+        "filled_at": "2026-12-07T14:32:12.089918+00:00"
+      },
+      {
+        "order_id": "903dcd11-db0c-4edb-8b5f-e478748a1912",
+        "ticker": "LYB",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 18.23673054,
+        "filled_avg_price": 54.96,
+        "filled_at": "2026-12-07T14:33:21.093294+00:00"
+      },
+      {
+        "order_id": "31555180-b261-4f8e-ae16-6305442b4ebb",
+        "ticker": "MAR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.745181138,
+        "filled_avg_price": 424.411014,
+        "filled_at": "2026-12-07T14:32:39.529684+00:00"
+      },
+      {
+        "order_id": "64af0498-5d18-4bf8-a4c6-a63b12aa0f73",
+        "ticker": "MCHP",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 10.582226158,
+        "filled_avg_price": 61.0,
+        "filled_at": "2026-12-07T14:31:36.780302+00:00"
+      },
+      {
+        "order_id": "8151ec71-91ac-424f-9eb8-0e7059109b9c",
+        "ticker": "MO",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 15.469440459,
+        "filled_avg_price": 79.878297,
+        "filled_at": "2026-12-07T14:36:58.243272+00:00"
+      },
+      {
+        "order_id": "b8973622-c462-4297-9985-dffcf2b083a8",
+        "ticker": "MPWR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 0.675121963,
+        "filled_avg_price": 1296.7,
+        "filled_at": "2026-12-07T14:30:00.972884+00:00"
+      },
+      {
+        "order_id": "5643f8ea-c1fa-46a0-88cc-0b08d43e184b",
+        "ticker": "MRK",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.826,
+        "filled_avg_price": 144.49,
+        "filled_at": "2026-12-07T14:31:22.010384+00:00"
+      },
+      {
+        "order_id": "81987245-03a1-4050-bfc7-999a658aa56c",
+        "ticker": "MRNA",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 13.3878,
+        "filled_avg_price": 249.66,
+        "filled_at": "2026-12-07T14:32:25.115451+00:00"
+      },
+      {
+        "order_id": "f74c9e75-ffbc-453d-944a-153b3f1aa45e",
+        "ticker": "NDSN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.600354171,
+        "filled_avg_price": 330.345037,
+        "filled_at": "2026-12-07T14:36:31.460668+00:00"
+      },
+      {
+        "order_id": "371aee83-ef81-41a5-b2d2-d256adef3bd3",
+        "ticker": "NTRS",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 6.107340129,
+        "filled_avg_price": 167.299537,
+        "filled_at": "2026-12-07T14:33:35.323532+00:00"
+      },
+      {
+        "order_id": "72c6dd62-7952-45f5-90dd-60cd2833da24",
+        "ticker": "NUE",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.360694297,
+        "filled_avg_price": 272.15,
+        "filled_at": "2026-12-07T14:32:23.732429+00:00"
+      },
+      {
+        "order_id": "997a0bff-0433-48a0-a76e-7215d0b5f8ac",
+        "ticker": "ODFL",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.796999866,
+        "filled_avg_price": 180.350847,
+        "filled_at": "2026-12-07T14:33:02.216417+00:00"
+      },
+      {
+        "order_id": "dbbacdc7-31f2-464c-879f-33f176a395d9",
+        "ticker": "ON",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 8.434158959,
+        "filled_avg_price": 63.698907,
+        "filled_at": "2026-12-07T14:36:49.818477+00:00"
+      },
+      {
+        "order_id": "590d9392-01f9-4630-a7df-7bf890def3fe",
+        "ticker": "PFG",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 9.696455947,
+        "filled_avg_price": 109.683721,
+        "filled_at": "2026-12-07T14:34:34.388691+00:00"
+      },
+      {
+        "order_id": "7a16aa7b-4dec-4d27-96ea-0d0b48c79402",
+        "ticker": "PNC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.590110077,
+        "filled_avg_price": 213.834496,
+        "filled_at": "2026-12-07T14:35:02.812654+00:00"
+      },
+      {
+        "order_id": "be0921d6-00a7-4a71-816c-fb56686a4f94",
+        "ticker": "PWR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.510196629,
+        "filled_avg_price": 629.02,
+        "filled_at": "2026-12-07T14:32:03.967572+00:00"
+      },
+      {
+        "order_id": "7366be9f-bfa5-4626-acf9-6795dbb679bb",
+        "ticker": "ROST",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.521698906,
+        "filled_avg_price": 203.078748,
+        "filled_at": "2026-12-07T14:36:30.415729+00:00"
+      },
+      {
+        "order_id": "b780f62b-a991-4d89-bc25-8106cbeea689",
+        "ticker": "SBUX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 10.609373458,
+        "filled_avg_price": 110.476642,
+        "filled_at": "2026-12-07T14:36:21.356984+00:00"
+      },
+      {
+        "order_id": "33e478c3-6b27-4074-aa71-8c8efb0650c0",
+        "ticker": "SLB",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 22.236134105,
+        "filled_avg_price": 48.48,
+        "filled_at": "2026-12-07T14:31:41.486113+00:00"
+      },
+      {
+        "order_id": "684f8d8d-8019-4a2c-8b2f-1ca1aeb3a4aa",
+        "ticker": "STLD",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.26081435,
+        "filled_avg_price": 230.36,
+        "filled_at": "2026-12-07T14:31:53.872259+00:00"
+      },
+      {
+        "order_id": "495fd66a-fb19-4334-b92e-488d87dc1ea6",
+        "ticker": "STT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 6.276271186,
+        "filled_avg_price": 162.531445,
+        "filled_at": "2026-12-07T14:35:21.721323+00:00"
+      },
+      {
+        "order_id": "d484dce6-16af-4704-8f91-adf94ef273c9",
+        "ticker": "STX",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 0.986468014,
+        "filled_avg_price": 513.86,
+        "filled_at": "2026-12-07T14:30:01.152100+00:00"
+      },
+      {
+        "order_id": "f506969d-d4d6-4446-b620-7d2b36d3d1f6",
+        "ticker": "TER",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 2.360407428,
+        "filled_avg_price": 222.997161,
+        "filled_at": "2026-12-07T14:32:50.612833+00:00"
+      },
+      {
+        "order_id": "fa3c6860-d3ea-41af-b4e7-f99d480630a2",
+        "ticker": "TGT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 8.106276909,
+        "filled_avg_price": 177.65,
+        "filled_at": "2026-12-07T14:31:36.100442+00:00"
+      },
+      {
+        "order_id": "ce44a41b-312d-426e-896d-4a6930df21db",
+        "ticker": "TPR",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 7.309721278,
+        "filled_avg_price": 128.34,
+        "filled_at": "2026-12-07T14:31:28.342684+00:00"
+      },
+      {
+        "order_id": "8c64905c-73e7-407b-b878-1ca06f5f4bfe",
+        "ticker": "TRGP",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.087508553,
+        "filled_avg_price": 311.57,
+        "filled_at": "2026-12-07T14:31:51.970447+00:00"
+      },
+      {
+        "order_id": "cc943fad-b42b-4942-9d70-1a7619f13670",
+        "ticker": "TSN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 19.353131749,
+        "filled_avg_price": 64.23,
+        "filled_at": "2026-12-07T14:31:26.595103+00:00"
+      },
+      {
+        "order_id": "c38bc65e-7270-4f70-8776-5c6969f70f60",
+        "ticker": "TXN",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.256523581,
+        "filled_avg_price": 273.7,
+        "filled_at": "2026-12-07T14:32:26.537950+00:00"
+      },
+      {
+        "order_id": "be2a52cd-1fe7-4a65-8e67-e397984e85ee",
+        "ticker": "UNP",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 4.155509387,
+        "filled_avg_price": 303.712615,
+        "filled_at": "2026-12-07T14:34:53.276925+00:00"
+      },
+      {
+        "order_id": "9556bf4b-4434-4e12-8788-a400ba996fe7",
+        "ticker": "VLO",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.8392,
+        "filled_avg_price": 356.11,
+        "filled_at": "2026-12-07T14:31:44.236711+00:00"
+      },
+      {
+        "order_id": "33b5e444-5987-4e67-ad95-6695a65c8dcb",
+        "ticker": "VRT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.14548765,
+        "filled_avg_price": 179.010176,
+        "filled_at": "2026-12-07T14:33:37.117926+00:00"
+      },
+      {
+        "order_id": "2029bf14-8e79-49a0-a7c7-e0f2821860fd",
+        "ticker": "VTRS",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 22.3738,
+        "filled_avg_price": 20.425531,
+        "filled_at": "2026-12-07T14:34:39.955377+00:00"
+      },
+      {
+        "order_id": "11801456-b4b0-4d7b-995b-d65e5ec95c77",
+        "ticker": "WAB",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 3.875875947,
+        "filled_avg_price": 292.988295,
+        "filled_at": "2026-12-07T14:34:36.557265+00:00"
+      },
+      {
+        "order_id": "b2f50da1-1533-4894-b899-5bc12cf48914",
+        "ticker": "WDC",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.394793166,
+        "filled_avg_price": 295.47,
+        "filled_at": "2026-12-07T14:31:27.983131+00:00"
+      },
+      {
+        "order_id": "3c417cbb-4df6-4510-a5cd-a38b4e321a68",
+        "ticker": "WMB",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 14.643333787,
+        "filled_avg_price": 72.858295,
+        "filled_at": "2026-12-07T14:34:31.533917+00:00"
+      },
+      {
+        "order_id": "2cfd3018-039b-42a9-a157-d962369d1577",
+        "ticker": "WMT",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 9.102874049,
+        "filled_avg_price": 128.228061,
+        "filled_at": "2026-12-07T14:35:47.406753+00:00"
+      },
+      {
+        "order_id": "b8509289-0f29-4b8d-a772-40ea7642cfbb",
+        "ticker": "XOM",
+        "side": "sell",
+        "status": "filled",
+        "filled_qty": 1.9219,
+        "filled_avg_price": 163.37,
+        "filled_at": "2026-12-07T14:31:30.719185+00:00"
+      },
+      {
+        "order_id": "24a6a613-e040-401c-b544-0bcbcdd50b60",
+        "ticker": "A",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.208410401,
+        "filled_avg_price": 183.956318,
+        "filled_at": "2026-12-07T14:35:29.064897+00:00"
+      },
+      {
+        "order_id": "74f8c210-883a-4114-bb0b-a27467f134e9",
+        "ticker": "AAPL",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.744228676,
+        "filled_avg_price": 349.14,
+        "filled_at": "2026-12-07T14:30:03.244703+00:00"
+      },
+      {
+        "order_id": "148e066f-b3c7-4781-b6fa-141c4b791cbf",
+        "ticker": "ABBV",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.282092569,
+        "filled_avg_price": 291.923515,
+        "filled_at": "2026-12-07T14:34:29.145566+00:00"
+      },
+      {
+        "order_id": "a6dabcd7-1634-4791-9f8e-cf93a9f659f5",
+        "ticker": "ADP",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.944980635,
+        "filled_avg_price": 325.34,
+        "filled_at": "2026-12-07T14:31:26.080733+00:00"
+      },
+      {
+        "order_id": "fb755001-f014-4af7-895a-90b20557377b",
+        "ticker": "AIZ",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.994125,
+        "filled_avg_price": 320.0,
+        "filled_at": "2026-12-07T14:32:48.713104+00:00"
+      },
+      {
+        "order_id": "56f44e61-1220-4b6e-998c-601adf84d4e9",
+        "ticker": "AJG",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.222629578,
+        "filled_avg_price": 297.31,
+        "filled_at": "2026-12-07T14:32:09.117522+00:00"
+      },
+      {
+        "order_id": "fda2209b-b4fd-47f4-8577-db57d803d854",
+        "ticker": "ALLE",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.919313392,
+        "filled_avg_price": 194.767018,
+        "filled_at": "2026-12-07T14:33:25.796700+00:00"
+      },
+      {
+        "order_id": "9e15ce42-4d09-4a42-a752-f6db0ec90392",
+        "ticker": "AMCR",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 21.085387323,
+        "filled_avg_price": 45.44,
+        "filled_at": "2026-12-07T14:30:17.901693+00:00"
+      },
+      {
+        "order_id": "718fd11e-50e0-4f46-839e-6e15b1a73cfa",
+        "ticker": "AMD",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.262919225,
+        "filled_avg_price": 423.4,
+        "filled_at": "2026-12-07T14:34:12.788086+00:00"
+      },
+      {
+        "order_id": "19d925cb-46e6-4369-9249-f541010a31c4",
+        "ticker": "AMGN",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.979382295,
+        "filled_avg_price": 484.05,
+        "filled_at": "2026-12-07T14:30:00.170976+00:00"
+      },
+      {
+        "order_id": "8c74871a-c3dc-4d4f-b0ea-119df9e60748",
+        "ticker": "BAX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 35.902704733,
+        "filled_avg_price": 26.68657,
+        "filled_at": "2026-12-07T14:37:47.323489+00:00"
+      },
+      {
+        "order_id": "82541243-0b0d-44cc-972a-ea5526a69c2f",
+        "ticker": "BBY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 9.018448795,
+        "filled_avg_price": 106.24,
+        "filled_at": "2026-12-07T14:30:15.487899+00:00"
+      },
+      {
+        "order_id": "d3ed172c-2c87-4d69-9854-42d52fa271f7",
+        "ticker": "BDX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.394361023,
+        "filled_avg_price": 218.033975,
+        "filled_at": "2026-12-07T14:35:42.102259+00:00"
+      },
+      {
+        "order_id": "2c8f9a4d-087c-4079-8cfe-c75ae64e5ab3",
+        "ticker": "BIIB",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.193733333,
+        "filled_avg_price": 300.0,
+        "filled_at": "2026-12-07T14:34:16.721253+00:00"
+      },
+      {
+        "order_id": "7f18da69-0f31-4638-b98c-60d051927c98",
+        "ticker": "BRK.B",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.63195367,
+        "filled_avg_price": 587.1,
+        "filled_at": "2026-12-07T14:30:44.661748+00:00"
+      },
+      {
+        "order_id": "597674c8-22eb-41f6-87d3-9a7878a1484a",
+        "ticker": "CAH",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.522543395,
+        "filled_avg_price": 271.996649,
+        "filled_at": "2026-12-07T14:32:44.035242+00:00"
+      },
+      {
+        "order_id": "104ef46b-bd19-4af2-a6b8-46840072652c",
+        "ticker": "CPAY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.034268243,
+        "filled_avg_price": 470.99,
+        "filled_at": "2026-12-07T14:31:31.333635+00:00"
+      },
+      {
+        "order_id": "c8370362-96ca-4a72-8db5-b1feb7c2b0ba",
+        "ticker": "CRL",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.733736589,
+        "filled_avg_price": 350.48,
+        "filled_at": "2026-12-07T14:33:51.406821+00:00"
+      },
+      {
+        "order_id": "e9dbf342-96a8-415d-8118-2c1057df5184",
+        "ticker": "CRWD",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.662770061,
+        "filled_avg_price": 261.583442,
+        "filled_at": "2026-12-07T14:34:34.276937+00:00"
+      },
+      {
+        "order_id": "2660de4a-1e9d-4b2b-a48f-4e495711324d",
+        "ticker": "CTAS",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.260428259,
+        "filled_avg_price": 224.88819,
+        "filled_at": "2026-12-07T14:33:20.727641+00:00"
+      },
+      {
+        "order_id": "6873f18a-a293-4e86-aafc-0ceb4cc75a92",
+        "ticker": "CVX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.467181467,
+        "filled_avg_price": 214.479758,
+        "filled_at": "2026-12-07T14:35:08.708669+00:00"
+      },
+      {
+        "order_id": "1accfe26-85c2-4fd3-894d-efd2493ca9e3",
+        "ticker": "DDOG",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.281198369,
+        "filled_avg_price": 181.420945,
+        "filled_at": "2026-12-07T14:35:13.985644+00:00"
+      },
+      {
+        "order_id": "25815c98-50d3-4d9e-a4dd-d406dfa226a2",
+        "ticker": "DELL",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.97562036,
+        "filled_avg_price": 321.99,
+        "filled_at": "2026-12-07T14:31:57.367885+00:00"
+      },
+      {
+        "order_id": "727d98c6-b1c0-4157-b784-d3f4968dc052",
+        "ticker": "DGX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.496970581,
+        "filled_avg_price": 273.985719,
+        "filled_at": "2026-12-07T14:33:21.050655+00:00"
+      },
+      {
+        "order_id": "61166d6c-b8c2-453d-8a67-5ca7eeb5fe7a",
+        "ticker": "DHR",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.133310309,
+        "filled_avg_price": 231.804517,
+        "filled_at": "2026-12-07T14:34:46.749315+00:00"
+      },
+      {
+        "order_id": "54318490-790f-41d7-8c7e-5d384b676867",
+        "ticker": "DLTR",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 6.189675249,
+        "filled_avg_price": 154.793258,
+        "filled_at": "2026-12-07T14:35:41.105685+00:00"
+      },
+      {
+        "order_id": "f80fa7d0-878c-402c-8952-c7a90f6a5f50",
+        "ticker": "DXCM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 13.350248893,
+        "filled_avg_price": 71.76795,
+        "filled_at": "2026-12-07T14:35:12.354536+00:00"
+      },
+      {
+        "order_id": "26f7d23d-a166-4987-b796-b0f9e257bf07",
+        "ticker": "ECL",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.052597982,
+        "filled_avg_price": 313.870351,
+        "filled_at": "2026-12-07T14:33:13.694250+00:00"
+      },
+      {
+        "order_id": "8551c4e0-55fb-446f-a0d9-a26e67f118cf",
+        "ticker": "EL",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 8.33945513,
+        "filled_avg_price": 114.89,
+        "filled_at": "2026-12-07T14:34:02.890901+00:00"
+      },
+      {
+        "order_id": "7bcc91eb-aa67-4af5-8303-8686cc7b3099",
+        "ticker": "EMR",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.81273499,
+        "filled_avg_price": 164.831185,
+        "filled_at": "2026-12-07T14:35:42.529543+00:00"
+      },
+      {
+        "order_id": "b0f009e8-344e-4474-b8c3-5e16fb01a0a6",
+        "ticker": "EXPD",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.62078611,
+        "filled_avg_price": 207.35,
+        "filled_at": "2026-12-07T14:34:19.977967+00:00"
+      },
+      {
+        "order_id": "605fe72b-5ef6-4748-8715-56968586fedb",
+        "ticker": "FAST",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 17.592913821,
+        "filled_avg_price": 54.460563,
+        "filled_at": "2026-12-07T14:35:51.283752+00:00"
+      },
+      {
+        "order_id": "9960842f-e338-403c-a53b-48fc3d66ea98",
+        "ticker": "FDS",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.826835741,
+        "filled_avg_price": 338.937274,
+        "filled_at": "2026-12-07T14:32:45.502728+00:00"
+      },
+      {
+        "order_id": "b11bd77e-f45a-4233-8bfc-0ec84132fe34",
+        "ticker": "FTNT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.368332302,
+        "filled_avg_price": 178.476284,
+        "filled_at": "2026-12-07T14:33:36.763746+00:00"
+      },
+      {
+        "order_id": "29b11b11-5a24-44c1-8ba9-487fe60e41bd",
+        "ticker": "GEHC",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 11.337282312,
+        "filled_avg_price": 84.510554,
+        "filled_at": "2026-12-07T14:36:43.262799+00:00"
+      },
+      {
+        "order_id": "320036cc-4f40-4f74-965e-7e4822d1ae54",
+        "ticker": "GEN",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 29.282396088,
+        "filled_avg_price": 32.72,
+        "filled_at": "2026-12-07T14:31:24.540836+00:00"
+      },
+      {
+        "order_id": "7d13e6bd-1e1f-47dd-8258-d6af11f2623c",
+        "ticker": "GILD",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.473720292,
+        "filled_avg_price": 175.04,
+        "filled_at": "2026-12-07T14:32:22.351999+00:00"
+      },
+      {
+        "order_id": "84b63171-9c34-4392-8209-0a51112b51d9",
+        "ticker": "GWW",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 0.645233413,
+        "filled_avg_price": 1484.92,
+        "filled_at": "2026-12-07T14:30:01.080329+00:00"
+      },
+      {
+        "order_id": "b0ac3126-ae0e-4da2-a47e-639769179285",
+        "ticker": "HAS",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 8.368591143,
+        "filled_avg_price": 114.49,
+        "filled_at": "2026-12-07T14:32:28.253250+00:00"
+      },
+      {
+        "order_id": "b92efd95-1cd7-4c3a-ac78-fdf7e944fcd2",
+        "ticker": "HPE",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 21.594288304,
+        "filled_avg_price": 44.36914,
+        "filled_at": "2026-12-07T14:37:26.070197+00:00"
+      },
+      {
+        "order_id": "37f1f40e-297f-4f41-874d-495b3add48ce",
+        "ticker": "HPQ",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 29.918546365,
+        "filled_avg_price": 32.024283,
+        "filled_at": "2026-12-07T14:32:42.981091+00:00"
+      },
+      {
+        "order_id": "78a14028-71a4-43cd-a904-3be3ef0703ce",
+        "ticker": "HSIC",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 11.079093432,
+        "filled_avg_price": 86.48,
+        "filled_at": "2026-12-07T14:31:40.808052+00:00"
+      },
+      {
+        "order_id": "53dcd09a-36ee-495c-9824-f03ebc1e52b7",
+        "ticker": "HUM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.217665031,
+        "filled_avg_price": 432.04,
+        "filled_at": "2026-12-07T14:32:05.005172+00:00"
+      },
+      {
+        "order_id": "dc09be40-90d8-467c-ae33-8b83a6b79216",
+        "ticker": "IFF",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 11.168478896,
+        "filled_avg_price": 85.787869,
+        "filled_at": "2026-12-07T14:33:35.583895+00:00"
+      },
+      {
+        "order_id": "ea6bfbaf-c038-4dbb-a470-0d5a86505dd6",
+        "ticker": "INCY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 7.853442622,
+        "filled_avg_price": 122.0,
+        "filled_at": "2026-12-07T14:32:50.748099+00:00"
+      },
+      {
+        "order_id": "5ccc14a4-1b5f-4698-aee2-80597268ba01",
+        "ticker": "IQV",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.614876345,
+        "filled_avg_price": 265.049177,
+        "filled_at": "2026-12-07T14:33:25.848705+00:00"
+      },
+      {
+        "order_id": "bd2afe05-b056-4d07-81da-bab23188f367",
+        "ticker": "IT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.886021724,
+        "filled_avg_price": 196.094094,
+        "filled_at": "2026-12-07T14:35:38.836229+00:00"
+      },
+      {
+        "order_id": "c986c89f-8819-4bf9-a982-cd1c45043961",
+        "ticker": "KDP",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 26.870541982,
+        "filled_avg_price": 35.656892,
+        "filled_at": "2026-12-07T14:34:37.995369+00:00"
+      },
+      {
+        "order_id": "131d2373-8d24-46c3-84ef-e5a0175eb60d",
+        "ticker": "LH",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.475314542,
+        "filled_avg_price": 387.07,
+        "filled_at": "2026-12-07T14:31:54.729964+00:00"
+      },
+      {
+        "order_id": "80c3b188-23da-422f-9e23-a447bf1fab3b",
+        "ticker": "LLY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 0.667618961,
+        "filled_avg_price": 1435.13,
+        "filled_at": "2026-12-07T14:32:21.878156+00:00"
+      },
+      {
+        "order_id": "e78df418-3955-4d0a-91b6-a24798784a24",
+        "ticker": "LMT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.528102073,
+        "filled_avg_price": 627.0,
+        "filled_at": "2026-12-07T14:30:01.279117+00:00"
+      },
+      {
+        "order_id": "e6860c64-06fe-41d1-9c6f-0606b69c73df",
+        "ticker": "MA",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.41750503,
+        "filled_avg_price": 675.92,
+        "filled_at": "2026-12-07T14:30:00.922503+00:00"
+      },
+      {
+        "order_id": "a171c408-9575-47f8-b4ab-02397325750c",
+        "ticker": "MCK",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 0.883507768,
+        "filled_avg_price": 1084.45,
+        "filled_at": "2026-12-07T14:30:01.194407+00:00"
+      },
+      {
+        "order_id": "2772a713-d193-4d9f-a56b-712b3f7b6bb2",
+        "ticker": "MDT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 10.106969888,
+        "filled_avg_price": 94.797947,
+        "filled_at": "2026-12-07T14:32:46.855420+00:00"
+      },
+      {
+        "order_id": "8a6fc894-e6e9-474e-b333-ba39fc24253c",
+        "ticker": "MET",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 9.536140979,
+        "filled_avg_price": 100.472508,
+        "filled_at": "2026-12-07T14:34:41.665651+00:00"
+      },
+      {
+        "order_id": "4886558f-0c42-4f86-b344-b05e7c872e1e",
+        "ticker": "MMM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.9964539,
+        "filled_avg_price": 191.76,
+        "filled_at": "2026-12-07T14:33:51.865577+00:00"
+      },
+      {
+        "order_id": "3d327913-3767-4105-8acc-257657f47e33",
+        "ticker": "MNST",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 20.988389923,
+        "filled_avg_price": 45.65,
+        "filled_at": "2026-12-07T14:33:46.139052+00:00"
+      },
+      {
+        "order_id": "c2162f6a-d483-4522-9364-ed6e7955b2cd",
+        "ticker": "MPC",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.54886938,
+        "filled_avg_price": 375.9,
+        "filled_at": "2026-12-07T14:30:58.271311+00:00"
+      },
+      {
+        "order_id": "f3f8a899-8e91-40e6-9858-b9701b05fed1",
+        "ticker": "MRSH",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.382381191,
+        "filled_avg_price": 218.63,
+        "filled_at": "2026-12-07T14:32:13.850671+00:00"
+      },
+      {
+        "order_id": "929810ae-1c39-488b-a6d9-1b57c3858a14",
+        "ticker": "MSFT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.093976746,
+        "filled_avg_price": 457.56,
+        "filled_at": "2026-12-07T14:30:08.452573+00:00"
+      },
+      {
+        "order_id": "6849cb78-7384-44df-b08f-97cbf9d61297",
+        "ticker": "MTD",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 0.563709425,
+        "filled_avg_price": 1699.67,
+        "filled_at": "2026-12-07T14:30:01.268734+00:00"
+      },
+      {
+        "order_id": "5bbedad3-8874-4ba6-8963-de310b963ee4",
+        "ticker": "MU",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.409062164,
+        "filled_avg_price": 679.97,
+        "filled_at": "2026-12-07T14:30:01.834450+00:00"
+      },
+      {
+        "order_id": "60df3155-493b-4c02-a00d-872e1ff6b477",
+        "ticker": "NTAP",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.616507415,
+        "filled_avg_price": 170.59,
+        "filled_at": "2026-12-07T14:33:28.827999+00:00"
+      },
+      {
+        "order_id": "9dad052f-9863-40f8-a928-3c5984d758c5",
+        "ticker": "PANW",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.017434515,
+        "filled_avg_price": 474.92,
+        "filled_at": "2026-12-07T14:30:00.562307+00:00"
+      },
+      {
+        "order_id": "a5328091-d953-4d82-8365-128f4953fde3",
+        "ticker": "PKG",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.832899947,
+        "filled_avg_price": 249.972609,
+        "filled_at": "2026-12-07T14:32:37.856677+00:00"
+      },
+      {
+        "order_id": "7012c34a-49eb-41a1-9541-468474ca0fdc",
+        "ticker": "PM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.007839857,
+        "filled_avg_price": 191.32401,
+        "filled_at": "2026-12-07T14:33:29.418346+00:00"
+      },
+      {
+        "order_id": "a718fe50-18e5-41f1-867c-fbb3894219c4",
+        "ticker": "PRU",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 7.956781418,
+        "filled_avg_price": 120.415523,
+        "filled_at": "2026-12-07T14:35:11.510837+00:00"
+      },
+      {
+        "order_id": "b60c5396-0642-40b9-a5a9-0f0de74b3dd7",
+        "ticker": "PSX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.802063492,
+        "filled_avg_price": 252.0,
+        "filled_at": "2026-12-07T14:31:53.437972+00:00"
+      },
+      {
+        "order_id": "133e0abe-b8de-40b7-bcfb-31414b94a43a",
+        "ticker": "PTC",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.868394308,
+        "filled_avg_price": 196.804108,
+        "filled_at": "2026-12-07T14:33:21.627998+00:00"
+      },
+      {
+        "order_id": "ce17f931-fdec-4a1b-a958-74615c6658ce",
+        "ticker": "ROP",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.917160236,
+        "filled_avg_price": 499.76,
+        "filled_at": "2026-12-07T14:30:01.148967+00:00"
+      },
+      {
+        "order_id": "5794283c-1d9e-468a-8433-92e2a3c93fce",
+        "ticker": "RVTY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 6.110459183,
+        "filled_avg_price": 156.8,
+        "filled_at": "2026-12-07T14:32:25.584451+00:00"
+      },
+      {
+        "order_id": "b22a329e-fec1-4c64-afe4-60bb59158b0c",
+        "ticker": "SJM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 6.917318273,
+        "filled_avg_price": 138.510325,
+        "filled_at": "2026-12-07T14:35:28.872284+00:00"
+      },
+      {
+        "order_id": "9f8a94f7-560f-4e7c-adb3-5d7e55fdd43c",
+        "ticker": "SOLV",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 10.98887487,
+        "filled_avg_price": 87.19,
+        "filled_at": "2026-12-07T14:34:45.872182+00:00"
+      },
+      {
+        "order_id": "e5413536-4f80-4b2f-a2e6-a835f30cda1e",
+        "ticker": "SWK",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 8.726047358,
+        "filled_avg_price": 109.8,
+        "filled_at": "2026-12-07T14:30:57.313364+00:00"
+      },
+      {
+        "order_id": "4f43e162-6e8a-4947-9f4d-a340013b580b",
+        "ticker": "TMO",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.364804421,
+        "filled_avg_price": 702.02,
+        "filled_at": "2026-12-07T14:30:01.302111+00:00"
+      },
+      {
+        "order_id": "a791ff93-a4ce-487b-8886-655c35393272",
+        "ticker": "TRV",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.317210022,
+        "filled_avg_price": 413.48,
+        "filled_at": "2026-12-07T14:30:25.414170+00:00"
+      },
+      {
+        "order_id": "dc6d468b-9f20-4629-846e-03c07b06d704",
+        "ticker": "URI",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 0.851957567,
+        "filled_avg_price": 1124.61,
+        "filled_at": "2026-12-07T14:30:00.975099+00:00"
+      },
+      {
+        "order_id": "1f2cd5da-cc00-4c17-bdf9-d0ea64345e34",
+        "ticker": "V",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.197774974,
+        "filled_avg_price": 435.95,
+        "filled_at": "2026-12-07T14:30:08.886301+00:00"
+      },
+      {
+        "order_id": "129caf02-f40f-49f7-b7e2-5a2ca7a6502b",
+        "ticker": "VEEV",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 3.433161769,
+        "filled_avg_price": 279.078023,
+        "filled_at": "2026-12-07T14:33:14.098158+00:00"
+      },
+      {
+        "order_id": "7c10d120-3ff2-42c0-8fb7-b6eabec98bde",
+        "ticker": "VLTO",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 7.891606951,
+        "filled_avg_price": 121.41,
+        "filled_at": "2026-12-07T14:30:55.208299+00:00"
+      },
+      {
+        "order_id": "b188d199-7b93-4238-9e31-e7c0c67d9d8c",
+        "ticker": "VRTX",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.755216443,
+        "filled_avg_price": 545.87,
+        "filled_at": "2026-12-07T14:30:01.305696+00:00"
+      },
+      {
+        "order_id": "5e076415-c51d-466d-8f7f-141ef98a76cb",
+        "ticker": "WAT",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 1.980036785,
+        "filled_avg_price": 483.89,
+        "filled_at": "2026-12-07T14:32:08.797823+00:00"
+      },
+      {
+        "order_id": "f1f6ce83-40f5-4feb-bce0-9643aa2c9b83",
+        "ticker": "WDAY",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 5.418667721,
+        "filled_avg_price": 176.818371,
+        "filled_at": "2026-12-07T14:35:01.717733+00:00"
+      },
+      {
+        "order_id": "d577fe32-bfa4-49b3-a1d8-8a0d79599eec",
+        "ticker": "WSM",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 4.92197485,
+        "filled_avg_price": 194.661702,
+        "filled_at": "2026-12-07T14:34:45.900334+00:00"
+      },
+      {
+        "order_id": "c83e175b-71f0-4dff-a9f5-d740b704e674",
+        "ticker": "WST",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.596601533,
+        "filled_avg_price": 368.99,
+        "filled_at": "2026-12-07T14:31:50.197175+00:00"
+      },
+      {
+        "order_id": "8ebfab68-de87-479c-9f4d-c329faf76f09",
+        "ticker": "WTW",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.662479853,
+        "filled_avg_price": 359.86,
+        "filled_at": "2026-12-07T14:31:19.923905+00:00"
+      },
+      {
+        "order_id": "2ea910e1-2f89-41de-8737-ea4adf544f70",
+        "ticker": "ZBRA",
+        "side": "buy",
+        "status": "filled",
+        "filled_qty": 2.877237237,
+        "filled_avg_price": 333.0,
+        "filled_at": "2026-12-07T14:34:17.704944+00:00"
+      },
+      {
+        "order_id": "4a3b789d-a991-4bf6-b48e-800bf485e662",
+        "ticker": "A",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ac160561-f06a-4c95-98ca-b94c4c5d0cf8",
+        "ticker": "AAPL",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "6d70a773-0468-456b-9b28-33211d1d20a6",
+        "ticker": "AMD",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "afbd3afd-dfbd-4817-8cd5-797f9f56fe23",
+        "ticker": "BAX",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f67ad32f-ec72-414f-b5a2-314e528af2c6",
+        "ticker": "BDX",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "3b884c7d-492d-4a49-ab40-d9dfa28802b6",
+        "ticker": "DELL",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "c48f3bd3-87f0-499e-b763-a325eac06aa5",
+        "ticker": "DHR",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "cfde1e91-67b3-4d87-872c-87b70d2ccdb5",
+        "ticker": "DXCM",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "c284abdc-a6d4-4974-8792-2d7550aabcee",
+        "ticker": "EXPD",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "118c1189-258f-40b9-be6e-364e9797e5aa",
+        "ticker": "GEHC",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "3f0d23e0-2bb3-4306-be48-a4d0fc3843a3",
+        "ticker": "GILD",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "be101d3d-ae4e-4295-81d3-dce4673037a7",
+        "ticker": "HAS",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "547fec50-e2d5-4737-9ade-4027166ceeee",
+        "ticker": "HST",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "d7dd4021-d581-46af-a5aa-d5bc3bfa9050",
+        "ticker": "IQV",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "54edc5e3-90ed-403a-8d54-ed1615d03b74",
+        "ticker": "KO",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "c65d41cc-2a69-4507-aaa2-5124559715d8",
+        "ticker": "LLY",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "2f76e038-2709-4b43-9ed5-26fa2f512e0e",
+        "ticker": "MA",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "13e14b4f-c5b7-4f96-85d8-78e7a9f09911",
+        "ticker": "MCK",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "7b5678a6-9155-43e9-b35d-4290dac675bb",
+        "ticker": "MMM",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "e0699495-e877-41ff-aa87-7ec621599d96",
+        "ticker": "MRNA",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "d49f0e70-fb86-425a-a8fa-ac835a18ce1e",
+        "ticker": "MSFT",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "c33099d0-ac6a-41fa-b7e8-620d7f1de390",
+        "ticker": "MTD",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "5d3eb8cd-70b7-4454-bd7b-9a000bfcc8e4",
+        "ticker": "MU",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "2170b948-fbc3-4803-9e0f-3aec52c59167",
+        "ticker": "NTAP",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "99ddc67d-c31c-4ea1-80ef-7c5fd6871f57",
+        "ticker": "PTC",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "7c25ae9d-2079-4b98-9c85-ee84af8c24fd",
+        "ticker": "RVTY",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "132ae816-074b-40c1-a376-eefbad53df5b",
+        "ticker": "SJM",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "9574210b-81f2-4afe-866c-420472adf073",
+        "ticker": "SOLV",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "e91fae58-4177-48ef-aed7-ac8e8691837a",
+        "ticker": "SWK",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "305f3870-e7b4-4a8c-949c-8d9c03059747",
+        "ticker": "TMO",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "8a3ee5f9-fce8-4ee3-a41b-23f7fd06b785",
+        "ticker": "URI",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "8cb6a9ff-d1bb-4c8b-9bf2-77c71750bd38",
+        "ticker": "V",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "b66f227d-4da9-4b81-9467-30057de24e6a",
+        "ticker": "VEEV",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "a7992561-49bf-4f5e-afa4-4064d9a2b637",
+        "ticker": "VTRS",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "838f0c6a-fa59-4886-b421-412c6127744e",
+        "ticker": "WAT",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "cc73236c-de0e-4502-a337-3c281e9da4a9",
+        "ticker": "WST",
+        "side": "sell",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "73668a37-4237-4166-a0c4-46602313c689",
+        "ticker": "ABBV",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "cae10d02-f7e0-44f6-93b7-097b086e7583",
+        "ticker": "ADP",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "66f42b55-f89d-4da9-a5b9-71345fa197e3",
+        "ticker": "AIZ",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ea944260-24c5-47a0-afd3-8e7d19132bb7",
+        "ticker": "AJG",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ad49559f-0267-488f-ad1f-13290a9f1f5c",
+        "ticker": "ALLE",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "cc3d0d9d-38e3-4f6e-a85c-cfd23452618f",
+        "ticker": "AMCR",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "15baa217-367b-486e-b7b7-e40463be4962",
+        "ticker": "BBY",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "2a048147-32bd-49b9-b205-452cc8e43093",
+        "ticker": "BIIB",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "e38abba7-2207-4b17-bca0-8c8e0755cc89",
+        "ticker": "BRK.B",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "431a82c1-d354-4f50-9ebe-acbe4716d95a",
+        "ticker": "CAH",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "a3a435fe-03e0-4cdd-8a17-81be2a9172b8",
+        "ticker": "CNC",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "60f08692-db6e-451c-9ecf-f422c7748f3b",
+        "ticker": "CPAY",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f023ac45-468d-4f66-9049-91d318908af0",
+        "ticker": "CRL",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "b45e1676-45ba-407b-af11-cb9fdfe7504e",
+        "ticker": "CRWD",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "5c8ba443-1412-4b52-8f4b-b8577bad4b79",
+        "ticker": "CSX",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "1e2fff14-76cf-443d-8d8d-80e064aac1c7",
+        "ticker": "CTAS",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "3e8cfb77-9c62-4f94-875e-0ac3cbbbd092",
+        "ticker": "CVX",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "80d92060-292d-4f02-bfa3-d0b3986a78f2",
+        "ticker": "DDOG",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "21a723ca-c1a3-4d5a-bd42-849ac46c18c3",
+        "ticker": "DGX",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ade20d64-40cc-4729-b628-fe040528c02e",
+        "ticker": "DLTR",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "c93ac418-cdda-45d1-8254-8993b8e4d7d9",
+        "ticker": "ECL",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "a150738c-343b-4cc6-9f73-5454ded6559e",
+        "ticker": "EL",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "28c7edce-c625-4a7d-a061-1bcd4fb9c77b",
+        "ticker": "EMR",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "9258637b-c2b7-4a10-997d-a47496ca059b",
+        "ticker": "FAST",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f97e54eb-04a4-476f-a99f-6e4c5f65b7e6",
+        "ticker": "FDS",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "8da75289-13df-44e1-bdb6-7d72b95e2b70",
+        "ticker": "FTNT",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "a2e3ced7-afd6-4079-9db9-eecdba958009",
+        "ticker": "GEN",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f375e340-7d7c-4cd9-8838-ccd7e248480d",
+        "ticker": "GWW",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "5a14be7a-de4a-49ce-a01a-1d0bb81d0249",
+        "ticker": "HPE",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "e1c42891-6f0c-4638-9819-055865f2894a",
+        "ticker": "HPQ",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "d643b1c4-8e97-4918-9dcc-66980fc56014",
+        "ticker": "HSIC",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "69876ce9-fb90-42a8-9443-43d088a3e8a9",
+        "ticker": "HUM",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f2052d48-4f03-4b80-811a-8e90745a5dab",
+        "ticker": "IFF",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "8c3814c8-0c7d-45c1-b359-4101e6d6c085",
+        "ticker": "INCY",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "24d622d6-7699-422b-95c3-8036b48f8183",
+        "ticker": "IT",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "6b69af7b-7e19-40f6-9e48-c265357701de",
+        "ticker": "KDP",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f4cfc5ff-c7aa-40b4-bd5b-e739bef052ec",
+        "ticker": "LMT",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "9f4fc0d7-7db5-4912-839d-1e52e9778bb1",
+        "ticker": "MET",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "845deed4-e728-4e5b-a0f3-0379b0ab79cb",
+        "ticker": "MPC",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "6862a31f-b04a-4afc-aeee-f4978b23d4c6",
+        "ticker": "MRK",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ec4e6dcc-f20f-4e5e-b389-4c6f392f67c6",
+        "ticker": "MRSH",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "e9dbb21b-37d2-4612-a682-0b7f5e9c8485",
+        "ticker": "PANW",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "b71981f9-4ce2-4c31-b6e5-06f39af719f9",
+        "ticker": "PKG",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "b283b0dd-e030-4b66-91f0-1620ff946bec",
+        "ticker": "PM",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "ba26e6c0-7d6e-4036-bdde-fe332733eb04",
+        "ticker": "PRU",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "5f454ac4-1586-4c15-ab23-86f00e85bb7b",
+        "ticker": "ROP",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "b34649a6-d0cf-45cb-a784-4465aec27504",
+        "ticker": "TRV",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "38ab7206-d912-442a-a0d9-12ebb25ed8bd",
+        "ticker": "VLO",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "26498e30-d740-4ee4-85ac-ab2f29844570",
+        "ticker": "VLTO",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "cb2fb3fb-ebca-4177-b701-1735b9402443",
+        "ticker": "WDAY",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "f67254cd-5950-4a86-8bf0-0742a3b219bb",
+        "ticker": "WSM",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "acf23205-7ddd-4500-a2c2-8857d4f89bff",
+        "ticker": "XOM",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      },
+      {
+        "order_id": "7f207016-511e-4110-a802-4a90742f02cd",
+        "ticker": "ZBRA",
+        "side": "buy",
+        "status": "accepted",
+        "filled_qty": 0.0,
+        "filled_avg_price": null,
+        "filled_at": null
+      }
+    ]
+  },
   "previous_attempts": [
     {
       "rebalance_date": "2026-11-30",
