@@ -23,6 +23,16 @@ import json
 import math
 from pathlib import Path
 
+def sent_orders(record: dict) -> list[dict]:
+    """Orders of a rebalance that reached the broker, earlier attempts first.
+
+    A partial attempt's accepted orders are real trades, so their fills
+    belong to the rebalance as much as those of the attempt that completed it.
+    """
+    attempts = record.get("previous_attempts", []) + [record]
+    return [o for a in attempts for o in a["orders"] if o.get("order_id")]
+
+
 TERMINAL_ORDER_STATES = {"filled", "canceled", "expired", "rejected", "replaced", "done_for_day"}
 
 
@@ -87,13 +97,13 @@ class Ledger:
         for r in self.rebalances():
             if r["mode"] != "executed":
                 continue
-            sent = [o for o in r["orders"] if o.get("order_id")]
+            sent = sent_orders(r)
             fills = (r.get("fills") or {}).get("orders")
             if fills is None:
                 if sent:
                     out.append(r)
                 continue
-            if any(f["status"] not in TERMINAL_ORDER_STATES for f in fills):
+            if len(fills) < len(sent) or any(f["status"] not in TERMINAL_ORDER_STATES for f in fills):
                 out.append(r)
         return out
 

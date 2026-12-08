@@ -398,6 +398,38 @@ def test_rejected_orders_leave_the_rebalance_pending(tmp_path, market):
     assert s["rebalanced"] == "executed" and rec["previous_attempts"][0]["mode"] == "partial"
 
 
+def test_fills_cover_the_orders_of_an_earlier_partial_attempt(tmp_path, market):
+    data, _, _ = market
+    broker = FakeBroker()
+    ledger = Ledger(tmp_path)
+    targets, _ = live.targets_for(data, REBAL, PARAMS, list(data.panel.columns))
+    broker.reject = {targets["ticker"].iloc[-1]}           # the last buy fails, the rest are sent
+    with pytest.raises(daily.RebalanceRefused):
+        daily.run(ledger, broker, data, now=et("2026-12-07 18:00"), execute=True)
+    first = [o.symbol for o in broker.submitted]
+    assert first, "the partial attempt reached the broker"
+
+    broker.reject = set()
+    broker.fill_all()
+    daily.run(ledger, broker, data, now=et("2026-12-08 18:00"), execute=True)
+    broker.fill_all()
+    daily.run(ledger, broker, data, now=et("2026-12-09 18:00"), execute=True)
+
+    fills = ledger.rebalance("2026-11-30")["fills"]["orders"]
+    assert [f["order_id"] for f in fills] == list(broker.orders), "every accepted order, earlier attempt first"
+    assert len(fills) > len(ledger.rebalance("2026-11-30")["orders"])
+    assert ledger.open_fill_checks() == []
+
+
+def test_fills_recorded_for_fewer_orders_than_were_sent_are_checked_again(tmp_path):
+    ledger = Ledger(tmp_path)
+    order = {"ticker": "AAA", "side": "buy", "order_id": "o2"}
+    ledger.write_rebalance({"rebalance_date": "2026-11-30", "mode": "executed", "orders": [order],
+                            "previous_attempts": [{"mode": "partial", "orders": [dict(order, order_id="o1")]}],
+                            "fills": {"checked_at": "x", "orders": [{"order_id": "o2", "status": "filled"}]}})
+    assert len(ledger.open_fill_checks()) == 1
+
+
 def test_untradable_targets_are_held_as_cash(tmp_path, market):
     data, _, _ = market
     targets, _ = live.targets_for(data, REBAL, PARAMS, list(data.panel.columns))

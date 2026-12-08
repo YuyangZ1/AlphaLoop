@@ -67,6 +67,8 @@ https://github.com/YuyangZ1/AlphaLoop/tree/paper-ledger
 An executed record is never overwritten (`Ledger.write_rebalance` refuses).
 A dry run's or partial run's record is replaced by the next attempt. A
 partial attempt is kept inside the new record under `previous_attempts`.
+Its accepted orders are real trades, so the fills and the site's counts cover
+them too, earlier attempt first (`ledger.sent_orders`, P-011).
 
 ## Design decisions
 
@@ -118,7 +120,8 @@ close is only known after the market closes, so the orders are market orders
 filled at the next open: one session later than the backtest. The returns
 include that gap, which is the cost of trading on closing prices. The run
 waits 45 minutes after the close (`SETTLE`) for the day's bars to be final.
-The cron time, 22:30 UTC, is after the close in both winter and summer.
+The workflow runs at 22:47 UTC, with a second run at 02:17 UTC the next
+morning; both are after the close in winter and summer (P-010).
 
 ### P-005: Ledger on its own branch; the site rebuilt by CI
 
@@ -186,6 +189,44 @@ when it was downloaded.
 - Not tradable: AES and TECH, about 2% of the account, held in cash until 12-31.
 - The next run replans from the holdings that the 180 orders produced. It needs only the differences.
 
+### P-010: Two scheduled runs per session
+
+The first scheduled run, due at 22:30 UTC on 2026-12-07, never started. At
+23:59 UTC the workflow had no scheduled runs, while it was active and GitHub
+reported Actions as operational. GitHub's documentation says scheduled runs
+can be delayed under load, most often at the start of the hour, and that
+queued runs may be dropped when the load is high enough. Half past the hour
+is a common choice too.
+
+The schedule now has two runs per session at uncommon minutes: 22:47 UTC
+(5:47 PM New York time in winter, 6:47 PM in summer) and 02:17 UTC the next
+morning (9:17 PM or 10:17 PM). The second runs Tuesday to Saturday, so it
+follows each weekday session.
+
+The second run also has its own job. Alpaca's daily portfolio history stamps
+a session's equity at 01:00 UTC the next day (8 PM New York time in winter),
+and the point is not there before. A run at 22:47 UTC therefore records the
+equity up to the previous session; the 02:17 UTC run adds the day itself.
+Run 3 (below) found this: at 00:29 UTC on 2026-12-08 the history had no
+point for 2026-12-07, so `equity.csv` was not written. A backup at 01:13 UTC
+would have been too close to that stamp, so it moved to 02:17. Running twice is safe by design: the second
+run finds the month-end executed and the equity already recorded, so it only
+refreshes the record (P-006). If both runs are dropped, the next day's run
+makes up the gap.
+
+### P-011: Fills of an earlier partial attempt
+
+A partial attempt's accepted orders are sent and filled like any other; only
+the record's mode keeps the month pending. The fill check and the site read
+only the orders of the attempt that completed the rebalance, so the first
+attempt's 180 orders for 2026-11-30, most of that month's trading, would
+never have had their fills recorded or counted. `ledger.sent_orders` now
+gathers every order with a broker id, earlier attempts first, and the fill
+check, the open-fill test and the site all use it. A record whose fill list
+is shorter than its sent orders is checked again, which also picks up a
+record written before this change. On the site, turnover adds each attempt's
+orders over that attempt's own equity.
+
 ## Verification
 
 | Date | Check | Result |
@@ -200,6 +241,11 @@ when it was downloaded.
 | 2026-12-07 | The workflow's git steps, against a local bare repository | First run creates `paper-ledger` with only the ledger files; a second clone fetches it, commits and pushes on top; the CI step reads both days. `git worktree add --orphan` needs git 2.42, so the first run uses `checkout --orphan` instead |
 | 2026-12-07 | First workflow run, dry run (run 47789540388; ledger commit 47fff84; CI 47789653700 started by it) | All steps pass. `paper-ledger` created with `meta.json` and the 2026-11-30 dry-run record, matching the local dry run: 503 tickers with bars, 498 after cleaning, 100 targets, 93 sales and 91 purchases ($87,177), no order ids. CI passed and redeployed; the section still shows "Scheduled" |
 | 2026-12-07 | First executed run (run 47790278323; ledger commit 4842da8) | 180 of 184 orders accepted; AES, EA, TECH, WBD rejected as inactive; recorded `partial`, run failed as designed (P-009) |
+| 2026-12-07 | PR #17 deployed (CI run 47793660911 on the PR, 47793954171 on `main`) | All five checks pass on both; on `main` the deploy job started at 09:51:57, after the last test job (09:51:52) |
+| 2026-12-07 | The 180 orders accepted by the first executed run | All filled at the open: 93 sales, 87 purchases. After the close: 96 positions, equity $94,092, cash $3,124 (the four rejected buys' share) |
+| 2026-12-07 | First scheduled run (due 22:30 UTC) | Never started; no scheduled run by 23:59 UTC, Actions operational (P-010) |
+| 2026-12-07 | Run 3, started by hand (run 47953845824) | Executed. The month-end record `executed`, session 2026-12-07, `start` 2026-12-07; 89 orders (36 sales, 53 purchases), mostly small trades back to equal weights plus CSX; the 180-order attempt under `previous_attempts`. `equity.csv` not written: no 2026-12-07 point in the portfolio history yet (P-010). The first attempt's fills not tracked (P-011) |
+| 2026-12-07 | Portfolio history, read only, 00:29 UTC on 12-08 | No point for 2026-12-07 yet; the daily points are stamped 01:00 UTC on the day after their session |
 | 2026-12-07 | P-009 rules on Alpaca data for 2026-11-30 (read only) | No trade on the date: AVB, EA, EQR, KVUE, WBD. 99 targets (EA, WBD out; CSX in). 13,544 tradable US symbols; targets not tradable: AES, TECH; universe names not tradable: AES, AVB, EA, EQR, KVUE, PSKY, TECH, WBD |
 | 2026-12-07 | P-009 tests | 4 new tests (`test_paper_live.py` 45, `test_paper_site.py` 21); full suite 184 pass, 15 skipped; site 31/31; mutants P19–P23 killed ([TESTING.md](TESTING.md), run 5). The Linux run was skipped (Docker not running); CI runs pandas 3 |
 | 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
@@ -216,3 +262,9 @@ when it was downloaded.
 **2026-12-07 — Names that stopped trading** (branch `fix/paper-untradable`)
 - The first executed run had four buys rejected for names taken over or delisted (P-009). Fixed with two rules: rank only names that traded on the signal date, and hold untradable targets as cash.
 - First dry run and first executed run recorded under Verification.
+
+**2026-12-07 — Two scheduled runs per session** (branch `ci/paper-schedule`)
+- The first scheduled run never started (P-010). The schedule moves to 22:47 UTC with a second run at 02:17 UTC.
+- The PR #17 deployment and the fills of the first executed run recorded under Verification.
+- 3 new tests (`test_paper_live.py` 47, `test_paper_site.py` 22); full suite 187 pass, 15 skipped; site 31/31; mutants P24–P27 killed, 27/27 with all rerun ([TESTING.md](TESTING.md), run 5).
+- Run 3 completed the 2026-11-30 rebalance and found two gaps: the day's equity is only in Alpaca's history from 01:00 UTC, so the second run moves to 02:17 UTC (P-010); and the first attempt's fills were not tracked (P-011), fixed with `ledger.sent_orders`.

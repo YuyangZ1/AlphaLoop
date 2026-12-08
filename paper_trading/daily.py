@@ -36,7 +36,7 @@ from pathlib import Path
 import pandas as pd
 
 from paper_trading import live
-from paper_trading.ledger import Ledger
+from paper_trading.ledger import Ledger, sent_orders
 from paper_trading.rebalance import get_current_account, get_latest_prices, plan_orders, submit_orders
 
 # Planned orders may skip at most this share of target names for want of a price.
@@ -103,7 +103,7 @@ def check_orders(orders, targets: pd.DataFrame, account: dict, prices: dict) -> 
 def update_fills(ledger: Ledger, trading, checked_at: str) -> int:
     n = 0
     for record in ledger.open_fill_checks():
-        fills = [order_state(trading, o["order_id"]) for o in record["orders"] if o.get("order_id")]
+        fills = [order_state(trading, o["order_id"]) for o in sent_orders(record)]
         ledger.update_fills(record["rebalance_date"], fills, checked_at)
         n += 1
     return n

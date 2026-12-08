@@ -21,6 +21,8 @@ import json
 import math
 from pathlib import Path
 
+from paper_trading.ledger import sent_orders   # standard library only
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "site" / "data" / "paper.json"
 LEDGER_URL = "https://github.com/YuyangZ1/AlphaLoop/tree/paper-ledger"
@@ -69,7 +71,12 @@ def build_payload(ledger: Path | None) -> dict:
     for r in executed:
         # Targets the broker could not trade were held as cash.
         names = {t["ticker"] for t in r["targets"]} - set(r.get("not_tradable", []))
-        sent = [o for o in r["orders"] if o.get("order_id")]
+        # Every order that reached the broker, including those of a partial
+        # attempt that a later run completed; turnover per attempt's equity.
+        sent = sent_orders(r)
+        attempts = r.get("previous_attempts", []) + [r]
+        turnover = sum(sum(abs(o["delta_dollars"]) for o in a["orders"] if o.get("order_id"))
+                       / a["account_before"]["equity"] for a in attempts)
         fills = (r.get("fills") or {}).get("orders")
         rebalances.append({
             "date": r["rebalance_date"],
@@ -77,7 +84,7 @@ def build_payload(ledger: Path | None) -> dict:
             "names": len(names),
             "orders": len(sent),
             "filled": None if fills is None else sum(f["status"] == "filled" for f in fills),
-            "turnover": sum(abs(o["delta_dollars"]) for o in sent) / r["account_before"]["equity"],
+            "turnover": turnover,
             "added": sorted(names - held) if held else [],
             "removed": sorted(held - names),
         })
