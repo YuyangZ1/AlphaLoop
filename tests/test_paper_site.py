@@ -69,6 +69,20 @@ def test_payload_from_a_ledger(ledger):
     assert p["holdings"] == {"date": "2026-12-31", "tickers": ["BBB", "CCC"]}
 
 
+def test_orders_of_an_earlier_partial_attempt_are_counted(tmp_path):
+    lg = Ledger(tmp_path)
+    lg.write_meta({"start": "2026-12-07", "as_of": "2026-12-08", "next_rebalance": "2026-12-31"})
+    rec = _record("2026-11-30", "2026-12-07", ["AAA", "BBB"], [_order("o3", "BBB", "buy", 1_000.0)], equity=99_000.0,
+                  fills={"checked_at": "x", "orders": [{"order_id": "o1", "status": "filled"},
+                                                       {"order_id": "o3", "status": "filled"}]})
+    rec["previous_attempts"] = [dict(_record("2026-11-30", "2026-12-04", ["AAA", "BBB"], [
+        _order("o1", "AAA", "buy", 50_000.0), _order(None, "BBB", "buy", 49_000.0)]), mode="partial")]
+    lg.write_rebalance(rec)
+    r = ps.build_payload(tmp_path)["rebalances"][0]
+    assert r["orders"] == 2 and r["filled"] == 2
+    assert r["turnover"] == pytest.approx(50_000 / 100_000 + 1_000 / 99_000), "each attempt over its own equity"
+
+
 def test_untradable_targets_are_not_listed_as_holdings(tmp_path):
     lg = Ledger(tmp_path)
     lg.write_meta({"start": "2026-12-07", "as_of": "2026-12-07", "next_rebalance": "2026-12-31"})

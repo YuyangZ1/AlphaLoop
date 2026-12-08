@@ -12,10 +12,16 @@ name: Paper trading
 
 on:
   schedule:
-    # 22:30 UTC is after the 16:00 New York close in both winter (21:00 UTC)
-    # and summer (20:00 UTC). Runs that GitHub delays or drops are made up by
-    # the next one: a month-end stays pending until it is executed.
-    - cron: "30 22 * * 1-5"
+    # GitHub may delay a scheduled run, or drop it when Actions is busy, which
+    # is most often at the top and half of the hour. So each session gets two
+    # runs at uncommon minutes, both after the 16:00 New York close in winter
+    # (21:00 UTC) and summer (20:00 UTC): 22:47 UTC on the session's day, and
+    # 02:17 UTC the next morning. The second also records the session's equity,
+    # which Alpaca's daily history only adds at 01:00 UTC. A second run on the
+    # same session trades nothing again; a dropped one is made up by the next
+    # run, since a month-end stays pending until it is executed.
+    - cron: "47 22 * * 1-5"
+    - cron: "17 2 * * 2-6"
   workflow_dispatch:
 
 permissions:
