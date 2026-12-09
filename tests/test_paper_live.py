@@ -53,6 +53,21 @@ def test_last_completed_session_needs_a_timezone():
         live.last_completed_session(datetime(2026, 12, 7, 22, 0))
 
 
+@pytest.mark.parametrize("now, is_open", [
+    ("2026-12-08 09:29", False), ("2026-12-08 09:30", True), ("2026-12-08 15:59", True),
+    ("2026-12-08 16:00", False), ("2026-12-12 12:00", False),      # Saturday
+    ("2026-11-27 12:59", True), ("2026-11-27 13:00", False),        # early close after Thanksgiving
+    ("2026-07-09 09:45", True), ("2026-12-25 11:00", False),        # summer time; Christmas
+])
+def test_session_open(now, is_open):
+    assert live.session_open(et(now)) is is_open
+
+
+def test_session_open_needs_a_timezone():
+    with pytest.raises(ValueError):
+        live.session_open(datetime(2026, 12, 8, 12, 0))
+
+
 def test_month_end_sessions_use_the_exchange_calendar():
     ends = live.month_end_sessions("2026-01-01", "2026-12-31")
     assert [str(d.date()) for d in ends] == [
@@ -370,6 +385,18 @@ def test_a_missed_month_end_is_traded_by_the_next_run(tmp_path, market):
     # Runs on 2026-11-30 and 2026-12-01 never happened; the 2026-12-02 run catches up.
     s = daily.run(ledger, broker, data, now=et("2026-12-02 18:00"), execute=True)
     assert s["rebalance_date"] == "2026-11-30" and s["rebalanced"] == "executed"
+
+
+def test_a_run_while_the_market_is_open_defers_the_rebalance(tmp_path, market):
+    data, _, _ = market
+    broker = FakeBroker()
+    ledger = Ledger(tmp_path)
+    s = daily.run(ledger, broker, data, now=et("2026-12-08 11:00"), execute=True)
+    assert s["rebalanced"] == "deferred" and broker.submitted == []
+    assert ledger.rebalance("2026-11-30") is None and "start" not in ledger.meta()
+
+    s = daily.run(ledger, broker, data, now=et("2026-12-08 17:00"), execute=True)
+    assert s["rebalanced"] == "executed" and broker.submitted
 
 
 def test_open_orders_block_a_rebalance(tmp_path, market):
