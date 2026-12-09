@@ -208,7 +208,11 @@ def run(ledger: Ledger, trading, data, *, now: datetime, execute: bool) -> dict:
     summary = {"session": str(session.date()), "rebalance_date": str(target_date.date()),
                "fills_checked": update_fills(ledger, trading, run_at), "rebalanced": None}
 
-    if not ledger.executed(str(target_date.date())):
+    if live.session_open(now) and not ledger.executed(str(target_date.date())):
+        # Orders sent now would fill at intraday prices; a run after the close
+        # or before the next open sends them instead.
+        summary["rebalanced"] = "deferred"
+    elif not ledger.executed(str(target_date.date())):
         record = rebalance(ledger, trading, data, rebalance_date=target_date,
                            session=session, execute=execute, run_at=run_at)
         summary["rebalanced"] = record["mode"]

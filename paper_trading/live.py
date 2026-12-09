@@ -73,6 +73,24 @@ def last_completed_session(now: datetime) -> pd.Timestamp:
     return pd.Timestamp(closed.index[-1])
 
 
+def session_open(now: datetime) -> bool:
+    """True while a regular NYSE session is open.
+
+    Market orders sent then would fill at intraday prices; sent before the
+    open or after the close, they fill at the next open, as the strategy
+    assumes. Early closes come from the calendar.
+    """
+    now = pd.Timestamp(now)
+    if now.tzinfo is None:
+        raise ValueError("now must be timezone-aware")
+    day = now.tz_convert(EXCHANGE_TZ).normalize().tz_localize(None)
+    sched = nyse_schedule(day, day)
+    if sched.empty:
+        return False
+    utc = now.tz_convert("UTC")
+    return bool(sched["market_open"].iloc[0] <= utc < sched["market_close"].iloc[0])
+
+
 def month_end_sessions(start, as_of) -> pd.DatetimeIndex:
     """Last session of each calendar month, for months whose last session <= as_of.
 

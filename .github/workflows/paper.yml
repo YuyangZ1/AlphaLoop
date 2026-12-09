@@ -20,8 +20,15 @@ on:
     # which Alpaca's daily history only adds at 01:00 UTC. A second run on the
     # same session trades nothing again; a dropped one is made up by the next
     # run, since a month-end stays pending until it is executed.
+    #
+    # Alpaca adds a session's equity to its daily history overnight, so a
+    # third run at 13:17 UTC the next morning (8:17 AM New York time in winter,
+    # 9:17 AM in summer) records it. A run that starts while the market is open,
+    # this one in summer or any run GitHub delays into the session, sends no
+    # orders; the next run after the close does.
     - cron: "47 22 * * 1-5"
     - cron: "17 2 * * 2-6"
+    - cron: "17 13 * * 2-6"
   workflow_dispatch:
 
 permissions:

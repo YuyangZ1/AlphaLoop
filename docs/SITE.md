@@ -250,6 +250,9 @@ narrow screens the t-value moves under its estimate.
 
 ## Log
 
+**2026-12-08 — Market-hours rule** (branch `fix/paper-market-hours`)
+- Python test count on the page updated to 198 ([PAPER_TRADING.md](PAPER_TRADING.md), P-012).
+
 **2026-12-07 — Fills of an earlier attempt** (branch `ci/paper-schedule`)
 - The rebalance list counts the orders and fills of an earlier partial attempt, and turnover adds each attempt over its own equity ([PAPER_TRADING.md](PAPER_TRADING.md), P-011).
 - Python test count on the page updated to 187.

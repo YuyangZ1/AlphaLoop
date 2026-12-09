@@ -39,6 +39,7 @@ Each run (`paper_trading.daily.run`):
 1. **Dates.** D is the last NYSE session whose close was at least 45 minutes ago. T is the last month-end session on or before D. Both come from the exchange calendar, so holidays and early closes are handled.
 2. **Fills.** Orders from executed rebalances that have not reached a final state are looked up again, and their status, filled quantity and price are recorded.
 3. **Rebalance**, if T has not been executed:
+   - No rebalance while the market is open: the run leaves it to the next one after the close or before the open, so orders always fill at an open (P-012).
    - No rebalance while any order is still open.
    - Daily bars for the 503 names in `universe/sp500_constituents.csv`, over the 500 sessions ending on T: Alpaca, SIP feed, split-adjusted.
    - Cleaning with `cleaning.clean.clean_long`, the rules that built the research panel. Names that did not trade on T are left out of the ranking (P-009).
@@ -120,8 +121,9 @@ close is only known after the market closes, so the orders are market orders
 filled at the next open: one session later than the backtest. The returns
 include that gap, which is the cost of trading on closing prices. The run
 waits 45 minutes after the close (`SETTLE`) for the day's bars to be final.
-The workflow runs at 22:47 UTC, with a second run at 02:17 UTC the next
-morning; both are after the close in winter and summer (P-010).
+The workflow runs at 22:47 UTC and 02:17 UTC, after the close in winter and
+summer, and at 13:17 UTC the next morning (P-010). A run that finds the market
+open sends no orders (P-012).
 
 ### P-005: Ledger on its own branch; the site rebuilt by CI
 
@@ -203,16 +205,24 @@ The schedule now has two runs per session at uncommon minutes: 22:47 UTC
 morning (9:17 PM or 10:17 PM). The second runs Tuesday to Saturday, so it
 follows each weekday session.
 
-The second run also has its own job. Alpaca's daily portfolio history stamps
-a session's equity at 01:00 UTC the next day (8 PM New York time in winter),
-and the point is not there before. A run at 22:47 UTC therefore records the
-equity up to the previous session; the 02:17 UTC run adds the day itself.
-Run 3 (below) found this: at 00:29 UTC on 2026-12-08 the history had no
-point for 2026-12-07, so `equity.csv` was not written. A backup at 01:13 UTC
-would have been too close to that stamp, so it moved to 02:17. Running twice is safe by design: the second
-run finds the month-end executed and the equity already recorded, so it only
-refreshes the record (P-006). If both runs are dropped, the next day's run
-makes up the gap.
+Running more than once is safe by design: a later run finds the month-end
+executed and the equity already recorded, so it only refreshes the record
+(P-006). If every run of a day is dropped, the next run makes up the gap.
+
+**A third run, in the morning.** Alpaca's daily portfolio history labels a
+session's equity 01:00 UTC the next day, but that is the label, not when the
+point appears. For 2026-12-07 it was missing at 00:29 UTC and at 04:08 UTC,
+and present at 13:16 UTC on 12-08: Alpaca adds it overnight. So neither
+evening run records the day's own equity, and the curve trailed by a day. (A
+first reading took the label for the publication time and moved the backup
+from 01:13 to 02:17 UTC for it; the morning run replaces that reasoning.)
+
+The schedule adds 13:17 UTC, Tuesday to Saturday: 8:17 AM New York time in
+winter, before the open, and 9:17 AM in summer, before it too. Delays can
+push any run into the session; P-012 keeps such a run from trading.
+
+GitHub's delays are real: the 02:17 UTC run of 2026-12-08 started at 13:15
+UTC, eleven hours late, and the 22:30 UTC run of 2026-12-07 never started.
 
 ### P-011: Fills of an earlier partial attempt
 
@@ -226,6 +236,21 @@ check, the open-fill test and the site all use it. A record whose fill list
 is shorter than its sent orders is checked again, which also picks up a
 record written before this change. On the site, turnover adds each attempt's
 orders over that attempt's own equity.
+
+### P-012: No orders while the market is open
+
+The strategy trades at the open after the signal: orders sent after a close
+or before an open wait for it. A run that starts during the session would
+send market orders that fill at once, at intraday prices. With GitHub's
+delays this is not hypothetical; the 02:17 UTC run of 2026-12-08 started 75
+minutes before the open. Its rebalance would have been fine, but a few more
+hours would not.
+
+`live.session_open(now)` checks the exchange calendar, early closes included.
+While a session is open, `daily.run` still checks fills and records equity,
+but a pending rebalance is reported as `deferred` and left to the next run
+after the close or before the next open. Nothing is written for it, so the
+month stays pending exactly as if the run had not happened.
 
 ## Verification
 
@@ -246,6 +271,8 @@ orders over that attempt's own equity.
 | 2026-12-07 | First scheduled run (due 22:30 UTC) | Never started; no scheduled run by 23:59 UTC, Actions operational (P-010) |
 | 2026-12-07 | Run 3, started by hand (run 47953845824) | Executed. The month-end record `executed`, session 2026-12-07, `start` 2026-12-07; 89 orders (36 sales, 53 purchases), mostly small trades back to equal weights plus CSX; the 180-order attempt under `previous_attempts`. `equity.csv` not written: no 2026-12-07 point in the portfolio history yet (P-010). The first attempt's fills not tracked (P-011) |
 | 2026-12-07 | Portfolio history, read only, 00:29 UTC on 12-08 | No point for 2026-12-07 yet; the daily points are stamped 01:00 UTC on the day after their session |
+| 2026-12-07 | Run 4, started by hand (run 47984064001, 04:07 UTC on 12-08) | Fills for all 269 orders of 2026-11-30 (P-011): 180 filled (first attempt), 89 accepted (run 3's, queued for the open). Portfolio history, read only at 04:08 UTC: still no 2026-12-07 point, so `equity.csv` not written |
+| 2026-12-08 | First scheduled run (run 48068250853; the 02:17 UTC run, started 13:15 UTC) | Success. `equity.csv` written: 2026-12-07, equity $94,127.81, the start. The 89 orders still before the open (88 accepted, 1 new). The site shows 1 trading day, 180 of 269 filled |
 | 2026-12-07 | P-009 rules on Alpaca data for 2026-11-30 (read only) | No trade on the date: AVB, EA, EQR, KVUE, WBD. 99 targets (EA, WBD out; CSX in). 13,544 tradable US symbols; targets not tradable: AES, TECH; universe names not tradable: AES, AVB, EA, EQR, KVUE, PSKY, TECH, WBD |
 | 2026-12-07 | P-009 tests | 4 new tests (`test_paper_live.py` 45, `test_paper_site.py` 21); full suite 184 pass, 15 skipped; site 31/31; mutants P19–P23 killed ([TESTING.md](TESTING.md), run 5). The Linux run was skipped (Docker not running); CI runs pandas 3 |
 | 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
@@ -267,4 +294,9 @@ orders over that attempt's own equity.
 - The first scheduled run never started (P-010). The schedule moves to 22:47 UTC with a second run at 02:17 UTC.
 - The PR #17 deployment and the fills of the first executed run recorded under Verification.
 - 3 new tests (`test_paper_live.py` 47, `test_paper_site.py` 22); full suite 187 pass, 15 skipped; site 31/31; mutants P24–P27 killed, 27/27 with all rerun ([TESTING.md](TESTING.md), run 5).
-- Run 3 completed the 2026-11-30 rebalance and found two gaps: the day's equity is only in Alpaca's history from 01:00 UTC, so the second run moves to 02:17 UTC (P-010); and the first attempt's fills were not tracked (P-011), fixed with `ledger.sent_orders`.
+- Run 3 completed the 2026-11-30 rebalance and found two gaps: the day's equity was not yet in Alpaca's history, so the second run moved to 02:17 UTC (P-010, later corrected); and the first attempt's fills were not tracked (P-011), fixed with `ledger.sent_orders`.
+
+**2026-12-08 — A morning run, and no orders during the session** (branch `fix/paper-market-hours`)
+- Alpaca adds a session's equity overnight, not at the 01:00 UTC label; P-010 corrected. A third run at 13:17 UTC records it.
+- The 02:17 UTC run started eleven hours late, 75 minutes before the open. A run during the session now defers the rebalance (P-012).
+- 11 new tests (`test_paper_live.py` 58); full suite 198 pass, 15 skipped; site 31/31; mutants P28–P30 killed, 30/30 with all rerun ([TESTING.md](TESTING.md), run 5).
