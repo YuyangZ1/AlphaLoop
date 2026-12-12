@@ -252,6 +252,20 @@ but a pending rebalance is reported as `deferred` and left to the next run
 after the close or before the next open. Nothing is written for it, so the
 month stays pending exactly as if the run had not happened.
 
+### P-013: Bar queries end at noon of the last day
+
+Run 8 (2026-12-10 04:12 UTC, 11:12 PM New York time) failed while fetching
+SPY's bars: `subscription does not permit querying recent SIP data`. The
+data plan refuses SIP queries that reach into the last 15 minutes, and every
+bar query ended at 23:00 New York time on its last day. A run between 23:00
+and 23:15 asked for exactly that window. Earlier runs had started at other
+times, so it had not come up.
+
+A daily bar is stamped at midnight New York time, so a query ending at noon
+on its last day returns the same bars. Runs start at least 45 minutes after
+the close (P-004), so noon is always hours before them. The same bound
+serves the month-end panel, which would have failed the same way.
+
 ## Verification
 
 | Date | Check | Result |
@@ -273,6 +287,8 @@ month stays pending exactly as if the run had not happened.
 | 2026-12-07 | Portfolio history, read only, 00:29 UTC on 12-08 | No point for 2026-12-07 yet; the daily points are stamped 01:00 UTC on the day after their session |
 | 2026-12-07 | Run 4, started by hand (run 47984064001, 04:07 UTC on 12-08) | Fills for all 269 orders of 2026-11-30 (P-011): 180 filled (first attempt), 89 accepted (run 3's, queued for the open). Portfolio history, read only at 04:08 UTC: still no 2026-12-07 point, so `equity.csv` not written |
 | 2026-12-08 | First scheduled run (run 48068250853; the 02:17 UTC run, started 13:15 UTC) | Success. `equity.csv` written: 2026-12-07, equity $94,127.81, the start. The 89 orders still before the open (88 accepted, 1 new). The site shows 1 trading day, 180 of 269 filled |
+| 2026-12-10 | Run 8 (run 48470143403, scheduled, started 04:12 UTC) | Failed fetching SPY's bars: the data plan refuses SIP queries into the last 15 minutes, and the query ended at 23:00 New York time (P-013). Nothing written; runs 9–13 succeeded and recorded every session |
+| 2026-12-11 | Ledger after run 13 | `equity.csv` 2026-12-07 to 12-10; all 269 orders filled; the site shows four sessions |
 | 2026-12-07 | P-009 rules on Alpaca data for 2026-11-30 (read only) | No trade on the date: AVB, EA, EQR, KVUE, WBD. 99 targets (EA, WBD out; CSX in). 13,544 tradable US symbols; targets not tradable: AES, TECH; universe names not tradable: AES, AVB, EA, EQR, KVUE, PSKY, TECH, WBD |
 | 2026-12-07 | P-009 tests | 4 new tests (`test_paper_live.py` 45, `test_paper_site.py` 21); full suite 184 pass, 15 skipped; site 31/31; mutants P19–P23 killed ([TESTING.md](TESTING.md), run 5). The Linux run was skipped (Docker not running); CI runs pandas 3 |
 | 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
@@ -300,3 +316,7 @@ month stays pending exactly as if the run had not happened.
 - Alpaca adds a session's equity overnight, not at the 01:00 UTC label; P-010 corrected. A third run at 13:17 UTC records it.
 - The 02:17 UTC run started eleven hours late, 75 minutes before the open. A run during the session now defers the rebalance (P-012).
 - 11 new tests (`test_paper_live.py` 58); full suite 198 pass, 15 skipped; site 31/31; mutants P28–P30 killed, 30/30 with all rerun ([TESTING.md](TESTING.md), run 5).
+
+**2026-12-11 — Bar queries end at noon** (branch `fix/paper-recent-data`)
+- Run 8 failed: a bar query ending at 23:00 reached into the data plan's last 15 minutes (P-013). Queries now end at noon of the last day.
+- 2 new tests (`test_paper_live.py` 60); the fake data client now refuses queries into the last 15 minutes. Full suite 200 pass, 15 skipped; mutant P31 killed ([TESTING.md](TESTING.md), run 5).

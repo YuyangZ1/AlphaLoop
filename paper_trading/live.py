@@ -170,8 +170,12 @@ def fetch_daily_bars(data_client, tickers, start, end, adjustment: str = "split"
     from alpaca.data.requests import StockBarsRequest
     from alpaca.data.timeframe import TimeFrame
 
+    # A daily bar is stamped at midnight New York time, so noon on the last
+    # day still includes it. The bound must not be later: the data plan
+    # refuses SIP queries reaching into the last 15 minutes, and a run that
+    # starts shortly after 23:00 would ask for exactly that (P-013).
     start = pd.Timestamp(start).tz_localize(EXCHANGE_TZ)
-    end = (pd.Timestamp(end) + pd.Timedelta(hours=23)).tz_localize(EXCHANGE_TZ)
+    end = (pd.Timestamp(end) + pd.Timedelta(hours=12)).tz_localize(EXCHANGE_TZ)
     req = StockBarsRequest(
         symbol_or_symbols=list(tickers),
         timeframe=TimeFrame.Day,
