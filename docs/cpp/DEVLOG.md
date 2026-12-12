@@ -19,6 +19,21 @@ Entry template:
 
 ---
 
+## 2026-12-12 — Planned: real exchange data (ITCH replay)
+**Stage:** roadmap   **Branch:** docs/roadmap-itch
+
+### Done
+- Added to the README roadmap, unchecked. No code yet.
+
+### Next
+- Data: a NASDAQ TotalView-ITCH 5.0 sample day, public for testing. It stays local and gitignored, like the WRDS data; only derived results (message counts, throughput, latency) are published.
+- Parser: the binary, big-endian ITCH 5.0 messages (add, add with MPID, executed, executed with price, cancel, delete, replace), streamed rather than loaded whole.
+- Book rebuild: ITCH reports the exchange's own matches, so the engine replays them instead of matching. This needs an apply-the-event path beside the matching path (add by order id, reduce, remove, replace), one book per stock locate code.
+- Checks on the rebuilt books: no negative or unknown orders, no crossed book outside auctions, and the counts per message type against the parser's.
+- Benchmarks: messages per second for a full day, and the per-message latency distribution, measured as in [BENCHMARKS.md](BENCHMARKS.md).
+
+---
+
 ## 2026-12-06 — Backtest kernel in C++ (pybind11)
 **Stage:** roadmap   **Branch:** feat/cpp-backtest-kernel
 

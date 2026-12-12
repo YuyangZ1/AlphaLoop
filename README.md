@@ -160,6 +160,7 @@ pytest
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [x] **Factor attribution** — SPY benchmark and Fama-French five-factor plus momentum regression, on the site
 - [x] **Scheduled trading** — month-end rebalances of an Alpaca paper account by GitHub Actions, with a daily P&L ledger and a live section on the site
+- [ ] **Real exchange data** — a NASDAQ TotalView-ITCH 5.0 parser that replays a full trading day of order messages through the C++ engine to rebuild every book, with consistency checks on the rebuilt books and throughput and latency benchmarks
 
 ## License
 
