@@ -140,9 +140,12 @@ class FakeData:
         self.panel = panel
         self.spy = spy
         self.requests = []
+        self.now = None        # set to refuse queries into the last 15 minutes, as the data plan does
 
     def get_stock_bars(self, req):
         self.requests.append(req)
+        if self.now is not None and pd.Timestamp(req.end, tz="UTC") > pd.Timestamp(self.now) - pd.Timedelta(minutes=15):
+            raise RuntimeError("subscription does not permit querying recent SIP data")
         # The request holds naive UTC times, as alpaca-py stores them.
         start = _et_day(req.start).normalize()
         end = _et_day(req.end)
@@ -397,6 +400,21 @@ def test_a_run_while_the_market_is_open_defers_the_rebalance(tmp_path, market):
 
     s = daily.run(ledger, broker, data, now=et("2026-12-08 17:00"), execute=True)
     assert s["rebalanced"] == "executed" and broker.submitted
+
+
+@pytest.mark.parametrize("first, later", [("2026-12-07 17:00", "2026-12-07 23:12"),
+                                          ("2026-12-07 16:46", "2026-12-08 00:05")])
+def test_runs_never_ask_for_the_last_15_minutes_of_data(tmp_path, market, first, later):
+    # Run 8 failed at 23:12 New York time: its SPY query ended at 23:00.
+    data, _, _ = market
+    broker = FakeBroker()
+    broker.history = [("2026-12-07", 100_000.0)]
+    ledger = Ledger(tmp_path)
+    for t in (first, later):
+        data.now = et(t)
+        daily.run(ledger, broker, data, now=et(t), execute=True)
+    assert ledger.rebalance("2026-11-30")["mode"] == "executed"
+    assert [r["date"] for r in ledger.equity()] == ["2026-12-07"]
 
 
 def test_open_orders_block_a_rebalance(tmp_path, market):

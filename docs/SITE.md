@@ -250,6 +250,9 @@ narrow screens the t-value moves under its estimate.
 
 ## Log
 
+**2026-12-11 — Bar queries end at noon** (branch `fix/paper-recent-data`)
+- Python test count on the page updated to 200 ([PAPER_TRADING.md](PAPER_TRADING.md), P-013).
+
 **2026-12-08 — Market-hours rule** (branch `fix/paper-market-hours`)
 - Python test count on the page updated to 198 ([PAPER_TRADING.md](PAPER_TRADING.md), P-012).
 
