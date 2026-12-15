@@ -28,7 +28,8 @@ Every stage is built so that future data cannot leak into past decisions.
 
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
-- **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **260× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 39 ms.
+- **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **272× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 20 ms.
+- **Where the speed-up comes from** — a controlled ablation varies one factor at a time across pandas, vectorised numpy and C++, two window algorithms and two schedules, each checked against the reference before it is timed. The 272× splits into 22.5× from leaving pandas' per-date loops, 3.8× from computing rebalance days only, and 3.1× from C++ over numpy; running-sum windows alone are 8–32× faster than two-pass ones. It also exposed a cache-unfriendly memory layout, fixed with bit-identical results.
 - **Factor attribution** — daily returns regressed on the Fama-French five factors plus momentum with Newey-West standard errors (NumPy, matching statsmodels to 1e-14). Out of sample the strategy beat SPY by 6.3 points, with a momentum loading of 0.39 (t = 11): the gain comes from the exposure it was built to hold.
 - **Scheduled paper trading** — after every US close a GitHub Actions job runs the frozen strategy against an Alpaca paper account: at each month-end it rebuilds the portfolio from fresh bars with the research code itself (which reproduces the backtest's holdings name for name on the research data), sends the orders for the next open, and commits every order, fill and day's equity to a ledger branch. The running P&L against SPY is on the [live site](https://yuyangz1.github.io/AlphaLoop/#paper).
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
@@ -79,10 +80,18 @@ Every stage is built so that future data cannot leak into past decisions.
 
 | Implementation | Per parameter set | 96-set sweep |
 |---|---:|---:|
-| pandas reference | 107 ms | ~10 s |
-| **AlphaLoop C++ kernel** | **0.41 ms** | **39 ms** |
+| pandas reference | 57 ms | 5.5 s |
+| vectorised numpy, same algorithm as the kernel | 0.66 ms | 63 ms |
+| **AlphaLoop C++ kernel** | **0.21 ms** | **20 ms** |
 
-<sub>Full pipeline per set (signal, monthly portfolio, daily NAV, metrics) on the in-sample panel, 375 days × 464 tickers · Apple M1, single thread · median of 3 runs. The kernel matches the reference on all 96 sets: no differing pick over 664 rebalances, NAV within 1e-15. Details in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md).</sub>
+| Step (one change at a time) | Faster by |
+|---|---:|
+| pandas → vectorised numpy, every day | 22.5× |
+| Signals on rebalance days only | 3.8× |
+| numpy → C++, same algorithm | 3.1× |
+| **Total** | **272×** |
+
+<sub>Full pipeline per set (signal, monthly portfolio, daily NAV, metrics) on the in-sample panel, 375 days × 464 tickers · Apple M1, single thread · median of 9 interleaved rounds. Every variant matches the reference on all 96 sets before it is timed: no differing pick over 664 rebalances, NAV within 1e-14. The full 3-factor table, window-length scaling and a precision study are in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md#where-the-speed-up-comes-from-the-ablation).</sub>
 
 ## Tech Stack
 
@@ -111,7 +120,7 @@ Build, test and benchmark the C++ engine:
 ```bash
 cd cpp
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ctest --test-dir build                 # 91 GoogleTest cases
+ctest --test-dir build                 # 95 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
 ```
 
@@ -122,6 +131,7 @@ pip install -r requirements-dev.txt    # includes pybind11
 scripts/build_kernel.sh                # -> backtest/_kernel*.so
 python -m scripts.sweep_backtest       # in-sample Sharpe for 96 parameter sets
 python -m scripts.bench_kernel         # pandas reference vs C++ kernel
+python -m scripts.bench_ablation grid  # every language x algorithm x schedule, checked then timed
 ```
 
 Run the factor attribution (downloads the Fama-French factors and SPY into `data/`; the Massive key comes from `.env`):

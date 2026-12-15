@@ -8,6 +8,7 @@
 #include <pybind11/stl.h>
 
 #include <cstring>
+#include <string>
 #include <vector>
 
 #include "alphaloop/backtest.hpp"
@@ -39,6 +40,47 @@ py::array_t<T> to_array(const std::vector<T>& v) {
 Window make_window(std::size_t rebalance_first, std::size_t rebalance_last,
                    std::size_t backtest_first) {
   return Window{rebalance_first, rebalance_last, backtest_first};
+}
+
+py::dict metrics_dict(const Metrics& m);
+
+Variant make_variant(const std::string& window_method, bool every_day) {
+  Variant v;
+  if (window_method == "prefix") v.window = WindowMethod::kPrefix;
+  else if (window_method == "direct") v.window = WindowMethod::kDirect;
+  else throw py::value_error("window_method must be 'prefix' or 'direct'");
+  v.every_day = every_day;
+  return v;
+}
+
+py::array_t<double> metrics_array(const std::vector<Metrics>& res) {
+  py::array_t<double> out({py::ssize_t(res.size()), py::ssize_t(8)});
+  auto o = out.mutable_unchecked<2>();
+  for (std::size_t i = 0; i < res.size(); ++i) {
+    const Metrics& x = res[i];
+    const double row[8] = {x.total_return, x.cagr,         x.ann_return, x.ann_vol,
+                           x.sharpe,       x.max_drawdown, x.hit_rate,   double(x.n_days)};
+    for (int j = 0; j < 8; ++j) o(py::ssize_t(i), j) = row[j];
+  }
+  return out;
+}
+
+py::dict run_result_dict(const RunResult& r) {
+  py::list positions;
+  for (const Rebalance& reb : r.positions)
+    positions.append(py::make_tuple(reb.day, reb.weight, to_array(reb.assets)));
+  py::dict daily;
+  daily["day"] = to_array(r.daily.day);
+  daily["nav"] = to_array(r.daily.nav);
+  daily["gross_return"] = to_array(r.daily.gross_return);
+  daily["cost"] = to_array(r.daily.cost);
+  daily["net_return"] = to_array(r.daily.net_return);
+  daily["n_positions"] = to_array(r.daily.n_positions);
+  py::dict out;
+  out["positions"] = positions;
+  out["daily"] = daily;
+  out["metrics"] = metrics_dict(r.metrics);
+  return out;
 }
 
 py::dict metrics_dict(const Metrics& m) {
@@ -115,21 +157,7 @@ PYBIND11_MODULE(_kernel, m) {
           r = run_strategy(p, params, cost_bps,
                            make_window(rebalance_first, rebalance_last, backtest_first));
         }
-        py::list positions;
-        for (const Rebalance& reb : r.positions)
-          positions.append(py::make_tuple(reb.day, reb.weight, to_array(reb.assets)));
-        py::dict daily;
-        daily["day"] = to_array(r.daily.day);
-        daily["nav"] = to_array(r.daily.nav);
-        daily["gross_return"] = to_array(r.daily.gross_return);
-        daily["cost"] = to_array(r.daily.cost);
-        daily["net_return"] = to_array(r.daily.net_return);
-        daily["n_positions"] = to_array(r.daily.n_positions);
-        py::dict out;
-        out["positions"] = positions;
-        out["daily"] = daily;
-        out["metrics"] = metrics_dict(r.metrics);
-        return out;
+        return run_result_dict(r);
       },
       py::arg("panel"), py::arg("params"), py::arg("cost_bps_per_side") = 5.0,
       py::arg("rebalance_first") = 0, py::arg("rebalance_last") = kNoDay,
@@ -144,17 +172,53 @@ PYBIND11_MODULE(_kernel, m) {
           py::gil_scoped_release release;
           res = sweep(p, grid, cost_bps, make_window(rebalance_first, rebalance_last, backtest_first));
         }
-        py::array_t<double> out({py::ssize_t(res.size()), py::ssize_t(8)});
-        auto o = out.mutable_unchecked<2>();
-        for (std::size_t i = 0; i < res.size(); ++i) {
-          const Metrics& x = res[i];
-          const double row[8] = {x.total_return, x.cagr,         x.ann_return, x.ann_vol,
-                                 x.sharpe,       x.max_drawdown, x.hit_rate,   double(x.n_days)};
-          for (int j = 0; j < 8; ++j) o(py::ssize_t(i), j) = row[j];
-        }
-        return out;
+        return metrics_array(res);
       },
       py::arg("panel"), py::arg("grid"), py::arg("cost_bps_per_side") = 5.0,
       py::arg("rebalance_first") = 0, py::arg("rebalance_last") = kNoDay,
       py::arg("backtest_first") = 0);
+
+  // ---- Ablation variants (scripts/bench_ablation.py) ----------------------
+  m.def(
+      "run_variant",
+      [](const Panel& p, const StrategyParams& params, double cost_bps,
+         const std::string& window_method, bool every_day) {
+        const Variant v = make_variant(window_method, every_day);
+        RunResult r;
+        {
+          py::gil_scoped_release release;
+          r.positions = build_positions(p, params, Window{}, v);
+          r.daily = run_backtest(p, r.positions, cost_bps);
+          r.metrics = compute_metrics(r.daily.nav);
+        }
+        return run_result_dict(r);
+      },
+      py::arg("panel"), py::arg("params"), py::arg("cost_bps_per_side") = 5.0,
+      py::arg("window_method") = "prefix", py::arg("every_day") = false,
+      "run_strategy over the whole panel with a variant's signal computation");
+
+  m.def(
+      "sweep_timed",
+      [](const Panel& p, const std::vector<StrategyParams>& grid, double cost_bps,
+         const std::string& window_method, bool every_day) {
+        const Variant v = make_variant(window_method, every_day);
+        std::vector<Metrics> res;
+        std::vector<StageTimes> times;
+        {
+          py::gil_scoped_release release;
+          res = sweep_timed(p, grid, cost_bps, v, times);
+        }
+        py::array_t<double> t({py::ssize_t(times.size()), py::ssize_t(3)});
+        auto o = t.mutable_unchecked<2>();
+        for (std::size_t i = 0; i < times.size(); ++i) {
+          o(py::ssize_t(i), 0) = times[i].signal_ns;
+          o(py::ssize_t(i), 1) = times[i].portfolio_ns;
+          o(py::ssize_t(i), 2) = times[i].nav_ns;
+        }
+        return py::make_tuple(metrics_array(res), t);
+      },
+      py::arg("panel"), py::arg("grid"), py::arg("cost_bps_per_side") = 5.0,
+      py::arg("window_method") = "prefix", py::arg("every_day") = false,
+      "sweep over the whole panel with a variant; returns (metrics, stage ns per set: "
+      "signal, portfolio, nav)");
 }

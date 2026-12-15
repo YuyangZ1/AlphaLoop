@@ -28,6 +28,7 @@ scripts/sweep_backtest.py    runs the kernel's in-sample sweep, writes site/data
 scripts/attribution.py       factor attribution, writes site/data/attribution.json
 scripts/paper_site.py        paper-trading data from the ledger, writes site/data/paper.json (not committed)
 scripts/bench_kernel.py      times the pandas reference against the kernel
+scripts/bench_ablation.py    the speed-up ablation: variants checked, then timed (sweep.json's timings)
 scripts/build_site.py        assembles _site/ for preview and deployment
 scripts/demo/                records docs/demo.gif (the README demo) from the built site
 .github/workflows/ci.yml     tests everything; its last job deploys the site from main
@@ -65,7 +66,7 @@ data file or module replaces only that section with an error line.
 | `engineering.json` | `pytest --collect-only`, `engine_tests --gtest_list_tests`, mutation scores in the testing records | `--only engineering` after test changes |
 | `attribution.json` | The backtests' NAV (`data/strategy`), Fama-French factors and SPY (`data/factors`, `data/benchmark`), none in the repository | `python -m scripts.attribution --export` (`--fetch` to download the inputs); committed |
 | `paper.json` | The ledger on the `paper-ledger` branch, written by the scheduled workflow ([PAPER_TRADING.md](PAPER_TRADING.md)) | `python -m scripts.paper_site --ledger <checkout>` in the Site job of every CI run; never committed. Without a ledger it says trading has not started |
-| `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and a timing run | `python -m scripts.sweep_backtest --export --speed "$(python -m scripts.bench_kernel --json)"`; committed |
+| `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and the speed-up ablation (`scripts/bench_ablation.py`) | `python -m scripts.bench_ablation grid --out grid.json`, `... scaling --out scaling.json`, then `python -m scripts.sweep_backtest --export --ablation grid.json --scaling scaling.json`; committed |
 
 ```bash
 python -m scripts.export_site_data               # all three; needs cpp/build/engine_tests
@@ -81,8 +82,8 @@ per-ticker market data, and nothing derived row by row from CRSP/WRDS.
 `check_strategy_payload` enforces this on every export and in
 `tests/test_site_export.py`, using a field allow-list and range checks that a
 price series or a price in place of a weight would fail. `sweep.json` has its
-own allow-list (`check_sweep_payload`): parameters and metrics per grid cell,
-nothing per ticker. So does `attribution.json` (`check_attribution_payload`):
+own allow-list (`check_sweep_payload`): parameters and metrics per grid cell
+and timings per variant, nothing per ticker. So does `attribution.json` (`check_attribution_payload`):
 SPY only as a growth-of-1 series, regression results, no prices, dividends or
 factor values. And `paper.json` (`check_paper_payload`): the account and SPY
 as returns since the start, counts, turnover and tickers; no dollar amounts,
@@ -223,6 +224,8 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-15 | Kernel section with the ablation: headless Chrome at 1400 px, built with `scripts/build_site.py` | No errors. Tiles read 272×, 3.1×, 0, < 1e-15; the step chart 23× / 3.8× / 3.1×, the window chart 8.0× / 12× / 32× / 32×; the table lists the nine variants with production highlighted. Fixed: side by side, the two charts were narrow enough to drop their sub-labels, leaving "numpy, C++, numpy, C++"; each now has a full row. A fourth note left an orphan card; its text moved into the table's caption. Engineering tiles read 95 C++ and 290 Python tests |
+| 2026-12-15 | `sweep.json` export with the ablation | Agreement check on all 96 sets before writing: 0 differing picks, NAV within 6.4e-16; ablation from the 9-round run (all 8 variants: 0 differing picks) |
 | 2026-12-07 | Scheduled paper trading deployed (PR #16; CI run 47784855948 on the PR, deploy skipped; run 47785321279 on `main`) | All five checks pass on both runs; the Site job's new "Paper-trading data" step ran in both. On `main` the deploy job started at 09:00:23, after the last test job (09:00:19). Live: nine sections numbered 01–09, no errors; `paper.json` (not started), `engineering.json` (180 unit), `paper.js`, `app.js` and the architecture diagram identical to the repository; the section shows "Scheduled" |
 | 2026-12-07 | Paper-trading section: headless Chrome at 1400 px and 420 px, not started and with a synthetic ledger (scratch only) | No errors; nine sections numbered 01–09 and nine nav links. Fixed: at 420 px the rebalance table overflowed its card (the "Traded" column now hides) and the holdings card touched the chart card above. The architecture diagram's execution band names the daily job; rendered and checked |
 | 2026-12-07 | Attribution review deployed (PR #14; CI run 47767362347 on the PR, deploy skipped; run 47768672451 on `main`) | All five checks pass on both runs; on `main` the deploy job started at 07:04:35, after the last test job (07:04:31), and succeeded. Live: nine sections, no errors; `attribution.json`, `strategy.json`, `engineering.json` and the three changed section scripts identical to the repository. Hero and strategy tiles show SPY (20.1%, 1.46); attribution tiles and four notes as reviewed, in both windows; Python test count 118 unit · 15 integration |
@@ -249,6 +252,11 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-15 — Where the speed-up comes from** (branch `feat/speedup-ablation`)
+- Kernel section: tiles for the speed-up and for C++ over vectorised numpy (replacing the grid-time tile, now in a note); a chart of the three steps that multiply to the speed-up; a chart of running sums against two-pass windows; a table of all nine variants with stage times; a note on window length. "Where the speed comes from" is replaced by these, and it no longer says returns are stored stock by stock for the running sums.
+- `sweep.json` gains an `ablation` block; `speed` now comes from the same run, so the headline equals the table's pandas and production rows.
+- `engineering.json`: 95 C++ and 275 + 15 Python tests.
 
 **2026-12-11 — Bar queries end at noon** (branch `fix/paper-recent-data`)
 - Python test count on the page updated to 200 ([PAPER_TRADING.md](PAPER_TRADING.md), P-013).

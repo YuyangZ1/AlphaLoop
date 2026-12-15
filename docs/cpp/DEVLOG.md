@@ -19,6 +19,34 @@ Entry template:
 
 ---
 
+## 2026-12-15 — Where the speed-up comes from (ablation)
+**Stage:** roadmap   **Branch:** feat/speedup-ablation
+
+### Done
+- The kernel runs in variants: two-pass or running-sum windows, every day or month-ends only (`Variant`, `compute_signals`, `select_positions`, `sweep_timed`); bound as `run_variant` and `sweep_timed`. Production unchanged. D-016.
+- `backtest/vectorized.py`: the pipeline in vectorised numpy with the same variants, as the fair language comparison for C++.
+- `scripts/bench_ablation.py`: `grid` (agreement check, then 9 variants timed with per-stage times), `scaling` (signal time against window length) and `precision` (running-sum variance against exact arithmetic).
+- Running sums stored day by day instead of stock by stock.
+- 4 GoogleTest cases (`BacktestVariants.*`), total 95; `tests/test_vectorized.py`, 67 cases.
+- Site: the kernel section shows the steps, the window-method comparison and every variant timed; `sweep.json` carries the ablation and its check (`check_sweep_payload`), and its speed figures now come from the same run.
+
+### Verified
+- Every variant reproduces the reference on all 96 sets before timing: 0 differing picks, NAV within 3.7e-15.
+- 272× split as 22.5× (leave pandas) × 3.8× (month-ends only) × 3.1× (C++ over numpy). Running sums alone 8–32×. [BENCHMARKS.md](BENCHMARKS.md#where-the-speed-up-comes-from-the-ablation)
+- Day-major sums: bit-identical to the previous build on 96 sweep metrics, 96 signal vectors and 10,480 NAV points; C++ signal step 2.8–4.1× faster on a 2,520 × 500 panel.
+- Release 95/95; ASan + UBSan 95/95. Mutation run 6: 6/6 C++ mutants and 8/8 numpy mutants killed ([TESTING.md](TESTING.md)).
+
+### Issues / learnings
+- **The first speed-up changed three variables at once.** Comparing pandas with the finished kernel cannot say whether the language or the algorithm did the work. One factor at a time, the algorithm and the days computed account for most of it; C++ over vectorised numpy is 3.1×.
+- **pandas' rolling windows were not the slow part.** They are incremental already. numpy with two-pass windows on every day is slower than pandas; what pandas loses is the per-date loops in the portfolio and NAV steps.
+- **A cache-unfriendly layout hid behind a small panel.** On the in-sample panel the stock-by-stock running sums fit in cache. On a 2,520 × 500 panel, C++ became slower than numpy until the sums were stored day by day.
+- **A mutant survived the first numpy tests.** Moving the first full window one day later changed nothing at month-ends on the random panels. A test now compares numpy signals with the reference on every day.
+
+### Next
+- Roadmap unchanged: real exchange data (ITCH replay).
+
+---
+
 ## 2026-12-12 — Planned: real exchange data (ITCH replay)
 **Stage:** roadmap   **Branch:** docs/roadmap-itch
 

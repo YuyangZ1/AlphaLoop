@@ -2,7 +2,9 @@
 In-sample parameter sweep with the C++ backtest kernel.
 
     python -m scripts.sweep_backtest            # print the Sharpe grid
-    python -m scripts.sweep_backtest --export --speed "$(python -m scripts.bench_kernel --json)"
+    python -m scripts.bench_ablation grid --out grid.json
+    python -m scripts.bench_ablation scaling --out scaling.json
+    python -m scripts.sweep_backtest --export --ablation grid.json --scaling scaling.json
                                                 # also write site/data/sweep.json
 
 Runs the full pipeline (signal, portfolio, backtest, metrics) for every
@@ -15,7 +17,13 @@ Before writing sweep.json, --export runs the Python reference on every set
 of the grid and checks the kernel against it: same picks on every rebalance,
 and the largest NAV difference. Both go into the file and onto the site.
 
-sweep.json holds derived results only (parameters and metrics), like
+The speed figures come from the ablation (scripts/bench_ablation.py): the
+pandas reference and the production kernel timed in the same interleaved run,
+with every variant in between, so the site can show where the speed-up comes
+from. `--speed` (the older `scripts.bench_kernel --json` line) is still
+accepted for the headline pair alone.
+
+sweep.json holds derived results only (parameters, metrics and timings), like
 strategy.json; `check_sweep_payload` enforces that on every export.
 """
 
@@ -41,14 +49,26 @@ METRICS_OUT = ("sharpe", "cagr", "ann_vol", "max_drawdown", "total_return", "n_d
 
 # Keys sweep.json may contain; anything else fails the export.
 SWEEP_KEYS = {
-    "top": {"window", "frozen", "axes", "chosen", "metrics", "cells", "speed", "parity"},
+    "top": {"window", "frozen", "axes", "chosen", "metrics", "cells", "speed", "parity", "ablation"},
     "window": {"start", "end", "days"},
     "axes": {"lookback_months", "top_pct"},
     "chosen": {"lookback_months", "top_pct"},
     "cell": set(METRICS_OUT),
     "speed": {"python_ms_per_set", "kernel_ms_per_set", "grid_sets", "python_sets_timed", "machine"},
     "parity": {"sets", "rebalances", "position_rows", "pick_mismatches", "max_nav_rel_diff"},
+    "ablation": {"rounds", "variants", "scaling"},
+    "variant": {"key", "language", "window", "every_day", "ms_per_set", "stage_ms"},
+    "stage_ms": {"signal", "portfolio", "nav"},
+    "scaling": {"panel", "lookback_months", "signal_ms"},
+    "scaling_panel": {"days", "assets", "month_ends"},
 }
+# The ablation's variants, in display order (scripts/bench_ablation.py).
+ABLATION_VARIANTS = (
+    "A", "numpy-direct-all", "numpy-direct-me", "numpy-prefix-all", "numpy-prefix-me",
+    "cpp-direct-all", "cpp-direct-me", "cpp-prefix-all", "cpp-prefix-me",
+)
+SCALING_SERIES = ("numpy-direct", "numpy-prefix", "cpp-direct", "cpp-prefix")
+REFERENCE, PRODUCTION = "A", "cpp-prefix-me"
 
 
 def load_in_sample_panel() -> tuple[pd.DataFrame, dict]:
@@ -106,7 +126,43 @@ def _round(v, digits=4):
     return None if pd.isna(v) else round(float(v), digits)
 
 
-def build_payload(close: pd.DataFrame, base: dict, table: pd.DataFrame, speed: dict, parity: dict) -> dict:
+def build_ablation(grid_result: dict, scaling_result: dict) -> dict:
+    """The site's part of the ablation: per-set times only."""
+    if grid_result["agreement"]["pick_mismatches"]:
+        raise SystemExit("the ablation's variants disagree with the reference; not exporting")
+    variants = []
+    for key in ABLATION_VARIANTS:
+        v = grid_result["variants"][key]
+        variants.append({
+            "key": key, "language": v["language"], "window": v["window"],
+            "every_day": v["every_day"], "ms_per_set": v["ms_per_set"],
+            "stage_ms": {s: v["stage_ms_per_set"][s] for s in ("signal", "portfolio", "nav")},
+        })
+    return {
+        "rounds": grid_result["rounds"],
+        "variants": variants,
+        "scaling": {
+            "panel": {k: scaling_result["panel"][k] for k in SWEEP_KEYS["scaling_panel"]},
+            "lookback_months": scaling_result["lookback_months"],
+            "signal_ms": {k: scaling_result["signal_ms"][k] for k in SCALING_SERIES},
+        },
+    }
+
+
+def speed_from_ablation(grid_result: dict) -> dict:
+    v = grid_result["variants"]
+    m = grid_result["machine"]
+    return {
+        "python_ms_per_set": round(v[REFERENCE]["ms_per_set"], 2),
+        "kernel_ms_per_set": round(v[PRODUCTION]["ms_per_set"], 3),
+        "grid_sets": grid_result["panel"]["sets"],
+        "python_sets_timed": grid_result["panel"]["sets"],
+        "machine": f"{m['cpu']}, Python {m['python']}",
+    }
+
+
+def build_payload(close: pd.DataFrame, base: dict, table: pd.DataFrame, speed: dict, parity: dict,
+                  ablation: dict) -> dict:
     cells = []
     for lb in LOOKBACK_MONTHS:
         row = []
@@ -128,6 +184,7 @@ def build_payload(close: pd.DataFrame, base: dict, table: pd.DataFrame, speed: d
         "cells": cells,
         "speed": speed,
         "parity": parity,
+        "ablation": ablation,
     }
     check_sweep_payload(payload)
     return payload
@@ -163,15 +220,44 @@ def check_sweep_payload(payload: dict) -> None:
             payload["chosen"]["top_pct"] not in payload["axes"]["top_pct"]:
         raise ValueError("sweep.json: the chosen parameters are not on the grid")
 
+    def time_ok(v, where):
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not (0 < v < 1e6):
+            raise ValueError(f"sweep.json: {where} is not a positive time")
+
+    ab = payload.get("ablation")
+    if ab is None:
+        raise ValueError("sweep.json: ablation is missing")
+    keys_ok(ab, SWEEP_KEYS["ablation"], "ablation")
+    if [v.get("key") for v in ab["variants"]] != list(ABLATION_VARIANTS):
+        raise ValueError("sweep.json: ablation variants must be exactly " + ", ".join(ABLATION_VARIANTS))
+    for v in ab["variants"]:
+        keys_ok(v, SWEEP_KEYS["variant"], "ablation variant")
+        keys_ok(v["stage_ms"], SWEEP_KEYS["stage_ms"], "ablation stages")
+        time_ok(v["ms_per_set"], f"{v['key']} ms_per_set")
+        for stage, t in v["stage_ms"].items():
+            time_ok(t, f"{v['key']} {stage}")
+    sc = ab["scaling"]
+    keys_ok(sc, SWEEP_KEYS["scaling"], "ablation scaling")
+    keys_ok(sc["panel"], SWEEP_KEYS["scaling_panel"], "ablation scaling panel")
+    if set(sc["signal_ms"]) != set(SCALING_SERIES):
+        raise ValueError("sweep.json: scaling series must be exactly " + ", ".join(SCALING_SERIES))
+    for name, series in sc["signal_ms"].items():
+        if len(series) != len(sc["lookback_months"]):
+            raise ValueError(f"sweep.json: scaling series {name} does not match its axis")
+        for t in series:
+            time_ok(t, f"scaling {name}")
+
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--export", action="store_true", help="write site/data/sweep.json")
+    ap.add_argument("--ablation", help="JSON from `python -m scripts.bench_ablation grid --out ...`")
+    ap.add_argument("--scaling", help="JSON from `python -m scripts.bench_ablation scaling --out ...`")
     ap.add_argument("--speed", type=str, default=None,
-                    help="the JSON line printed by `python -m scripts.bench_kernel --json`")
+                    help="override the headline pair with `python -m scripts.bench_kernel --json`")
     args = ap.parse_args()
-    if args.export and not args.speed:
-        ap.error("--export needs --speed (run python -m scripts.bench_kernel --json)")
+    if args.export and not (args.ablation and args.scaling):
+        ap.error("--export needs --ablation and --scaling (python -m scripts.bench_ablation)")
 
     close, base = load_in_sample_panel()
     table = kernel.sweep(close, grid_from_base(base), COST_BPS)
@@ -186,7 +272,10 @@ def main() -> None:
         print(f"  {parity}")
         if parity["pick_mismatches"]:
             raise SystemExit("the kernel and the reference disagree; not exporting")
-        payload = build_payload(close, base, table, json.loads(args.speed), parity)
+        grid_result = json.loads(Path(args.ablation).read_text())
+        ablation = build_ablation(grid_result, json.loads(Path(args.scaling).read_text()))
+        speed = json.loads(args.speed) if args.speed else speed_from_ablation(grid_result)
+        payload = build_payload(close, base, table, speed, parity, ablation)
         path = SITE_DATA / "sweep.json"
         path.write_text(json.dumps(payload, indent=1) + "\n")
         print(f"wrote {path.relative_to(ROOT)}")

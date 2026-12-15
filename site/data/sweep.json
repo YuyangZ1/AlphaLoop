@@ -845,10 +845,10 @@
   ]
  ],
  "speed": {
-  "python_ms_per_set": 106.76,
-  "kernel_ms_per_set": 0.411,
+  "python_ms_per_set": 57.15,
+  "kernel_ms_per_set": 0.21,
   "grid_sets": 96,
-  "python_sets_timed": 24,
+  "python_sets_timed": 96,
   "machine": "Apple M1, Python 3.13.9"
  },
  "parity": {
@@ -857,5 +857,177 @@
   "position_rows": 75269,
   "pick_mismatches": 0,
   "max_nav_rel_diff": 6.444378681699794e-16
+ },
+ "ablation": {
+  "rounds": 9,
+  "variants": [
+   {
+    "key": "A",
+    "language": "pandas",
+    "window": "rolling",
+    "every_day": true,
+    "ms_per_set": 57.1537,
+    "stage_ms": {
+     "signal": 27.0772,
+     "portfolio": 14.6696,
+     "nav": 15.2897
+    }
+   },
+   {
+    "key": "numpy-direct-all",
+    "language": "numpy",
+    "window": "direct",
+    "every_day": true,
+    "ms_per_set": 82.132,
+    "stage_ms": {
+     "signal": 81.5007,
+     "portfolio": 0.3275,
+     "nav": 0.2833
+    }
+   },
+   {
+    "key": "numpy-direct-me",
+    "language": "numpy",
+    "window": "direct",
+    "every_day": false,
+    "ms_per_set": 5.3096,
+    "stage_ms": {
+     "signal": 4.6849,
+     "portfolio": 0.2998,
+     "nav": 0.2944
+    }
+   },
+   {
+    "key": "numpy-prefix-all",
+    "language": "numpy",
+    "window": "prefix",
+    "every_day": true,
+    "ms_per_set": 2.5372,
+    "stage_ms": {
+     "signal": 2.0464,
+     "portfolio": 0.2433,
+     "nav": 0.2344
+    }
+   },
+   {
+    "key": "numpy-prefix-me",
+    "language": "numpy",
+    "window": "prefix",
+    "every_day": false,
+    "ms_per_set": 0.6609,
+    "stage_ms": {
+     "signal": 0.1773,
+     "portfolio": 0.2227,
+     "nav": 0.2539
+    }
+   },
+   {
+    "key": "cpp-direct-all",
+    "language": "cpp",
+    "window": "direct",
+    "every_day": true,
+    "ms_per_set": 44.7513,
+    "stage_ms": {
+     "signal": 44.5825,
+     "portfolio": 0.1154,
+     "nav": 0.0461
+    }
+   },
+   {
+    "key": "cpp-direct-me",
+    "language": "cpp",
+    "window": "direct",
+    "every_day": false,
+    "ms_per_set": 2.613,
+    "stage_ms": {
+     "signal": 2.4661,
+     "portfolio": 0.097,
+     "nav": 0.0427
+    }
+   },
+   {
+    "key": "cpp-prefix-all",
+    "language": "cpp",
+    "window": "prefix",
+    "every_day": true,
+    "ms_per_set": 1.3856,
+    "stage_ms": {
+     "signal": 1.2422,
+     "portfolio": 0.0936,
+     "nav": 0.0451
+    }
+   },
+   {
+    "key": "cpp-prefix-me",
+    "language": "cpp",
+    "window": "prefix",
+    "every_day": false,
+    "ms_per_set": 0.2102,
+    "stage_ms": {
+     "signal": 0.067,
+     "portfolio": 0.0999,
+     "nav": 0.0425
+    }
+   }
+  ],
+  "scaling": {
+   "panel": {
+    "assets": 500,
+    "month_ends": 116,
+    "days": 2520
+   },
+   "lookback_months": [
+    1,
+    2,
+    3,
+    6,
+    9,
+    12,
+    18,
+    24
+   ],
+   "signal_ms": {
+    "numpy-direct": [
+     7.028,
+     14.1956,
+     22.2789,
+     44.7377,
+     65.7162,
+     89.7466,
+     114.5174,
+     140.3038
+    ],
+    "numpy-prefix": [
+     1.6328,
+     1.6853,
+     1.7058,
+     1.6835,
+     1.6956,
+     1.6219,
+     1.4461,
+     1.3265
+    ],
+    "cpp-direct": [
+     2.88,
+     6.0335,
+     10.2159,
+     21.0091,
+     35.0846,
+     47.2236,
+     71.9121,
+     94.9265
+    ],
+    "cpp-prefix": [
+     0.8007,
+     0.7847,
+     0.7763,
+     0.7348,
+     0.7088,
+     0.6823,
+     0.6214,
+     0.5829
+    ]
+   }
+  }
  }
 }

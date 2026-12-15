@@ -142,6 +142,134 @@ the rest comes from doing less work: the reference computes every window for
 every day and reads one row a month, the kernel computes the 19 month-end
 rows it needs, each in constant time.
 
+### Where the speed-up comes from: the ablation
+
+The comparison above changes three things at once: the language, the window
+method and the days on which signals are computed. The ablation separates
+them (D-016). Each variant runs the whole pipeline for one parameter set:
+
+| Factor | Levels |
+|---|---|
+| Language | pandas (the reference), numpy (vectorised, `backtest/vectorized.py`), C++ (the kernel) |
+| Window method | two-pass (each window summed, then its squared deviations: O(window) per window); running sums (prefix sums built once per panel: O(1) per window) |
+| Signal days | every day, as the reference does; month-ends only |
+
+pandas is not split by window method: its rolling sums are already updated
+incrementally, O(1) per day. What it pays for is computing every day and the
+Python loops in the portfolio and NAV steps.
+
+**Agreement first.** Before anything is timed, every variant runs all 96
+sets on the real in-sample panel and must reproduce the reference: 0
+differing picks over 664 rebalances and 75,269 positions for all 8 variants,
+NAV within 3.7e-15.
+
+**Method.** `python -m scripts.bench_ablation grid --rounds 9`. One thread
+(`OMP`, `OPENBLAS`, `MKL`, `VECLIB` and `NUMEXPR` thread counts set to 1
+before numpy loads). Per-panel preparation is timed separately and not
+included per set (numpy direct 1.4 ms, numpy running sums 4.7 ms, C++ 2.5 ms
+for the whole panel, once). One warm-up round, then 9 rounds; within a round
+the variants run in rotated order, so slow periods spread across them. Each
+cell is the median of the 9 rounds, over all 96 sets, divided by 96. Stage
+times are measured inside each run: signal, portfolio, NAV and metrics.
+Apple M1, Python 3.13.9, pandas 2.2.3, numpy 2.5.5; load average about 3.
+
+**2026-12-15 — milliseconds per parameter set**
+
+| Language | Windows | Signal days | Signal | Portfolio | NAV | **Total** | vs pandas |
+|---|---|---|---:|---:|---:|---:|---:|
+| pandas | rolling (incremental) | every day | 27.08 | 14.67 | 15.29 | **57.15** | 1× |
+| numpy | two-pass | every day | 81.50 | 0.33 | 0.28 | **82.13** | 0.7× |
+| numpy | two-pass | month-ends | 4.68 | 0.30 | 0.29 | **5.31** | 11× |
+| numpy | running sums | every day | 2.05 | 0.24 | 0.23 | **2.54** | 23× |
+| numpy | running sums | month-ends | 0.18 | 0.22 | 0.25 | **0.661** | 86× |
+| C++ | two-pass | every day | 44.58 | 0.12 | 0.05 | **44.75** | 1.3× |
+| C++ | two-pass | month-ends | 2.47 | 0.10 | 0.04 | **2.61** | 22× |
+| C++ | running sums | every day | 1.24 | 0.09 | 0.05 | **1.39** | 41× |
+| C++ | running sums | month-ends | 0.07 | 0.10 | 0.04 | **0.210** | **272×** |
+
+Across the 9 rounds, the slowest variants (pandas, and two-pass on every
+day) stayed within 3% of their medians. The fast ones spread more, since a
+short interruption weighs more on a 20 ms grid: up to +16% for production
+C++ and −12% to +29% for numpy running sums. Between separate runs, numpy rows
+moved by up to about 18% (numpy running sums on month-ends: 0.66–0.78 ms over three runs), C++ rows by under 4%.
+
+**One change at a time.** The 272× splits into three steps that multiply:
+
+| Step | From → to | Faster by |
+|---|---|---:|
+| Leave pandas | pandas → numpy running sums, every day | 22.5× |
+| Month-ends only | numpy, every day → month-ends | 3.8× |
+| numpy → C++ | same algorithm, same days | 3.1× |
+| **Product** | | **272×** |
+
+And the window method alone, same language and days:
+
+| | Month-ends | Every day |
+|---|---:|---:|
+| numpy: two-pass ÷ running sums | 8.0× | 32× |
+| C++: two-pass ÷ running sums | 12.4× | 32× |
+
+Findings:
+- **The algorithm matters more than the language.** A two-pass window costs O(window) per stock per day; running sums cost one subtraction. With the same language and days, running sums are 8–32× faster; with the same algorithm and days, C++ is 3.1× faster than vectorised numpy.
+- **The language without the algorithm is slow.** numpy with two-pass windows on every day is *slower* than pandas (82 vs 57 ms), because pandas' rolling sums are already incremental. C++ with two-pass windows on every day is only 1.3× faster. This matches the first port in the development table (step 1, 12×), which already computed month-ends only.
+- **pandas' cost is spread over the pipeline.** Its signal step is 47% of its time; the portfolio and NAV steps, Python loops over dates, are the rest. Every vectorised variant spends under 0.6 ms on them.
+
+### Window length
+
+The development table's step 3 claims each window costs the same at any
+length. `python -m scripts.bench_ablation scaling` measures the signal step
+alone on a synthetic panel big enough to see it: 2,520 days × 500 stocks
+(116 month-ends), lookback and filter both set to the window length, month-ends
+only, median of 5 rounds.
+
+| Window (months) | 1 | 2 | 3 | 6 | 9 | 12 | 18 | 24 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| numpy two-pass, ms | 7.0 | 14.2 | 22.3 | 44.7 | 65.7 | 89.8 | 114.5 | 140.3 |
+| numpy running sums, ms | 1.63 | 1.69 | 1.71 | 1.68 | 1.70 | 1.62 | 1.45 | 1.33 |
+| C++ two-pass, ms | 2.9 | 6.0 | 10.2 | 21.0 | 35.1 | 47.2 | 71.9 | 94.9 |
+| C++ running sums, ms | 0.80 | 0.78 | 0.78 | 0.73 | 0.71 | 0.68 | 0.62 | 0.58 |
+
+Two-pass time grows in proportion to the window; running sums stay flat (they
+fall slightly at long windows, where fewer month-ends have a full window).
+
+**A layout bug found here.** The first scaling run had C++ running sums at
+2.2–2.5 ms, *slower* than numpy's 1.3–1.7 ms. The running sums were stored
+stock by stock, each stock's 2,521 sums contiguous. A month-end reads one day
+across all 500 stocks, so every read landed on a different cache line, 40 MB
+of sums in all. Storing them day by day, so one day's sums for all stocks are
+contiguous, made the C++ signal step 2.8–4.1× faster (0.58–0.80 ms) with
+bit-identical results: 96 sweep metrics, 96 signal vectors and 10,480 NAV
+points compared against the previous build, all equal. The two-pass windows
+still read stock by stock, where that layout is the right one. D-016.
+
+### Precision of running sums
+
+Running sums buy speed with precision. The variance is computed as
+`(Σr² − (Σr)²/n) / (n − 1)`; when the mean is large against the standard
+deviation, the two terms nearly cancel. `python -m scripts.bench_ablation
+precision` measures it: 252-day windows of returns with σ = 0.02 and a given
+mean, at a given position in the series (the running sums grow with it),
+against the exact variance computed in rational arithmetic (`fractions`).
+
+| \|mean\| / sd | Position | Running sums | Shifted running sums | Two-pass |
+|---:|---:|---:|---:|---:|
+| 0 | 252 | 1.0e-15 | 1.7e-16 | 1.3e-16 |
+| 0.05 | 2,520 | 1.4e-14 | 7.2e-15 | 6.9e-17 |
+| 1 | 25,200 | 1.1e-13 | 3.6e-13 | 7.7e-17 |
+| 10 | 25,200 | 1.4e-11 | 9.2e-14 | 6.3e-17 |
+| 100 | 25,200 | 5.7e-10 | 9.8e-14 | 4.1e-17 |
+| 1,000 | 2,520 | 1.7e-8 | 1.6e-13 | 3.7e-17 |
+| 1,000 | 25,200 | 1.3e-7 | 3.8e-13 | 2.9e-17 |
+
+Relative error of the variance. "Shifted" subtracts a constant near the mean
+before summing. The two-pass method stays at the last bit; running sums lose
+digits as the mean grows against the spread and as the sums grow along the
+panel. On the real data the ratio is small, median 0.037 and largest 0.15
+over all windows, and the running-sum signals agree with two-pass ones to
+3.2e-15 (volatility 1.6e-15). For daily stock returns over a few years the
+cancellation is harmless; for prices, cumulative series or decades of data,
+a shifted sum or Welford's update would be needed.
+
 ## Profiles
 
 Profiles are taken with macOS `sample` on the throughput loop only, attached

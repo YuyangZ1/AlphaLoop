@@ -348,3 +348,98 @@ TEST(BacktestSweep, EqualsOneRunPerParameterSet) {
   EXPECT_EQ(metrics.back().n_days, 0u);
   EXPECT_TRUE(std::isnan(metrics.back().sharpe));
 }
+
+// ---- Ablation variants -----------------------------------------------------
+// The speed-up ablation times other ways of computing the signals. They must
+// pick exactly what the production path picks.
+
+namespace {
+
+std::vector<StrategyParams> variant_grid() {
+  std::vector<StrategyParams> grid;
+  for (int lb : {1, 3}) {
+    StrategyParams s;
+    s.lookback_months = lb;
+    s.vol_filter_months = 4;
+    s.top_pct = 0.2;
+    s.min_universe_size = 10;
+    grid.push_back(s);
+  }
+  grid.back().skip_months = 0;
+  grid.back().vol_filter_pct = 0.0;
+  return grid;
+}
+
+const Variant kVariants[] = {
+    {WindowMethod::kPrefix, false},
+    {WindowMethod::kPrefix, true},
+    {WindowMethod::kDirect, false},
+    {WindowMethod::kDirect, true},
+};
+
+}  // namespace
+
+TEST(BacktestVariants, DirectWindowsEqualRunningSums) {
+  Panel p = random_panel(260, 30, 21);
+  p = with_close(p, 120, 4, kNaN);  // a gap inside some windows
+  for (std::size_t d = 0; d < p.days(); d += 7)
+    for (std::size_t a = 0; a < p.assets(); ++a) {
+      const double s = momentum_signal(p, d, a, 2, 1), sd = momentum_signal_direct(p, d, a, 2, 1);
+      const double v = filter_volatility(p, d, a, 3), vd = filter_volatility_direct(p, d, a, 3);
+      ASSERT_EQ(std::isnan(s), std::isnan(sd)) << d << " " << a;
+      ASSERT_EQ(std::isnan(v), std::isnan(vd)) << d << " " << a;
+      if (!std::isnan(s)) EXPECT_NEAR(sd, s, 1e-11 * std::abs(s));
+      if (!std::isnan(v)) EXPECT_NEAR(vd, v, 1e-11 * v);
+    }
+}
+
+TEST(BacktestVariants, EveryVariantPicksWhatProductionPicks) {
+  const Panel p = random_panel(320, 60, 22);
+  for (const StrategyParams& params : variant_grid()) {
+    const auto expected = build_positions(p, params);
+    ASSERT_FALSE(expected.empty());
+    for (const Variant& v : kVariants) {
+      const auto got = build_positions(p, params, Window{}, v);
+      ASSERT_EQ(got.size(), expected.size());
+      for (std::size_t i = 0; i < got.size(); ++i) {
+        EXPECT_EQ(got[i].day, expected[i].day);
+        EXPECT_EQ(got[i].weight, expected[i].weight);
+        EXPECT_EQ(got[i].assets, expected[i].assets);
+      }
+    }
+  }
+}
+
+TEST(BacktestVariants, EveryDayReadsTheSameRows) {
+  const Panel p = random_panel(200, 20, 23);
+  const StrategyParams params = variant_grid().front();
+  for (WindowMethod m : {WindowMethod::kPrefix, WindowMethod::kDirect}) {
+    const SignalRows a = compute_signals(p, params, Window{}, Variant{m, false});
+    const SignalRows b = compute_signals(p, params, Window{}, Variant{m, true});
+    EXPECT_EQ(a.days, b.days);
+    ASSERT_EQ(a.signal.size(), b.signal.size());
+    for (std::size_t i = 0; i < a.signal.size(); ++i) {
+      EXPECT_TRUE(a.signal[i] == b.signal[i] || (std::isnan(a.signal[i]) && std::isnan(b.signal[i])));
+      EXPECT_TRUE(a.vol[i] == b.vol[i] || (std::isnan(a.vol[i]) && std::isnan(b.vol[i])));
+    }
+  }
+}
+
+TEST(BacktestVariants, TimedSweepEqualsTheSweep) {
+  const Panel p = random_panel(300, 60, 24);
+  const auto grid = variant_grid();
+  const auto plain = sweep(p, grid, 5.0);
+  for (const Variant& v : kVariants) {
+    std::vector<StageTimes> times;
+    const auto timed = sweep_timed(p, grid, 5.0, v, times);
+    ASSERT_EQ(timed.size(), grid.size());
+    ASSERT_EQ(times.size(), grid.size());
+    for (std::size_t i = 0; i < grid.size(); ++i) {
+      EXPECT_EQ(timed[i].sharpe, plain[i].sharpe);
+      EXPECT_EQ(timed[i].n_days, plain[i].n_days);
+      EXPECT_GE(times[i].signal_ns, 0.0);
+      EXPECT_GE(times[i].portfolio_ns, 0.0);
+      EXPECT_GE(times[i].nav_ns, 0.0);
+    }
+  }
+}

@@ -1,6 +1,7 @@
 #include "alphaloop/backtest.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -53,20 +54,24 @@ Panel::Panel(std::size_t days, std::size_t assets, std::vector<double> close,
       log_ret_[a * days_ + d] = std::log(cur) - std::log(prev);
     }
   }
-  const std::size_t stride = days_ + 1;
-  run_log_.assign(assets_ * stride, 0.0);
-  run_ret_.assign(assets_ * stride, 0.0);
-  run_ret_sq_.assign(assets_ * stride, 0.0);
-  run_missing_.assign(assets_ * stride, 0);
-  for (std::size_t a = 0; a < assets_; ++a) {
-    const std::size_t base = a * stride;
-    for (std::size_t d = 0; d < days_; ++d) {
+  // Running sums are stored day by day (row d + 1 holds every asset's sum
+  // through day d), because they are read a whole rebalance day at a time:
+  // one row per window end, all assets in a row. Each asset's sum is still
+  // accumulated in day order, so the values do not depend on the layout.
+  const std::size_t rows = days_ + 1;
+  run_log_.assign(rows * assets_, 0.0);
+  run_ret_.assign(rows * assets_, 0.0);
+  run_ret_sq_.assign(rows * assets_, 0.0);
+  run_missing_.assign(rows * assets_, 0);
+  for (std::size_t d = 0; d < days_; ++d) {
+    const std::size_t prev = d * assets_, cur = (d + 1) * assets_;
+    for (std::size_t a = 0; a < assets_; ++a) {
       const double r = ret_[a * days_ + d], lr = log_ret_[a * days_ + d];
       const bool missing = std::isnan(r);
-      run_log_[base + d + 1] = run_log_[base + d] + (missing ? 0.0 : lr);
-      run_ret_[base + d + 1] = run_ret_[base + d] + (missing ? 0.0 : r);
-      run_ret_sq_[base + d + 1] = run_ret_sq_[base + d] + (missing ? 0.0 : r * r);
-      run_missing_[base + d + 1] = run_missing_[base + d] + (missing ? 1 : 0);
+      run_log_[cur + a] = run_log_[prev + a] + (missing ? 0.0 : lr);
+      run_ret_[cur + a] = run_ret_[prev + a] + (missing ? 0.0 : r);
+      run_ret_sq_[cur + a] = run_ret_sq_[prev + a] + (missing ? 0.0 : r * r);
+      run_missing_[cur + a] = run_missing_[prev + a] + (missing ? 1 : 0);
     }
   }
 
@@ -94,8 +99,7 @@ double quantile_linear(std::vector<double> values, double q) {
 
 Panel::WindowSums Panel::window_sums(std::size_t asset, std::size_t first,
                                      std::size_t last) const {
-  const std::size_t base = asset * (days_ + 1);
-  const std::size_t lo = base + first, hi = base + last + 1;
+  const std::size_t lo = first * assets_ + asset, hi = (last + 1) * assets_ + asset;
   return {run_missing_[hi] == run_missing_[lo], run_log_[hi] - run_log_[lo],
           run_ret_[hi] - run_ret_[lo], run_ret_sq_[hi] - run_ret_sq_[lo]};
 }
@@ -131,30 +135,95 @@ double filter_volatility(const Panel& p, std::size_t day, std::size_t asset, int
   return w.complete ? annualised_vol(w, len) : kNaN;
 }
 
-std::vector<Rebalance> build_positions(const Panel& p, const StrategyParams& params,
-                                       const Window& window) {
+double momentum_signal_direct(const Panel& p, std::size_t day, std::size_t asset,
+                              int lookback_months, int skip_months) {
+  const std::size_t len = std::size_t(lookback_months) * kTradingDaysPerMonth;
+  const std::size_t skip = std::size_t(skip_months) * kTradingDaysPerMonth;
+  if (len < 2 || day < skip || day - skip < len) return kNaN;
+  const std::size_t first = day - skip - len + 1;
+  const double* lr = p.log_ret_series(asset) + first;
+  double log_sum = 0.0;
+  for (std::size_t i = 0; i < len; ++i) log_sum += lr[i];
+  if (std::isnan(log_sum)) return kNaN;  // a missing return in the window
+  const double vol = sample_std(p.ret_series(asset) + first, len) *
+                     std::sqrt(double(kTradingDaysPerYear));
+  if (!(vol > 1e-6)) return kNaN;
+  return (std::exp(log_sum) - 1.0) / vol;
+}
+
+double filter_volatility_direct(const Panel& p, std::size_t day, std::size_t asset, int months) {
+  const std::size_t len = std::size_t(months) * kTradingDaysPerMonth;
+  if (len < 2 || day < len) return kNaN;
+  return sample_std(p.ret_series(asset) + (day - len + 1), len) *
+         std::sqrt(double(kTradingDaysPerYear));
+}
+
+SignalRows compute_signals(const Panel& p, const StrategyParams& params, const Window& window,
+                           const Variant& variant) {
   if (params.lookback_months < 1 || params.skip_months < 0 || params.vol_filter_months < 1)
     throw std::invalid_argument("lookback and filter windows must be at least one month");
-  std::vector<Rebalance> out;
+  const bool direct = variant.window == WindowMethod::kDirect;
   const std::size_t n_assets = p.assets();
+  auto fill_row = [&](std::size_t d, double* sig, double* vol) {
+    for (std::size_t a = 0; a < n_assets; ++a) {
+      sig[a] = direct ? momentum_signal_direct(p, d, a, params.lookback_months, params.skip_months)
+                      : momentum_signal(p, d, a, params.lookback_months, params.skip_months);
+      vol[a] = direct ? filter_volatility_direct(p, d, a, params.vol_filter_months)
+                      : filter_volatility(p, d, a, params.vol_filter_months);
+    }
+  };
+
+  SignalRows rows;
+  const std::size_t last = std::min(window.rebalance_last, p.days() ? p.days() - 1 : 0);
+  for (std::size_t d = window.rebalance_first; d < p.days() && d <= last; ++d)
+    if (p.month_end(d)) rows.days.push_back(d);
+  rows.signal.resize(rows.days.size() * n_assets);
+  rows.vol.resize(rows.days.size() * n_assets);
+
+  if (variant.every_day) {
+    // Full days x assets matrices, as the reference's rolling windows build,
+    // then the rebalance rows read from them.
+    std::vector<double> sig_all(p.days() * n_assets), vol_all(p.days() * n_assets);
+    for (std::size_t d = 0; d < p.days(); ++d)
+      fill_row(d, sig_all.data() + d * n_assets, vol_all.data() + d * n_assets);
+    for (std::size_t r = 0; r < rows.days.size(); ++r) {
+      const std::size_t d = rows.days[r];
+      std::copy_n(sig_all.data() + d * n_assets, n_assets, rows.signal.data() + r * n_assets);
+      std::copy_n(vol_all.data() + d * n_assets, n_assets, rows.vol.data() + r * n_assets);
+    }
+  } else {
+    for (std::size_t r = 0; r < rows.days.size(); ++r)
+      fill_row(rows.days[r], rows.signal.data() + r * n_assets, rows.vol.data() + r * n_assets);
+  }
+  return rows;
+}
+
+std::vector<Rebalance> build_positions(const Panel& p, const StrategyParams& params,
+                                       const Window& window) {
+  return build_positions(p, params, window, Variant{});
+}
+
+std::vector<Rebalance> build_positions(const Panel& p, const StrategyParams& params,
+                                       const Window& window, const Variant& variant) {
+  return select_positions(compute_signals(p, params, window, variant), p.assets(), params);
+}
+
+std::vector<Rebalance> select_positions(const SignalRows& rows, std::size_t n_assets,
+                                        const StrategyParams& params) {
+  std::vector<Rebalance> out;
   const std::size_t min_size = std::size_t(std::max(params.min_universe_size, 0));
-  std::vector<double> signal(n_assets), vol(n_assets);
   std::vector<std::size_t> cross, survivors;
   std::vector<double> scratch;
 
-  const std::size_t last = std::min(window.rebalance_last, p.days() ? p.days() - 1 : 0);
-  for (std::size_t d = window.rebalance_first; d < p.days() && d <= last; ++d) {
-    if (!p.month_end(d)) continue;
+  for (std::size_t row = 0; row < rows.days.size(); ++row) {
+    const std::size_t d = rows.days[row];
+    const double* signal = rows.signal.data() + row * n_assets;
+    const double* vol = rows.vol.data() + row * n_assets;
 
     // Names with both a signal and a filter volatility.
     cross.clear();
-    for (std::size_t a = 0; a < n_assets; ++a) {
-      signal[a] = momentum_signal(p, d, a, params.lookback_months, params.skip_months);
-      if (std::isnan(signal[a])) continue;
-      vol[a] = filter_volatility(p, d, a, params.vol_filter_months);
-      if (std::isnan(vol[a])) continue;
-      cross.push_back(a);
-    }
+    for (std::size_t a = 0; a < n_assets; ++a)
+      if (!std::isnan(signal[a]) && !std::isnan(vol[a])) cross.push_back(a);
     if (cross.size() < min_size) continue;
 
     // Low-volatility filter: drop names at or above the cutoff quantile.
@@ -316,6 +385,37 @@ std::vector<Metrics> sweep(const Panel& p, const std::vector<StrategyParams>& gr
     if (!any) { out.push_back(none); continue; }
     const auto daily = run_backtest(p, positions, cost_bps_per_side, window);
     out.push_back(daily.nav.size() < 2 ? none : compute_metrics(daily.nav));
+  }
+  return out;
+}
+
+std::vector<Metrics> sweep_timed(const Panel& p, const std::vector<StrategyParams>& grid,
+                                 double cost_bps_per_side, const Variant& variant,
+                                 std::vector<StageTimes>& times, const Window& window) {
+  using Clock = std::chrono::steady_clock;
+  auto ns = [](Clock::time_point a, Clock::time_point b) {
+    return double(std::chrono::duration_cast<std::chrono::nanoseconds>(b - a).count());
+  };
+  std::vector<Metrics> out;
+  out.reserve(grid.size());
+  times.assign(grid.size(), StageTimes{});
+  const Metrics none{kNaN, kNaN, kNaN, kNaN, kNaN, kNaN, kNaN, 0};
+  for (std::size_t i = 0; i < grid.size(); ++i) {
+    const auto t0 = Clock::now();
+    const SignalRows rows = compute_signals(p, grid[i], window, variant);
+    const auto t1 = Clock::now();
+    const auto positions = select_positions(rows, p.assets(), grid[i]);
+    const auto t2 = Clock::now();
+    bool any = false;
+    for (const Rebalance& r : positions) any = any || r.day >= window.backtest_first;
+    Metrics m = none;
+    if (any) {
+      const auto daily = run_backtest(p, positions, cost_bps_per_side, window);
+      if (daily.nav.size() >= 2) m = compute_metrics(daily.nav);
+    }
+    const auto t3 = Clock::now();
+    out.push_back(m);
+    times[i] = StageTimes{ns(t0, t1), ns(t1, t2), ns(t2, t3)};
   }
   return out;
 }
