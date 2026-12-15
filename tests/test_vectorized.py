@@ -131,6 +131,46 @@ def test_signals_match_reference_on_every_day(params, window):
         np.testing.assert_allclose(got, ref, rtol=1e-11)
 
 
+@pytest.mark.parametrize("params", PARAMS)
+@pytest.mark.parametrize("seed", [1, 7])
+def test_pandas_running_sums_match_rolling_on_every_day(seed, params):
+    """The ablation's pandas-prefix variant: its signals equal the reference's
+    on every day, and the reference's portfolio and NAV code then gives the
+    same picks and NAV."""
+    close = _panel(seed)
+    q = dict(V.PARAM_DEFAULTS, **params)
+    sig, vol = V.pandas_prefix_signals(V.prepare_pandas(close), params)
+    ref_sig = compute_risk_adjusted_momentum(close, q["lookback_months"], q["skip_months"])
+    ref_vol = compute_filter_volatility(close, q["vol_filter_months"])
+    for got, ref in ((sig, ref_sig), (vol, ref_vol)):
+        assert got.index.equals(ref.index) and got.columns.equals(ref.columns)
+        assert (got.isna().to_numpy() == ref.isna().to_numpy()).all()
+        np.testing.assert_allclose(got.to_numpy(), ref.to_numpy(), rtol=1e-11)
+    rpos, rbt = _reference(close, params)
+    pos = build_positions(sig, vol, top_pct=q["top_pct"], vol_filter_pct=q["vol_filter_pct"],
+                          max_weight=q["max_weight"], min_universe_size=q["min_universe_size"])
+    assert _picks(pos) == _picks(rpos)
+    _assert_same_backtest(run_backtest(pos, close, 5.0), rbt)
+
+
+def test_pandas_running_sums_guard_zero_volatility():
+    """A name whose price barely moves has volatility below the 1e-6 guard:
+    no signal, as in the reference, rather than a huge one."""
+    close = _panel(8)
+    close.iloc[:, 5] = 40.0 * (1.0 + 1e-10 * (np.arange(len(close)) % 2))
+    q = V.PARAM_DEFAULTS
+    sig, _ = V.pandas_prefix_signals(V.prepare_pandas(close))
+    ref = compute_risk_adjusted_momentum(close, q["lookback_months"], q["skip_months"])
+    assert ref.iloc[:, 5].isna().all()
+    assert sig.iloc[:, 5].isna().all()
+    assert np.isfinite(sig.to_numpy()[~np.isnan(sig.to_numpy())]).all()
+
+
+def test_pandas_running_sums_need_sorted_dates():
+    with pytest.raises(ValueError):
+        V.prepare_pandas(_panel(1).iloc[::-1])
+
+
 def test_direct_and_prefix_windows_agree():
     panel = V.prepare(_panel(5))
     _, sp, vp = V.signal_rows(panel, window="prefix")

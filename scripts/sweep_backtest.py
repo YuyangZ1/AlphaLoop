@@ -64,10 +64,10 @@ SWEEP_KEYS = {
 }
 # The ablation's variants, in display order (scripts/bench_ablation.py).
 ABLATION_VARIANTS = (
-    "A", "numpy-direct-all", "numpy-direct-me", "numpy-prefix-all", "numpy-prefix-me",
+    "A", "pandas-prefix-all", "numpy-direct-all", "numpy-direct-me", "numpy-prefix-all", "numpy-prefix-me",
     "cpp-direct-all", "cpp-direct-me", "cpp-prefix-all", "cpp-prefix-me",
 )
-SCALING_SERIES = ("numpy-direct", "numpy-prefix", "cpp-direct", "cpp-prefix")
+SCALING_SERIES = ("pandas-rolling", "pandas-prefix", "numpy-direct", "numpy-prefix", "cpp-direct", "cpp-prefix")
 REFERENCE, PRODUCTION = "A", "cpp-prefix-me"
 
 

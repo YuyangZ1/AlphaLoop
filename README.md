@@ -28,8 +28,8 @@ Every stage is built so that future data cannot leak into past decisions.
 
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
-- **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **272× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 20 ms.
-- **Where the speed-up comes from** — a controlled ablation varies one factor at a time across pandas, vectorised numpy and C++, two window algorithms and two schedules, each checked against the reference before it is timed. The 272× splits into 22.5× from leaving pandas' per-date loops, 3.8× from computing rebalance days only, and 3.1× from C++ over numpy; running-sum windows alone are 8–32× faster than two-pass ones. It also exposed a cache-unfriendly memory layout, fixed with bit-identical results.
+- **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **270× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 20 ms.
+- **Where the speed-up comes from** — a controlled ablation varies one factor at a time across pandas, vectorised numpy and C++, two window algorithms and two schedules, each checked against the reference before it is timed. The 270× splits into 1.5× from running-sum windows inside pandas, 14.6× from leaving pandas for vectorised numpy, 3.8× from computing rebalance days only, and 3.2× from C++ over numpy; against two-pass windows, running sums are 8.8–32× faster. It also exposed a cache-unfriendly memory layout, fixed with bit-identical results.
 - **Factor attribution** — daily returns regressed on the Fama-French five factors plus momentum with Newey-West standard errors (NumPy, matching statsmodels to 1e-14). Out of sample the strategy beat SPY by 6.3 points, with a momentum loading of 0.39 (t = 11): the gain comes from the exposure it was built to hold.
 - **Scheduled paper trading** — after every US close a GitHub Actions job runs the frozen strategy against an Alpaca paper account: at each month-end it rebuilds the portfolio from fresh bars with the research code itself (which reproduces the backtest's holdings name for name on the research data), sends the orders for the next open, and commits every order, fill and day's equity to a ledger branch. The running P&L against SPY is on the [live site](https://yuyangz1.github.io/AlphaLoop/#paper).
 - **Leakage-proof by design** — the out-of-sample slice sits behind an explicit lock (`acknowledge_lock=True`); strategy parameters are tuned on in-sample data only.
@@ -81,15 +81,16 @@ Every stage is built so that future data cannot leak into past decisions.
 | Implementation | Per parameter set | 96-set sweep |
 |---|---:|---:|
 | pandas reference | 57 ms | 5.5 s |
-| vectorised numpy, same algorithm as the kernel | 0.66 ms | 63 ms |
+| vectorised numpy, same algorithm as the kernel | 0.67 ms | 64 ms |
 | **AlphaLoop C++ kernel** | **0.21 ms** | **20 ms** |
 
 | Step (one change at a time) | Faster by |
 |---|---:|
-| pandas → vectorised numpy, every day | 22.5× |
+| Running-sum windows, still in pandas | 1.5× |
+| pandas → vectorised numpy, same algorithm | 14.6× |
 | Signals on rebalance days only | 3.8× |
-| numpy → C++, same algorithm | 3.1× |
-| **Total** | **272×** |
+| numpy → C++, same algorithm | 3.2× |
+| **Total** | **270×** |
 
 <sub>Full pipeline per set (signal, monthly portfolio, daily NAV, metrics) on the in-sample panel, 375 days × 464 tickers · Apple M1, single thread · median of 9 interleaved rounds. Every variant matches the reference on all 96 sets before it is timed: no differing pick over 664 rebalances, NAV within 1e-14. The full 3-factor table, window-length scaling and a precision study are in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md#where-the-speed-up-comes-from-the-ablation).</sub>
 

@@ -91,25 +91,28 @@ export default {
 
     // ---- Ablation: one change at a time -------------------------------------
     const steps = [
-      { label: "Leave pandas", sub: "same days, vectorised numpy", value: ratio("A", "numpy-prefix-all") },
-      { label: "Month-ends only", sub: "numpy, every day → rebalance days", value: ratio("numpy-prefix-all", "numpy-prefix-me") },
-      { label: "numpy → C++", sub: "same algorithm, same days", value: ratio("numpy-prefix-me", "cpp-prefix-me") },
+      { label: "Running sums", sub: "in pandas", value: ratio("A", "pandas-prefix-all") },
+      { label: "pandas → numpy", sub: "same algorithm", value: ratio("pandas-prefix-all", "numpy-prefix-all") },
+      { label: "Month-ends", sub: "rebalance days only", value: ratio("numpy-prefix-all", "numpy-prefix-me") },
+      { label: "numpy → C++", sub: "same algorithm", value: ratio("numpy-prefix-me", "cpp-prefix-me") },
     ];
     const stepCard = card("Where the speed-up comes from",
       h("p", { class: "card-note", text: `Each step changes one thing. The steps multiply to ${times(speedup)}.` }));
+    const times1 = (x) => `${num(x, 1)}×`;
     barChart(stepCard, {
       items: steps,
-      format: times,
+      format: times1,
+      narrowLabelWidth: 118,
       color: "var(--series-1)",
       valueHeader: "Faster by",
       seriesName: "faster than the step before",
-      label: `Speed-up by step: ${steps.map((x) => `${x.label} ${times(x.value)}`).join(", ")}`,
+      label: `Speed-up by step: ${steps.map((x) => `${x.label} ${times1(x.value)}`).join(", ")}`,
       tableCaption: "Show values",
     });
 
     const algo = [
       { label: "numpy", sub: "month-ends", value: ratio("numpy-direct-me", "numpy-prefix-me") },
-      { label: "C++", sub: "month-ends (production)", value: ratio("cpp-direct-me", "cpp-prefix-me") },
+      { label: "C++", sub: "month-ends", value: ratio("cpp-direct-me", "cpp-prefix-me") },
       { label: "numpy", sub: "every day", value: ratio("numpy-direct-all", "numpy-prefix-all") },
       { label: "C++", sub: "every day", value: ratio("cpp-direct-all", "cpp-prefix-all") },
     ];
@@ -118,6 +121,7 @@ export default {
     barChart(algoCard, {
       items: algo,
       format: times,
+      narrowLabelWidth: 118,
       color: "var(--series-1)",
       accent: 1,
       valueHeader: "Faster by",
@@ -167,7 +171,9 @@ export default {
           return `On a ${int(sc.panel.days)}-day by ${int(sc.panel.assets)}-stock panel, two-pass windows grow with the window: ` +
             `the C++ signal step takes ${num(sc.signal_ms["cpp-direct"][0], 1)} ms at ${sc.lookback_months[0]} month and ` +
             `${num(sc.signal_ms["cpp-direct"][i], 0)} ms at ${m}. Running sums stay near ${num(sc.signal_ms["cpp-prefix"][i], 1)} ms ` +
-            `at any length. The full grid of ${speed.grid_sets} sets takes ${int(Math.round(gridMs))} ms, about ${num(gridPyS, 0)} s in pandas.`;
+            `at any length. pandas' rolling windows are flat too, about ${num(sc.signal_ms["pandas-rolling"][i], 0)} ms for every day: ` +
+            `they are already incremental, so pandas is slow for other reasons. The full grid of ${speed.grid_sets} sets takes ` +
+            `${int(Math.round(gridMs))} ms, about ${num(gridPyS, 0)} s in pandas.`;
         })() })),
       card("Why in-sample only",
         h("p", { text:
