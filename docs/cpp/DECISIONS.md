@@ -348,3 +348,57 @@ already below the cost of building the panel. A dead rule from the first
 version, "the return into the first day of the slice counts as zero", was
 removed: mutation testing showed it could never change a result, because
 nothing is held before the first rebalance (TESTING.md, run 5).
+
+## D-016 · Separating the speed-up: variants of the kernel, and day-major running sums
+**Date:** 2026-12-15 · **Status:** accepted
+
+**Decision.** The kernel can run in four variants beside production: two-pass
+or running-sum windows, on every day or on month-ends only
+(`Variant`, `compute_signals`, `select_positions` and `sweep_timed` in
+`backtest.hpp`; `run_variant` and `sweep_timed` in the Python module).
+Production keeps running sums on month-ends; `build_positions` is now
+`select_positions(compute_signals(..., Variant{}))`. A vectorised numpy
+version of the pipeline (`backtest/vectorized.py`) has the same variants.
+`scripts/bench_ablation.py` times all of them against the pandas reference.
+
+**Why.** The first comparison (D-015, 260×) set the reference against the
+finished kernel, which differs in language, window method and signal days at
+once. A single number cannot say how much each contributes, and "C++ is 260×
+faster than Python" would be the wrong reading of it. Varying one factor at a
+time shows the split (BENCHMARKS.md, the ablation): 22.5× from leaving pandas'
+per-date loops, 3.8× from computing month-ends only, 3.1× from C++ over
+vectorised numpy; running sums alone are 8–32×.
+
+**Why a numpy version.** Without it the language step would compare C++ with
+pandas, which also differs in its per-date Python loops. Vectorised numpy is
+the fair comparison for C++: the same algorithm, no Python loop per date.
+
+**Why the variants must agree before they are timed.** A variant that is fast
+because it skips work, or reads the wrong day, would make the table wrong.
+`bench_ablation grid` checks every variant against the reference on all 96
+sets (picks exactly, NAV to 1e-12) and stops on a difference. Tests do the
+same on random panels with gaps (`tests/test_vectorized.py`,
+`BacktestVariants.*`), and compare numpy signals with the reference's on
+every day, not only month-ends.
+
+**Why day-major running sums.** The running sums were stored stock by stock
+((days + 1) values per stock). A rebalance day reads one day across all
+stocks, so each read was a different cache line; on a 2,520 × 500 panel the
+C++ running-sum signals were slower than numpy's. They are now stored day by
+day ((days + 1) × stocks, one day's stocks contiguous): 2.8–4.1× faster on
+that panel, unchanged on the in-sample panel (0.21 ms per set), and
+bit-identical results, since each sum adds the same values in the same order.
+Returns stay stock by stock, which is what the two-pass windows read.
+
+**Precision, measured.** D-015 argued the running-sum variance loses little
+because the mean is small against the spread. Measured against exact
+rational arithmetic, its relative error is 1e-15 to 1e-14 in that regime,
+and on the real panel the largest mean/sd over any window is 0.15, where
+signals agree with two-pass ones to 3.2e-15. The error reaches 1e-7 at mean/sd
+of 1,000 over long panels; that would need a shifted sum or Welford's update,
+not needed for daily returns (BENCHMARKS.md, precision).
+
+**Not included.** A pandas variant with running sums: pandas' rolling sums are
+already incremental, so there is no slower window method to remove. Threads:
+every timing is single-threaded so the language comparison is like for like.
+

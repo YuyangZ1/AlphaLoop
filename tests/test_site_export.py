@@ -125,6 +125,10 @@ def test_committed_sweep_data_passes_the_content_check(sweep_payload):
 
     check_sweep_payload(sweep_payload)
     assert sweep_payload["parity"]["pick_mismatches"] == 0
+    # The headline pair is the ablation's reference and production rows.
+    rows = {v["key"]: v for v in sweep_payload["ablation"]["variants"]}
+    assert sweep_payload["speed"]["python_ms_per_set"] == round(rows["A"]["ms_per_set"], 2)
+    assert sweep_payload["speed"]["kernel_ms_per_set"] == round(rows["cpp-prefix-me"]["ms_per_set"], 3)
     assert sweep_payload["window"]["end"] <= json.loads((SITE_DATA / "strategy.json").read_text())["split"]["is_end"]
 
 
@@ -139,6 +143,19 @@ def test_committed_sweep_data_passes_the_content_check(sweep_payload):
         pytest.param(lambda p: p["speed"].pop("machine"), "speed must have", id="incomplete speed"),
         pytest.param(lambda p: p["chosen"].update(top_pct=0.33), "not on the grid", id="chosen off the grid"),
         pytest.param(lambda p: p["cells"][1][1].update(sharpe="high"), "not a number", id="non-numeric metric"),
+        pytest.param(lambda p: p.pop("ablation"), "ablation is missing", id="no ablation"),
+        pytest.param(lambda p: p["ablation"].update(prices=[1.0]), "unexpected keys", id="extra ablation key"),
+        pytest.param(lambda p: p["ablation"]["variants"].pop(), "variants must be exactly", id="missing variant"),
+        pytest.param(lambda p: p["ablation"]["variants"][0].update(close=190.1), "unexpected keys",
+                     id="extra variant field"),
+        pytest.param(lambda p: p["ablation"]["variants"][2]["stage_ms"].update(signal=-1), "positive time",
+                     id="negative time"),
+        pytest.param(lambda p: p["ablation"]["variants"][2].update(ms_per_set="fast"), "positive time",
+                     id="non-numeric time"),
+        pytest.param(lambda p: p["ablation"]["scaling"]["signal_ms"]["cpp-prefix"].pop(), "does not match",
+                     id="short scaling series"),
+        pytest.param(lambda p: p["ablation"]["scaling"]["panel"].update(tickers=["AAPL"]), "unexpected keys",
+                     id="extra scaling panel field"),
     ],
 )
 def test_sweep_content_check_rejects_bad_payloads(sweep_payload, mutate, match):

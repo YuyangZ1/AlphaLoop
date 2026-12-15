@@ -223,6 +223,12 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .metrics td:nth-child(2) { color: var(--pearl); font-weight: 600; }
 .metrics td:nth-child(3) { color: var(--text-secondary); }
 .metrics tr:last-child th, .metrics tr:last-child td { border-bottom: 0; }
+.metrics--variants th, .metrics--variants td { padding: 7px 0 7px 14px; white-space: nowrap; }
+.metrics--variants th:first-child { padding-left: 0; }
+.metrics--variants th:nth-child(2), .metrics--variants th:nth-child(3), .metrics--variants td:nth-child(2), .metrics--variants td:nth-child(3) { color: var(--text-secondary); font-weight: 400; text-align: left; }
+.metrics--variants td:nth-child(7) { color: var(--text-primary); font-weight: 600; }
+.metrics--variants tr.is-chosen th, .metrics--variants tr.is-chosen td:nth-child(8) { color: var(--pearl); font-weight: 600; }
+.table-scroll--open { max-height: none; border: 0; }
 
 .rebalance-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .rebalance-list button { font: inherit; font-size: 13px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.35; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--text-secondary); background: rgba(245, 243, 238, 0.03); border: 1px solid var(--hairline); }

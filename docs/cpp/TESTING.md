@@ -15,12 +15,12 @@ run worth keeping. Newest results at the top of each table.
 | `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
 | `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
 | `SpeedTest.*` | `cpp/tests/test_book_session.cpp` | The in-browser speed test runs both books on the benchmark flow and they produce the same trades |
-| `Backtest*.*` | `cpp/tests/test_backtest.cpp` | The backtest kernel (D-015): input checks and returns (`BacktestPanel`); pandas-exact quantiles, including a value where numpy's interpolation rounds differently (`BacktestQuantile`); the signal against its formula, its warm-up, gaps, zero volatility, and no look-ahead into future or skipped prices (`BacktestSignal`); month-end rebalances, the volatility filter then the ranking, ties at the cut-off, the weight cap, the minimum universe and the rebalance window (`BacktestPositions`); NAV, drift and costs against a hand calculation, as in the Python tests (`BacktestRun`); metrics on a known NAV (`BacktestMetrics`); a sweep equals one run per parameter set (`BacktestSweep`) |
+| `Backtest*.*` | `cpp/tests/test_backtest.cpp` | The backtest kernel (D-015): input checks and returns (`BacktestPanel`); pandas-exact quantiles, including a value where numpy's interpolation rounds differently (`BacktestQuantile`); the signal against its formula, its warm-up, gaps, zero volatility, and no look-ahead into future or skipped prices (`BacktestSignal`); month-end rebalances, the volatility filter then the ranking, ties at the cut-off, the weight cap, the minimum universe and the rebalance window (`BacktestPositions`); NAV, drift and costs against a hand calculation, as in the Python tests (`BacktestRun`); metrics on a known NAV (`BacktestMetrics`); a sweep equals one run per parameter set (`BacktestSweep`); the ablation's variants (D-016): two-pass windows equal running sums on every day of a panel with gaps, every variant picks what production picks, every-day signals read the same rows, and the timed sweep equals the sweep (`BacktestVariants`) |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **91 tests** — 2 smoke, 19 × 2 matching,
+and `OrderBook` (optimized). Total: **95 tests** — 2 smoke, 19 × 2 matching,
 5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test,
-20 backtest kernel.
+24 backtest kernel.
 
 The kernel is also checked against the Python reference from Python
 (`tests/test_kernel.py`, [../TESTING.md](../TESTING.md)): the same picks and
@@ -66,6 +66,9 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-15 | ablation (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 95/95 pass | — | — | — |
+| 2026-12-15 | ablation (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 95/95 pass, no sanitizer reports | — | — | — |
+| 2026-12-15 | ablation, day-major running sums (uncommitted) | Release, against a build of `main` | — | — | Bit-identical on 96 sweep metrics, 96 signal vectors, 10,480 NAV points | — | — | — |
 | 2026-12-06 | backtest kernel (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 91/91 pass | — | — | — |
 | 2026-12-06 | backtest kernel (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 91/91 pass, no sanitizer reports | — | — | — |
 | 2026-12-06 | backtest kernel (uncommitted) | `ubuntu:24.04`, GCC 13.3 and Clang 18.1, Release, `-Werror` | 20,000 | 17 per book | 90/90 pass with each compiler (before the tie test was added) | — | — | — |
@@ -122,6 +125,7 @@ data):
 | Sharpe ratio | Largest difference 2.1e-14 |
 | Published in-sample backtest (`data/strategy/backtest_is.parquet`) | Reproduced: same picks, NAV within 2.2e-16 |
 | Published out-of-sample backtest, rebalances and backtest restricted to the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` do | Reproduced: same picks, NAV within 4.4e-16 |
+| The ablation's 8 variants (numpy and C++, two-pass and running sums, every day and month-ends), all 96 sets | Identical picks; NAV within 3.7e-15 (2026-12-15) |
 
 The first comparison differed in the last bit of one quantile, from a fused
 multiply-add (D-015); the kernel source has been compiled with
@@ -132,6 +136,29 @@ multiply-add (D-015); the kernel source has been compiled with
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 6 — 2026-12-15, the ablation's variants (95 tests)**
+
+Mutants target the new code in `cpp/src/backtest.cpp`: the two-pass
+functions, the every-day path and the day-major running sums. Each was built
+as the test binary and the Python module a second after the previous write,
+and the run checked that both were relinked; then `ctest` and
+`tests/test_vectorized.py` plus `tests/test_kernel.py`.
+
+| Mutant | Bug planted | GoogleTest | Python |
+|---|---|---|---|
+| V1 | Two-pass momentum window opens a day late | killed | survived |
+| V2 | Two-pass filter window opens a day late | killed | survived |
+| V3 | Two-pass volatility reads one day late | killed | killed |
+| V4 | Every-day path copies the wrong row | killed | killed |
+| V5 | Day-major window ends one day early | killed | killed |
+| V6 | Running sums read with the old row stride | killed | killed |
+
+**Score: 6/6 killed.** V1 and V2 change only the first day a window is full;
+`DirectWindowsEqualRunningSums` checks every day of the panel and catches
+them, while the Python tests of the C++ variants compare month-ends. The same
+bug in the numpy version first survived its suite and led to a new test
+(see [../TESTING.md](../TESTING.md), run 6).
 
 **Run 5 — 2026-12-06, backtest kernel (91 tests)**
 

@@ -78,8 +78,9 @@ class Panel {
  private:
   std::size_t days_, assets_;
   std::vector<double> close_, ret_, log_ret_;
-  // Per asset, days + 1 entries: entry d sums returns into days 0..d-1
-  // (missing returns count as zero, and are counted in run_missing_).
+  // (days + 1) x assets, day-major: row d sums each asset's returns into days
+  // 0..d-1 (missing returns count as zero, and are counted in run_missing_).
+  // Day-major because a rebalance day reads one row across all assets.
   std::vector<double> run_log_, run_ret_, run_ret_sq_;
   std::vector<std::uint32_t> run_missing_;
   std::vector<std::uint8_t> month_end_;
@@ -115,6 +116,47 @@ struct Window {
 
 std::vector<Rebalance> build_positions(const Panel& p, const StrategyParams& params,
                                        const Window& window = {});
+
+// ---- Variants, for the speed-up ablation (docs/cpp/BENCHMARKS.md) ----------
+//
+// The production path computes each window from running sums, and only on
+// rebalance days. The ablation measures what each of those choices is worth
+// by switching them off one at a time. Every variant must produce the same
+// picks as the production path; only the time differs.
+
+enum class WindowMethod {
+  kPrefix,  // a window is a difference of running sums: O(1) per window
+  kDirect,  // a window is summed from its returns, two-pass: O(window length)
+};
+
+struct Variant {
+  WindowMethod window = WindowMethod::kPrefix;
+  // Compute the signal and the filter volatility for every day and asset, as
+  // the pandas reference's rolling matrices do, then read the rebalance days.
+  bool every_day = false;
+};
+
+// The same quantities as momentum_signal and filter_volatility, each window
+// summed directly from its returns (sample standard deviation, two-pass).
+double momentum_signal_direct(const Panel& p, std::size_t day, std::size_t asset,
+                              int lookback_months, int skip_months);
+double filter_volatility_direct(const Panel& p, std::size_t day, std::size_t asset, int months);
+
+// Signal and filter volatility on each candidate rebalance day (month-ends in
+// the window), row-major: row r holds all assets for days[r].
+struct SignalRows {
+  std::vector<std::size_t> days;
+  std::vector<double> signal, vol;
+};
+SignalRows compute_signals(const Panel& p, const StrategyParams& params, const Window& window,
+                           const Variant& variant);
+
+// The portfolio rules of build_positions applied to precomputed signals.
+std::vector<Rebalance> select_positions(const SignalRows& rows, std::size_t assets,
+                                        const StrategyParams& params);
+
+std::vector<Rebalance> build_positions(const Panel& p, const StrategyParams& params,
+                                       const Window& window, const Variant& variant);
 
 struct DailyResult {
   std::vector<std::size_t> day;
@@ -154,5 +196,16 @@ RunResult run_strategy(const Panel& p, const StrategyParams& params,
 // n_days = 0 and NaN metrics instead of an exception.
 std::vector<Metrics> sweep(const Panel& p, const std::vector<StrategyParams>& grid,
                            double cost_bps_per_side, const Window& window = {});
+
+// Time spent in each stage of one parameter set, in nanoseconds.
+struct StageTimes {
+  double signal_ns = 0, portfolio_ns = 0, nav_ns = 0;
+};
+
+// sweep() with a variant, timing each stage of each set (steady_clock).
+// `times` receives one entry per set.
+std::vector<Metrics> sweep_timed(const Panel& p, const std::vector<StrategyParams>& grid,
+                                 double cost_bps_per_side, const Variant& variant,
+                                 std::vector<StageTimes>& times, const Window& window = {});
 
 }  // namespace alphaloop::backtest
