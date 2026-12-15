@@ -125,7 +125,7 @@ data):
 | Sharpe ratio | Largest difference 2.1e-14 |
 | Published in-sample backtest (`data/strategy/backtest_is.parquet`) | Reproduced: same picks, NAV within 2.2e-16 |
 | Published out-of-sample backtest, rebalances and backtest restricted to the out-of-sample window as `strategy.run --oos` and `backtest.run --oos` do | Reproduced: same picks, NAV within 4.4e-16 |
-| The ablation's 8 variants (numpy and C++, two-pass and running sums, every day and month-ends), all 96 sets | Identical picks; NAV within 3.7e-15 (2026-12-15) |
+| The ablation's 9 variants (pandas with running sums; numpy and C++, two-pass and running sums, every day and month-ends), all 96 sets | Identical picks; NAV within 3.7e-15 (2026-12-15) |
 
 The first comparison differed in the last bit of one quantile, from a fused
 multiply-add (D-015); the kernel source has been compiled with

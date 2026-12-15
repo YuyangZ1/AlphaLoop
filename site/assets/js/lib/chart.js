@@ -227,7 +227,9 @@ function separateEndLabels(root) {
 //
 // opts: { items: [{ label, sub?, value }], format(v), color, label, seriesName,
 //         accent?: index of the bar to draw in the accent colour, others muted,
-//         tableCaption, valueHeader }
+//         tableCaption, valueHeader,
+//         narrowLabelWidth?: label column on narrow screens (default 96 px,
+//         without the sub-labels; when set, sub-labels are kept) }
 // ---------------------------------------------------------------------------
 export function barChart(container, opts) {
   const { items, format } = opts;
@@ -249,7 +251,7 @@ export function barChart(container, opts) {
   function draw(width) {
     plot.querySelector("svg")?.remove();
     const narrow = width < 560;
-    const labelW = narrow ? 96 : 250;
+    const labelW = narrow ? (opts.narrowLabelWidth || 96) : 250;
     const m = { left: labelW, right: 76 };
     const x = linearScale([0, max], [m.left, width - m.right]);
     const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": opts.label, class: "chart-svg" });
@@ -260,7 +262,7 @@ export function barChart(container, opts) {
       const g = svg("g", { class: "bar", tabindex: "0", role: "img", "aria-label": `${it.label}: ${format(it.value)}` }, root);
       const name = svg("text", { x: 0, y: yy + 11, class: "bar-label" }, g);
       name.textContent = it.label;
-      if (it.sub && !narrow) {
+      if (it.sub && (!narrow || opts.narrowLabelWidth)) {
         const sub = svg("text", { x: 0, y: yy + 27, class: "bar-sub" }, g);
         sub.textContent = it.sub;
       }

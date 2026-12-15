@@ -344,3 +344,64 @@ def run_pipeline(close_wide: pd.DataFrame, params: Mapping | None = None,
         index=pd.DatetimeIndex(panel.dates[out["day"]], name="date"),
     )
     return pos_df, result
+
+
+# ---- pandas with running sums (the ablation's one-change step) --------------
+#
+# The reference's signals with one change: each rolling window is a difference
+# of running sums (cumsum) instead of pandas' rolling sum and std. The
+# portfolio and the NAV stay the reference's pandas code. Next to the reference
+# it isolates the window method inside pandas; next to the numpy variant on
+# every day it isolates the language. As in the numpy and C++ variants, the
+# running sums depend only on the panel, so they are built once.
+
+@dataclass
+class PandasRunning:
+    """Running sums through each day (inclusive), as DataFrames shaped like
+    the panel. A missing return adds 0 and is counted in `missing`."""
+    log: pd.DataFrame
+    ret: pd.DataFrame
+    sq: pd.DataFrame
+    missing: pd.DataFrame
+
+
+def prepare_pandas(close_wide: pd.DataFrame) -> PandasRunning:
+    if not close_wide.index.is_monotonic_increasing:
+        raise ValueError("close_wide must be sorted by date")
+    log_ret = np.log(close_wide).diff()
+    ret = close_wide.pct_change(fill_method=None)
+    missing = ret.isna()
+    ret0 = ret.fillna(0.0)
+    return PandasRunning(
+        log=log_ret.where(~missing, 0.0).cumsum(),
+        ret=ret0.cumsum(),
+        sq=(ret0 * ret0).cumsum(),
+        missing=missing.astype(np.int64).cumsum(),
+    )
+
+
+def _pandas_window_vol(run: PandasRunning, length: int):
+    """(log sum, annualised vol) of the `length` returns ending on each day;
+    NaN where the window is not full or holds a missing return."""
+    complete = (run.missing - run.missing.shift(length)) == 0
+    ret_sum = run.ret - run.ret.shift(length)
+    sq_sum = run.sq - run.sq.shift(length)
+    var = (sq_sum - ret_sum * ret_sum / float(length)) / float(length - 1)
+    vol = np.sqrt(var.clip(lower=0.0)) * SQRT_YEAR
+    log_sum = run.log - run.log.shift(length)
+    return log_sum.where(complete), vol.where(complete)
+
+
+def pandas_prefix_signals(run: PandasRunning, params: Mapping | None = None):
+    """(signal, filter_vol) DataFrames, as compute_risk_adjusted_momentum and
+    compute_filter_volatility return them, from running sums."""
+    p = _params(params)
+    L = p["lookback_months"] * DAYS_PER_MONTH
+    S = p["skip_months"] * DAYS_PER_MONTH
+    F = p["vol_filter_months"] * DAYS_PER_MONTH
+    log_sum, mom_vol = _pandas_window_vol(run, L)
+    mom_ret = np.exp(log_sum.shift(S)) - 1.0
+    mom_vol = mom_vol.shift(S)
+    signal = mom_ret / mom_vol.where(mom_vol > 1e-6, other=np.nan)
+    _, filter_vol = _pandas_window_vol(run, F)
+    return signal, filter_vol

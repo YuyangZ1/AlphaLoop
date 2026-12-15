@@ -151,86 +151,107 @@ them (D-016). Each variant runs the whole pipeline for one parameter set:
 | Factor | Levels |
 |---|---|
 | Language | pandas (the reference), numpy (vectorised, `backtest/vectorized.py`), C++ (the kernel) |
-| Window method | two-pass (each window summed, then its squared deviations: O(window) per window); running sums (prefix sums built once per panel: O(1) per window) |
+| Window method | pandas' rolling windows (updated incrementally); two-pass (each window summed, then its squared deviations: O(window) per window); running sums (prefix sums built once per panel: O(1) per window) |
 | Signal days | every day, as the reference does; month-ends only |
 
-pandas is not split by window method: its rolling sums are already updated
-incrementally, O(1) per day. What it pays for is computing every day and the
-Python loops in the portfolio and NAV steps.
+The pandas variant with running sums (`pandas_prefix_signals`) is the
+reference with one change: its windows are differences of cumulative sums
+instead of `rolling`. The portfolio and NAV steps are the reference's own
+code. It is what makes the first step of the chain below a one-factor change.
 
 **Agreement first.** Before anything is timed, every variant runs all 96
 sets on the real in-sample panel and must reproduce the reference: 0
-differing picks over 664 rebalances and 75,269 positions for all 8 variants,
+differing picks over 664 rebalances and 75,269 positions for all 9 variants,
 NAV within 3.7e-15.
 
 **Method.** `python -m scripts.bench_ablation grid --rounds 9`. One thread
 (`OMP`, `OPENBLAS`, `MKL`, `VECLIB` and `NUMEXPR` thread counts set to 1
-before numpy loads). Per-panel preparation is timed separately and not
-included per set (numpy direct 1.4 ms, numpy running sums 4.7 ms, C++ 2.5 ms
-for the whole panel, once). One warm-up round, then 9 rounds; within a round
-the variants run in rotated order, so slow periods spread across them. Each
-cell is the median of the 9 rounds, over all 96 sets, divided by 96. Stage
-times are measured inside each run: signal, portfolio, NAV and metrics.
-Apple M1, Python 3.13.9, pandas 2.2.3, numpy 2.5.5; load average about 3.
+before numpy loads). One warm-up round, then 9 rounds; within a round the
+variants run in rotated order, so slow periods spread across them. Each cell
+is the median of the 9 rounds, over all 96 sets, divided by 96. Stage times
+are measured inside each run: signal, portfolio, NAV and metrics. Apple M1,
+Python 3.13.9, pandas 2.2.3, numpy 2.5.5; load average 1.7–3.1.
+
+Work that depends only on the panel is done once and kept out of the per-set
+time: the running sums (pandas 5.4 ms, numpy 4.3 ms, C++ 2.3 ms per panel)
+and the returns (numpy two-pass 1.6 ms). The reference, as written,
+recomputes its returns inside every set; that work alone takes 1.1 ms, about
+2% of its 56.9 ms, so leaving it in changes the first step below from 1.48×
+to 1.51×.
 
 **2026-12-15 — milliseconds per parameter set**
 
 | Language | Windows | Signal days | Signal | Portfolio | NAV | **Total** | vs pandas |
 |---|---|---|---:|---:|---:|---:|---:|
-| pandas | rolling (incremental) | every day | 27.08 | 14.67 | 15.29 | **57.15** | 1× |
-| numpy | two-pass | every day | 81.50 | 0.33 | 0.28 | **82.13** | 0.7× |
-| numpy | two-pass | month-ends | 4.68 | 0.30 | 0.29 | **5.31** | 11× |
-| numpy | running sums | every day | 2.05 | 0.24 | 0.23 | **2.54** | 23× |
-| numpy | running sums | month-ends | 0.18 | 0.22 | 0.25 | **0.661** | 86× |
-| C++ | two-pass | every day | 44.58 | 0.12 | 0.05 | **44.75** | 1.3× |
-| C++ | two-pass | month-ends | 2.47 | 0.10 | 0.04 | **2.61** | 22× |
-| C++ | running sums | every day | 1.24 | 0.09 | 0.05 | **1.39** | 41× |
-| C++ | running sums | month-ends | 0.07 | 0.10 | 0.04 | **0.210** | **272×** |
+| pandas | rolling (incremental) | every day | 26.95 | 14.49 | 15.21 | **56.90** | 1× |
+| pandas | running sums | every day | 8.46 | 13.95 | 15.06 | **37.66** | 1.5× |
+| numpy | two-pass | every day | 81.56 | 0.31 | 0.29 | **82.23** | 0.7× |
+| numpy | two-pass | month-ends | 5.20 | 0.30 | 0.34 | **5.88** | 9.7× |
+| numpy | running sums | every day | 2.09 | 0.24 | 0.23 | **2.57** | 22× |
+| numpy | running sums | month-ends | 0.18 | 0.22 | 0.26 | **0.672** | 85× |
+| C++ | two-pass | every day | 44.21 | 0.11 | 0.04 | **44.49** | 1.3× |
+| C++ | two-pass | month-ends | 2.45 | 0.09 | 0.04 | **2.61** | 22× |
+| C++ | running sums | every day | 1.27 | 0.10 | 0.04 | **1.43** | 40× |
+| C++ | running sums | month-ends | 0.07 | 0.10 | 0.04 | **0.211** | **270×** |
 
-Across the 9 rounds, the slowest variants (pandas, and two-pass on every
-day) stayed within 3% of their medians. The fast ones spread more, since a
-short interruption weighs more on a 20 ms grid: up to +16% for production
-C++ and −12% to +29% for numpy running sums. Between separate runs, numpy rows
-moved by up to about 18% (numpy running sums on month-ends: 0.66–0.78 ms over three runs), C++ rows by under 4%.
+Across the 9 rounds, pandas, the two-pass rows on every day and C++ two-pass
+stayed within 4% of their medians. The fast rows spread more, since a short
+interruption weighs more on a 20–60 ms grid: numpy running sums on month-ends
+−14% to +28%, production C++ −2% to +42% (one slow round). Between separate
+runs, numpy rows moved by up to about 18%, C++ rows by under 4%.
 
-**One change at a time.** The 272× splits into three steps that multiply:
+**One change at a time.** The 270× splits into four steps that multiply:
 
-| Step | From → to | Faster by |
-|---|---|---:|
-| Leave pandas | pandas → numpy running sums, every day | 22.5× |
-| Month-ends only | numpy, every day → month-ends | 3.8× |
-| numpy → C++ | same algorithm, same days | 3.1× |
-| **Product** | | **272×** |
+| Step | From → to | The one change | Faster by |
+|---|---|---|---:|
+| 1 | pandas rolling → pandas running sums | window method, inside pandas | 1.51× |
+| 2 | pandas → numpy, running sums, every day | language | 14.6× |
+| 3 | numpy, every day → month-ends | days computed | 3.83× |
+| 4 | numpy → C++, running sums, month-ends | language | 3.18× |
+| | **Product** | | **270×** |
+
+An earlier version of this table had three steps, its first from the pandas
+reference straight to numpy with running sums (22×). That step changed the
+language and the window method together; the pandas variant with running
+sums was added to split it.
 
 And the window method alone, same language and days:
 
 | | Month-ends | Every day |
 |---|---:|---:|
-| numpy: two-pass ÷ running sums | 8.0× | 32× |
-| C++: two-pass ÷ running sums | 12.4× | 32× |
+| numpy: two-pass ÷ running sums | 8.8× | 32× |
+| C++: two-pass ÷ running sums | 12.4× | 31× |
+| pandas: rolling ÷ running sums | — | 1.51× (signal step alone 3.2×) |
 
 Findings:
-- **The algorithm matters more than the language.** A two-pass window costs O(window) per stock per day; running sums cost one subtraction. With the same language and days, running sums are 8–32× faster; with the same algorithm and days, C++ is 3.1× faster than vectorised numpy.
-- **The language without the algorithm is slow.** numpy with two-pass windows on every day is *slower* than pandas (82 vs 57 ms), because pandas' rolling sums are already incremental. C++ with two-pass windows on every day is only 1.3× faster. This matches the first port in the development table (step 1, 12×), which already computed month-ends only.
-- **pandas' cost is spread over the pipeline.** Its signal step is 47% of its time; the portfolio and NAV steps, Python loops over dates, are the rest. Every vectorised variant spends under 0.6 ms on them.
+- **Inside pandas, the window method matters little.** Rolling windows are already incremental, so running sums only make the signal step 3.2× faster (27.0 → 8.5 ms) and the whole set 1.5×. The portfolio and NAV steps, 29 ms of Python loops over dates, are untouched.
+- **Leaving pandas is the largest single step, 14.6×.** With the same algorithm on the same days, the vectorised portfolio and NAV take 0.47 ms instead of 29.0 ms (62×), and the signal step 2.1 ms instead of 8.5 ms (4×).
+- **Against a slow window method, the algorithm matters more than the language.** With two-pass windows, numpy on every day is slower than pandas (82 vs 57 ms) and C++ is only 1.3× faster. Switching to running sums makes either 8.8–32× faster; C++ over vectorised numpy, same algorithm and days, is 3.2×.
+- **Computing rebalance days only** saves 3.8× once windows are cheap, and 14–17× with two-pass windows, where every skipped day skips a full window.
 
 ### Window length
 
 The development table's step 3 claims each window costs the same at any
 length. `python -m scripts.bench_ablation scaling` measures the signal step
 alone on a synthetic panel big enough to see it: 2,520 days × 500 stocks
-(116 month-ends), lookback and filter both set to the window length, month-ends
-only, median of 5 rounds.
+(116 month-ends), lookback and filter both set to the window length, median
+of 5 rounds. numpy and C++ compute month-ends only; pandas computes every
+day, as the reference does.
 
 | Window (months) | 1 | 2 | 3 | 6 | 9 | 12 | 18 | 24 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| numpy two-pass, ms | 7.0 | 14.2 | 22.3 | 44.7 | 65.7 | 89.8 | 114.5 | 140.3 |
-| numpy running sums, ms | 1.63 | 1.69 | 1.71 | 1.68 | 1.70 | 1.62 | 1.45 | 1.33 |
-| C++ two-pass, ms | 2.9 | 6.0 | 10.2 | 21.0 | 35.1 | 47.2 | 71.9 | 94.9 |
-| C++ running sums, ms | 0.80 | 0.78 | 0.78 | 0.73 | 0.71 | 0.68 | 0.62 | 0.58 |
+| pandas rolling, every day, ms | 98.5 | 98.1 | 97.6 | 96.7 | 96.8 | 99.0 | 97.4 | 94.8 |
+| pandas running sums, every day, ms | 66.8 | 66.4 | 67.0 | 65.7 | 64.9 | 64.6 | 64.5 | 64.2 |
+| numpy two-pass, ms | 7.0 | 14.2 | 21.9 | 45.4 | 63.0 | 86.0 | 112.9 | 138.7 |
+| numpy running sums, ms | 1.48 | 1.58 | 1.59 | 1.57 | 1.50 | 1.43 | 1.47 | 1.38 |
+| C++ two-pass, ms | 2.9 | 6.1 | 10.4 | 21.0 | 35.1 | 48.0 | 73.3 | 96.8 |
+| C++ running sums, ms | 0.81 | 0.81 | 0.79 | 0.74 | 0.71 | 0.68 | 0.62 | 0.57 |
 
 Two-pass time grows in proportion to the window; running sums stay flat (they
 fall slightly at long windows, where fewer month-ends have a full window).
+pandas' rolling windows are flat as well, which confirms that they are
+incremental: pandas' cost is in computing every day and in its Python loops,
+not in the window length.
 
 **A layout bug found here.** The first scaling run had C++ running sums at
 2.2–2.5 ms, *slower* than numpy's 1.3–1.7 ms. The running sums were stored

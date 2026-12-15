@@ -224,6 +224,7 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-15 | Kernel section, four-step chain: headless Chrome over the DevTools protocol, 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors and no overflow at either width. Tiles read 270×, 3.2×, 0, < 1e-15; the step chart 1.5× / 14.6× / 3.8× / 3.2×; the table lists ten rows with production highlighted; the window-length note includes pandas' rolling time. Fixed at 420 px, both present since the previous release: bar labels cut off at the 96 px label column, and the window chart's sub-labels dropped, leaving "numpy, C++, numpy, C++" (`barChart` takes `narrowLabelWidth`, which keeps sub-labels); the variants table showed three of eight columns (stage columns now hidden on narrow screens, cells wrap). The earlier `--window-size=420` screenshots looked cropped on the right because headless Chrome lays out at a wider minimum width; the mobile viewport shows the page fits |
 | 2026-12-15 | Kernel section with the ablation: headless Chrome at 1400 px, built with `scripts/build_site.py` | No errors. Tiles read 272×, 3.1×, 0, < 1e-15; the step chart 23× / 3.8× / 3.1×, the window chart 8.0× / 12× / 32× / 32×; the table lists the nine variants with production highlighted. Fixed: side by side, the two charts were narrow enough to drop their sub-labels, leaving "numpy, C++, numpy, C++"; each now has a full row. A fourth note left an orphan card; its text moved into the table's caption. Engineering tiles read 95 C++ and 290 Python tests |
 | 2026-12-15 | `sweep.json` export with the ablation | Agreement check on all 96 sets before writing: 0 differing picks, NAV within 6.4e-16; ablation from the 9-round run (all 8 variants: 0 differing picks) |
 | 2026-12-07 | Scheduled paper trading deployed (PR #16; CI run 47784855948 on the PR, deploy skipped; run 47785321279 on `main`) | All five checks pass on both runs; the Site job's new "Paper-trading data" step ran in both. On `main` the deploy job started at 09:00:23, after the last test job (09:00:19). Live: nine sections numbered 01–09, no errors; `paper.json` (not started), `engineering.json` (180 unit), `paper.js`, `app.js` and the architecture diagram identical to the repository; the section shows "Scheduled" |
@@ -252,6 +253,11 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-15 — One change per step** (branch `fix/ablation-pandas-step`)
+- The step chart's first step, pandas to numpy with running sums, changed the language and the window method together. It is now two steps, through a pandas variant with running sums: 1.5× and 14.6×. The table gains that row; the headline is 270× from the new run.
+- The window-length note adds pandas' rolling time, flat at any length.
+- Narrow screens: `barChart` accepts `narrowLabelWidth` and then keeps sub-labels; both ablation charts use it. The variants table hides its stage columns below 560 px and lets cells wrap.
 
 **2026-12-15 — Where the speed-up comes from** (branch `feat/speedup-ablation`)
 - Kernel section: tiles for the speed-up and for C++ over vectorised numpy (replacing the grid-time tile, now in a note); a chart of the three steps that multiply to the speed-up; a chart of running sums against two-pass windows; a table of all nine variants with stage times; a note on window length. "Where the speed comes from" is replaced by these, and it no longer says returns are stored stock by stock for the running sums.

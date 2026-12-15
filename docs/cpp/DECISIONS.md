@@ -358,20 +358,28 @@ or running-sum windows, on every day or on month-ends only
 `backtest.hpp`; `run_variant` and `sweep_timed` in the Python module).
 Production keeps running sums on month-ends; `build_positions` is now
 `select_positions(compute_signals(..., Variant{}))`. A vectorised numpy
-version of the pipeline (`backtest/vectorized.py`) has the same variants.
+version of the pipeline (`backtest/vectorized.py`) has the same variants, and
+a pandas variant changes only the reference's windows, to running sums.
 `scripts/bench_ablation.py` times all of them against the pandas reference.
 
 **Why.** The first comparison (D-015, 260×) set the reference against the
 finished kernel, which differs in language, window method and signal days at
 once. A single number cannot say how much each contributes, and "C++ is 260×
 faster than Python" would be the wrong reading of it. Varying one factor at a
-time shows the split (BENCHMARKS.md, the ablation): 22.5× from leaving pandas'
-per-date loops, 3.8× from computing month-ends only, 3.1× from C++ over
-vectorised numpy; running sums alone are 8–32×.
+time shows the split (BENCHMARKS.md, the ablation): 270× = 1.51× (running
+sums inside pandas) × 14.6× (pandas → numpy) × 3.83× (month-ends only) ×
+3.18× (numpy → C++); against two-pass windows, running sums are 8.8–32×.
 
 **Why a numpy version.** Without it the language step would compare C++ with
 pandas, which also differs in its per-date Python loops. Vectorised numpy is
 the fair comparison for C++: the same algorithm, no Python loop per date.
+
+**Why a pandas variant with running sums.** The first version of the chain
+went from the reference straight to numpy with running sums, which changes
+the language and the window method in one step. The pandas variant keeps the
+reference's code except the windows, so the chain changes one factor per
+step. It showed that the window method matters little inside pandas (1.5×),
+since pandas' rolling windows are already incremental.
 
 **Why the variants must agree before they are timed.** A variant that is fast
 because it skips work, or reads the wrong day, would make the table wrong.
@@ -398,7 +406,7 @@ signals agree with two-pass ones to 3.2e-15. The error reaches 1e-7 at mean/sd
 of 1,000 over long panels; that would need a shifted sum or Welford's update,
 not needed for daily returns (BENCHMARKS.md, precision).
 
-**Not included.** A pandas variant with running sums: pandas' rolling sums are
-already incremental, so there is no slower window method to remove. Threads:
+**Not included.** A pandas variant with two-pass windows: pandas never
+computed windows that way, so it would measure code nobody wrote. Threads:
 every timing is single-threaded so the language comparison is like for like.
 

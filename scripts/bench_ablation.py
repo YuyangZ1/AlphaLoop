@@ -13,6 +13,11 @@ every set of the in-sample sweep grid:
 
     A        pandas reference, as written (rolling windows on every day,
              Python loops for the portfolio and the NAV)
+    pandas-prefix-all
+             the reference with one change: windows from running sums
+             (cumsum differences) instead of rolling; portfolio and NAV are
+             the reference's code. A -> this isolates the window method in
+             pandas; this -> numpy-prefix-all isolates the language
     numpy    four variants: window "direct" (each window summed from its
              returns) or "prefix" (a difference of running sums), on every
              day or on month-ends only; vectorized portfolio and NAV
@@ -69,6 +74,7 @@ STAGES = ("signal", "portfolio", "nav")
 # (key, language, window, every_day). A is the reference as written.
 VARIANTS = [
     ("A", "pandas", "rolling", True),
+    ("pandas-prefix-all", "pandas", "prefix", True),
     ("numpy-direct-all", "numpy", "direct", True),
     ("numpy-direct-me", "numpy", "direct", False),
     ("numpy-prefix-all", "numpy", "prefix", True),
@@ -86,11 +92,16 @@ def _q(p: dict) -> dict:
 
 # ---- The reference, timed by stage -------------------------------------------------
 
-def reference_run(close: pd.DataFrame, p: dict):
+def reference_run(close: pd.DataFrame, p: dict, running: V.PandasRunning | None = None):
+    """The reference pipeline; with `running`, its signals come from running
+    sums (pandas-prefix-all) and everything after them is unchanged."""
     q = _q(p)
     t0 = time.perf_counter()
-    sig = compute_risk_adjusted_momentum(close, q["lookback_months"], q["skip_months"])
-    vol = compute_filter_volatility(close, q["vol_filter_months"])
+    if running is None:
+        sig = compute_risk_adjusted_momentum(close, q["lookback_months"], q["skip_months"])
+        vol = compute_filter_volatility(close, q["vol_filter_months"])
+    else:
+        sig, vol = V.pandas_prefix_signals(running, q)
     t1 = time.perf_counter()
     pos = build_positions(sig, vol, top_pct=q["top_pct"], vol_filter_pct=q["vol_filter_pct"],
                           max_weight=q["max_weight"], min_universe_size=q["min_universe_size"])
@@ -106,6 +117,7 @@ def reference_run(close: pd.DataFrame, p: dict):
 def check_agreement(close: pd.DataFrame, grid: list[dict]) -> dict:
     """Every variant on every set against the reference. Stops on a difference."""
     np_panel = V.prepare(close, prefix=True)
+    pd_running = V.prepare_pandas(close)
     k = kernel._require()
     k_panel = kernel.make_panel(close)
     out = {"sets": len(grid), "variants": len(VARIANTS) - 1, "rebalances": 0,
@@ -116,7 +128,11 @@ def check_agreement(close: pd.DataFrame, grid: list[dict]) -> dict:
         out["rebalances"] += rpos["date"].nunique()
         out["position_rows"] += len(rpos)
         for key, lang, window, every_day in VARIANTS[1:]:
-            if lang == "numpy":
+            if lang == "pandas":
+                pos, bt, _, _ = reference_run(close, p, pd_running)
+                got = list(zip(pd.to_datetime(pos["date"]), pos["ticker"], pos["weight"]))
+                nav = bt["nav"].to_numpy()
+            elif lang == "numpy":
                 pos, bt = V.run_pipeline(close, p, COST_BPS, window=window, every_day=every_day,
                                          panel=np_panel)
                 got = list(zip(pos["date"], pos["ticker"], pos["weight"]))
@@ -143,8 +159,9 @@ def time_variant(key, lang, window, every_day, close, grid, np_panels, k_panel, 
     stages = np.zeros(3)
     t = time.perf_counter()
     if lang == "pandas":
+        running = np_panels["pandas"] if window == "prefix" else None
         for p in grid:
-            stages += reference_run(close, p)[3]
+            stages += reference_run(close, p, running)[3]
     elif lang == "numpy":
         panel = np_panels[window]
         for p in grid:
@@ -159,6 +176,10 @@ def time_prep(close: pd.DataFrame, rounds: int) -> dict:
     """Per-panel work, outside the per-set times."""
     out = {}
     for name, fn in (
+        # The reference recomputes its returns inside every set (part of A's
+        # time); this is that work alone, for comparison.
+        ("pandas-returns", lambda: (np.log(close).diff(), close.pct_change(fill_method=None))),
+        ("pandas-prefix", lambda: V.prepare_pandas(close)),
         ("numpy-direct", lambda: V.prepare(close, prefix=False)),
         ("numpy-prefix", lambda: V.prepare(close, prefix=True)),
         ("cpp", lambda: kernel.make_panel(close)),
@@ -183,7 +204,8 @@ def run_grid(rounds: int) -> dict:
     agreement = check_agreement(close, grid)
     print(f"  agreement: {agreement}", file=sys.stderr)
 
-    np_panels = {"direct": V.prepare(close, prefix=False), "prefix": V.prepare(close, prefix=True)}
+    np_panels = {"direct": V.prepare(close, prefix=False), "prefix": V.prepare(close, prefix=True),
+                 "pandas": V.prepare_pandas(close)}
     k_panel = kernel.make_panel(close)
     k_params = [kernel.make_params(p) for p in grid]
     walls = {v[0]: [] for v in VARIANTS}
@@ -236,18 +258,39 @@ def synthetic_panel(days: int, assets: int, seed: int = 0) -> pd.DataFrame:
 
 
 def run_scaling(rounds: int, days: int = 2520, assets: int = 500) -> dict:
-    """Signal-stage time per set against the window length, month-ends only.
+    """Signal-stage time per set against the window length.
 
     Lookback and filter windows both set to L months (skip 1), so a direct
-    window costs about 2L, a prefix window a constant."""
+    window costs about 2L, a prefix window a constant. numpy and C++ on
+    month-ends only; pandas on every day, as the reference computes it, with
+    rolling windows and with running sums."""
     close = synthetic_panel(days, assets)
     np_panels = {"direct": V.prepare(close, prefix=False), "prefix": V.prepare(close, prefix=True)}
     k = kernel._require()
     k_panel = kernel.make_panel(close)
     months = [1, 2, 3, 6, 9, 12, 18, 24]
+    pd_running = V.prepare_pandas(close)
     out = {"panel": {"days": days, "assets": assets,
                      "month_ends": int(np_panels["prefix"].month_end.sum())},
            "lookback_months": months, "signal_ms": {}}
+    for key in ("pandas-rolling", "pandas-prefix"):
+        series = []
+        for m in months:
+            p = dict(V.PARAM_DEFAULTS, lookback_months=m, vol_filter_months=m)
+            ts = []
+            for r in range(rounds + 1):
+                t = time.perf_counter()
+                if key == "pandas-rolling":
+                    compute_risk_adjusted_momentum(close, m, p["skip_months"])
+                    compute_filter_volatility(close, m)
+                else:
+                    V.pandas_prefix_signals(pd_running, p)
+                dt = time.perf_counter() - t
+                if r > 0:
+                    ts.append(dt)
+            series.append(round(statistics.median(ts) * 1e3, 4))
+        out["signal_ms"][key] = series
+        print(f"  {key}: {series}", file=sys.stderr)
     for lang in ("numpy", "cpp"):
         for window in ("direct", "prefix"):
             key = f"{lang}-{window}"
