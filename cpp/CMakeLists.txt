@@ -53,6 +53,10 @@ add_executable(itch_stats tools/itch_stats.cpp)
 target_link_libraries(itch_stats PRIVATE alphaloop_itch)
 target_compile_options(itch_stats PRIVATE ${ALPHALOOP_WARNINGS})
 
+add_executable(itch_survey tools/itch_survey.cpp)
+target_link_libraries(itch_survey PRIVATE alphaloop_itch alphaloop_engine)
+target_compile_options(itch_survey PRIVATE ${ALPHALOOP_WARNINGS})
+
 # ---- Tests ----------------------------------------------------------------
 if(ALPHALOOP_BUILD_TESTS)
   include(FetchContent)

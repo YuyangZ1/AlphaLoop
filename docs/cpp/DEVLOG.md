@@ -19,6 +19,29 @@ Entry template:
 
 ---
 
+## 2026-12-16 — Real exchange data, step 2: survey of the books
+**Stage:** roadmap   **Branch:** feat/itch-book-survey
+
+### Done
+- `cpp/tools/itch_survey.cpp`: tracks every live order of the day and, per instrument and side, measures the price span over the day, the widest span resting at once, and the window the engine's growth rule would reach; sub-penny prices; live orders at the peak; distances from the best price; the memory the engine's arrays would take. Aggregates only.
+- D-019: what the survey found, and the change to the book it leads to (step 3).
+
+### Verified
+- The feed is consistent before any book is built: 0 unknown order references in executions, cancels, deletes and replaces; 0 reused references; 0 executions or cancels larger than the order; 0 live orders at the end of the day.
+- Peak 1,742,866 live orders (15:57:46); largest book AAPL, 42,774. 8,695 instruments had orders (17,389 sides).
+- `itch_survey` builds with `-Werror`; the full day under ASan + UBSan (19 min) gives the same figures with no report. C++ suite unchanged, 117/117.
+
+### Issues / learnings
+- **The engine as it is cannot hold real books.** 6,185 of 17,389 sides would exceed the 4,194,304-level window, because stub quotes at $199,999.99 or below a cent rest beside orders near the market. Generated flow never had them.
+- **Its next-best scan would stall.** When the best level empties, the engine walks level by level; 4,276 times the next best was more than a million levels away.
+- **Nearly everything happens near the touch.** 99.43% of new orders are within 1,024 levels of their side's best, 99.99% within 65,536; 0.008% are more than a million away. A dense window near the touch with far prices kept apart fits this.
+- **Prices at or above $1 are always whole cents** (0 exceptions in 191.9 million adds), so a level index of cents above $1 and 1/10,000 below is exact.
+
+### Next
+- Step 3: the new level storage (D-019) and the event operations the replay needs (add without matching, reduce, delete, replace), tested against `MapOrderBook` and the reference model.
+
+---
+
 ## 2026-12-16 — Real exchange data, step 1: the ITCH reader
 **Stage:** roadmap   **Branch:** feat/itch-parser
 

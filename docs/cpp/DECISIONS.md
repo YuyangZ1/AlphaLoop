@@ -519,3 +519,61 @@ needs 11.2 GB of free disk and the laptop has little to spare; step 6 times
 the book separately from decompression, so the reader's speed does not limit
 the book's measurement. A parsing library: none is small and current, and
 the format is short enough to implement from its tables and test fully.
+
+---
+
+## D-019 · Books for real data: a window near the touch, far prices kept apart
+**Date:** 2026-12-16 · **Status:** accepted (implemented in step 3)
+
+**Context.** The engine keeps each side's price levels in one tick-indexed
+array that grows to cover every price that has rested on it and never shrinks
+(D-009), up to `kMaxWindowTicks` (4,194,304) levels. Step 2 measured the
+books of 30 January 2019 against that design with `cpp/tools/itch_survey.cpp`,
+which tracks every live order and replays the engine's growth rule.
+
+**What the survey found.**
+- The feed is consistent: 0 modifications of unknown orders, 0 reused order
+  references, 0 executions or cancels larger than the order, and every order
+  gone by the end of the day. Peak: 1,742,866 live orders at 15:57:46; the
+  largest book, AAPL, held 42,774.
+- **Stub quotes.** 6,185 of the day's 17,389 book sides would exceed the
+  window: a market maker's quote at $199,999.99 (the largest price the format
+  allows) or at a fraction of a cent rests on the same side as orders near the
+  market, often all day. The widest span of prices resting at the same time is
+  $199,999.99, so a window that could shrink would not help either. The
+  arrays all books would need come to about 325 TiB.
+- **Almost all activity is near the touch.** Measured in levels (cent ticks
+  at or above $1, 1/10,000 below), 99.43% of new orders are within 1,024
+  levels of their side's best price and 99.99% within 65,536; 15,716 of
+  191.8 million (0.008%) are more than a million away.
+- **The next-best scan is a trap.** When the best level empties, the engine
+  walks the array level by level to the next non-empty one. 4,276 times in
+  the day that next level was more than a million levels away.
+- **Ticks.** No price at or above $1 has a fraction of a cent (Reg NMS);
+  718,627 add orders below $1 do. Only 5,495 of 8,695 books are whole cents
+  throughout, because stub bids below a cent sit in the others.
+
+**Decision.** Change the book's level storage, keeping its interface,
+priority rules and the `MapOrderBook` baseline:
+1. **Level index instead of raw ticks.** A price maps to
+   `p < $1 ? p : 10,000 + (p − $1) / $0.01` in 1/10,000 units: exact for every
+   price the feed carries, monotonic, and 100× fewer levels above $1.
+2. **A dense window near the touch, a sorted map beyond it.** Levels within a
+   bounded window around the best price live in the array; levels outside it
+   live in an ordered map. The window may move with the market; levels that
+   fall outside move to the map and back.
+3. **A bitmap of non-empty levels in the window,** so the next best price is
+   found a 64-level word at a time; past the window, it is the map's first
+   entry.
+
+New orders and the best price stay in the array in all but a few hundredths
+of a percent of cases, so the fast path is unchanged for real flow; stub
+quotes cost a map insert, once.
+
+**Alternatives.**
+- Replay with `MapOrderBook` (a sorted map per side): correct, and kept as the
+  reference the rebuilt books are compared against, but it gives up the
+  array's speed on every message, not just on stub quotes.
+- Raise `kMaxWindowTicks`: the widest span needs 20 million levels even with
+  the level index (320 MB per side), across 17,389 sides.
+- Drop orders far from the market: the books would no longer equal NASDAQ's.
