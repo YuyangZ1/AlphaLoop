@@ -19,6 +19,53 @@ Entry template:
 
 ---
 
+## 2026-12-16 — Real exchange data, step 1: the ITCH reader
+**Stage:** roadmap   **Branch:** feat/itch-parser
+
+### Done
+- `cpp/include/alphaloop/itch.hpp`: ITCH 5.0 decoding into structs, dispatched to a compile-time handler, and `StreamParser`, which frames a stream fed in chunks of any size. Strict: every message's length is checked against its type. D-018.
+- `cpp/include/alphaloop/itch_file.hpp`, `cpp/src/itch_file.cpp`: reading a sample file, gzip decompressed as it is read (zlib, concatenated members, CRC and length checked).
+- `cpp/tools/itch_stats.cpp`: counts by type and structure checks for a whole day; `--json` writes the aggregate counts, `--symbol` counts one instrument's messages.
+- 22 GoogleTest cases (`Itch*`), total 117. CMake: library `alphaloop_itch` (needs zlib) and tool `itch_stats`.
+
+### Verified
+- The full day, 30 January 2019: 368,366,634 messages in 11,245,883,092 bytes, 8,713 instruments, 363,118,215 of them book messages (A F E C X D U). Every message has its type's length; the day opens at 03:03:59.687 with the start-of-messages event and closes at 20:05:00 with the end-of-messages event as its last message; system hours 04:00, market hours 09:30 to 16:00; no timestamp goes backwards; no stock message names an unknown locate code.
+- The totals equal what three independent parsers report for this file; AAPL's 1,656,597 book messages equals what one reports.
+- Read and parse: 18.6 s for the day, 19.8 M messages/s and 603 MB/s decompressed, 3 MB peak memory (Release, one thread, including decompression; the book is timed separately in step 6).
+- Release 117/117 with `-Werror`; ASan + UBSan 117/117, and the full day under the sanitizers (120 s) with no report. Mutation run 7: 11/11 killed ([TESTING.md](TESTING.md)).
+
+### Issues / learnings
+- **The specification's tables do not survive text extraction.** Several rows were split, which gave wrong lengths for five types (D, L, J, h, I). The lengths in the code are the tables' field offsets plus lengths, and the real day confirms them: every one of 368 million messages had its type's length.
+- **A repeated directory entry is not an error.** One locate code (CFG-D, a preferred share) was sent again at 05:16 with the same symbol. The check now separates a re-sent entry from a locate code reassigned to another symbol, which would be an error.
+- **The largest price on the book is $199,999.99**, a quote placed as far from the market as the format allows. Step 2 measures how far prices spread within each book, because the engine's tick-indexed levels have a limited window.
+
+### Next
+- Step 2: measure the books before changing the engine: price ranges per side, sub-dollar prices, resting orders at the peak, order reference range, and the memory one book per instrument would take.
+
+---
+
+## 2026-12-16 — Real exchange data, step 0: the data
+**Stage:** roadmap   **Branch:** feat/itch-parser
+
+### Done
+- Chose NASDAQ's public TotalView-ITCH 5.0 sample for 30 January 2019 (D-017) and downloaded it to `data/itch/`, which is now gitignored, together with any file named like an ITCH sample.
+- Read the ITCH 5.0 specification: big-endian integers, prices as integers with four implied decimals (largest 200,000.0000), nanosecond timestamps, and one stock locate code per instrument for the day. A book can be rebuilt from seven message types (add, add with MPID, executed, executed with price, cancel, delete, replace); trade, cross and broken-trade messages do not change the book.
+
+### Verified
+- Size: 4,764,426,091 bytes, as in the directory listing. The checksum file listed beside it returns 404, so it could not be used.
+- `gzip -t` over the whole file: CRC-32 and length check pass (16 s).
+- The decompressed stream starts as the specification says: a 2-byte big-endian length, then a 12-byte start-of-messages system event (`S`, code `O`), then 39-byte stock directory messages, the first for `A`.
+- `git status --ignored` lists `data/itch/` as ignored; nothing from it can be staged.
+
+### Issues / learnings
+- The 2025–2026 sample files are 8–17 GB compressed, which is why an older day was chosen: the laptop has 29 GB free disk and 8 GB of memory. The day is read compressed as a stream, never uncompressed to disk.
+- gzip stores the uncompressed size modulo 2^32, so `gzip -l` cannot give the true size of a file this large; the parser will count it.
+
+### Next
+- Step 1: a streaming ITCH parser in C++, tested on generated messages so CI needs no data file; message counts by type for the whole day.
+
+---
+
 ## 2026-12-15 — Where the speed-up comes from (ablation)
 **Stage:** roadmap   **Branch:** feat/speedup-ablation
 

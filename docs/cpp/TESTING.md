@@ -16,11 +16,12 @@ run worth keeping. Newest results at the top of each table.
 | `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
 | `SpeedTest.*` | `cpp/tests/test_book_session.cpp` | The in-browser speed test runs both books on the benchmark flow and they produce the same trades |
 | `Backtest*.*` | `cpp/tests/test_backtest.cpp` | The backtest kernel (D-015): input checks and returns (`BacktestPanel`); pandas-exact quantiles, including a value where numpy's interpolation rounds differently (`BacktestQuantile`); the signal against its formula, its warm-up, gaps, zero volatility, and no look-ahead into future or skipped prices (`BacktestSignal`); month-end rebalances, the volatility filter then the ranking, ties at the cut-off, the weight cap, the minimum universe and the rebalance window (`BacktestPositions`); NAV, drift and costs against a hand calculation, as in the Python tests (`BacktestRun`); metrics on a known NAV (`BacktestMetrics`); a sweep equals one run per parameter set (`BacktestSweep`); the ablation's variants (D-016): two-pass windows equal running sums on every day of a panel with gaps, every variant picks what production picks, every-day signals read the same rows, and the timed sweep equals the sweep (`BacktestVariants`) |
+| `Itch*.*` | `cpp/tests/test_itch.cpp` | The ITCH 5.0 reader (D-018), on messages built byte by byte from the specification's tables, so no sample file is needed: big-endian fields, the 48-bit timestamp, every message length, each decoded type's fields (the largest price and share count, 8-byte cross shares, symbols with inner spaces), unknown types and wrong lengths rejected (`ItchDecode`); a stream decodes the same whether fed whole, a byte at a time or in 200 random chunkings, a stream cut anywhere but a message boundary fails, impossible frame lengths fail, and an error names the message and byte (`ItchStream`); plain and gzip files in any chunk size, concatenated gzip members, a truncated or corrupt gzip file rejected, and a gzip day parsed end to end (`ItchFile`) |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **95 tests** — 2 smoke, 19 × 2 matching,
+and `OrderBook` (optimized). Total: **117 tests** — 2 smoke, 19 × 2 matching,
 5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test,
-24 backtest kernel.
+24 backtest kernel, 22 ITCH reader.
 
 The kernel is also checked against the Python reference from Python
 (`tests/test_kernel.py`, [../TESTING.md](../TESTING.md)): the same picks and
@@ -66,6 +67,10 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-16 | ITCH reader (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror` | 20,000 | 17 per book | 117/117 pass | — | — | — |
+| 2026-12-16 | ITCH reader (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 117/117 pass, no sanitizer reports | — | — | — |
+| 2026-12-16 | ITCH reader (uncommitted) | Debug + ASan/UBSan, `itch_stats` on the full 30 January 2019 day | — | — | 368,366,634 messages, all structure checks pass, no sanitizer reports | — | — | 120 s |
+| 2026-12-16 | ITCH reader (uncommitted) | Release, `itch_stats` on the full day, against published counts | — | — | 368,366,634 messages and 11,245,883,092 bytes, as three other parsers report; AAPL 1,656,597 book messages, as one reports | — | — | 19 s |
 | 2026-12-15 | ablation (uncommitted) | Release `-O3`, Apple Clang 16 | 20,000 | 17 per book | 95/95 pass | — | — | — |
 | 2026-12-15 | ablation (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 95/95 pass, no sanitizer reports | — | — | — |
 | 2026-12-15 | ablation, day-major running sums (uncommitted) | Release, against a build of `main` | — | — | Bit-identical on 96 sweep metrics, 96 signal vectors, 10,480 NAV points | — | — | — |
@@ -136,6 +141,28 @@ multiply-add (D-015); the kernel source has been compiled with
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 7 — 2026-12-16, the ITCH reader (117 tests)**
+
+Mutants target `cpp/include/alphaloop/itch.hpp` and `cpp/src/itch_file.cpp`;
+run against `Itch*`. Each was built a second after the previous write, and the
+run checked that the test binary was relinked.
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| I1 | The 48-bit timestamp's high half shifted by 24 instead of 32 | killed |
+| I2 | Add-order price read four bytes early | killed |
+| I3 | Cross-trade shares read as 4 bytes instead of 8 | killed |
+| I4 | Printable flag inverted | killed |
+| I5 | Delete message length 20 instead of 19 | killed |
+| I6 | A frame carried over between chunks takes the whole next chunk | killed |
+| I7 | A stream ending inside a length prefix accepted | killed |
+| I8 | The framing loop stops one byte early | killed |
+| I9 | Replace reads the new reference as the old one | killed |
+| I10 | A second gzip member not read | killed |
+| I11 | A truncated gzip file accepted | killed |
+
+**Score: 11/11 killed.**
 
 **Run 6 — 2026-12-15, the ablation's variants (95 tests)**
 
