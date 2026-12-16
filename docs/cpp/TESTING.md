@@ -67,6 +67,7 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-16 | book survey (uncommitted) | Debug + ASan/UBSan, `itch_survey` on the full 30 January 2019 day | — | — | Same figures as Release, no sanitizer reports; 0 unknown references, 0 reused references, 0 over-fills | — | — | 19 min |
 | 2026-12-16 | ITCH reader (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror` | 20,000 | 17 per book | 117/117 pass | — | — | — |
 | 2026-12-16 | ITCH reader (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 117/117 pass, no sanitizer reports | — | — | — |
 | 2026-12-16 | ITCH reader (uncommitted) | Debug + ASan/UBSan, `itch_stats` on the full 30 January 2019 day | — | — | 368,366,634 messages, all structure checks pass, no sanitizer reports | — | — | 120 s |
