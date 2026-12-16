@@ -40,6 +40,19 @@ target_include_directories(alphaloop_engine PUBLIC include)
 set_source_files_properties(src/backtest.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 target_compile_options(alphaloop_engine PRIVATE ${ALPHALOOP_WARNINGS})
 
+# ---- ITCH reader --------------------------------------------------------------
+# The decoder and framing are header-only (include/alphaloop/itch.hpp); reading
+# NASDAQ's gzip sample files needs zlib.
+find_package(ZLIB REQUIRED)
+add_library(alphaloop_itch src/itch_file.cpp)
+target_include_directories(alphaloop_itch PUBLIC include)
+target_link_libraries(alphaloop_itch PUBLIC ZLIB::ZLIB)
+target_compile_options(alphaloop_itch PRIVATE ${ALPHALOOP_WARNINGS})
+
+add_executable(itch_stats tools/itch_stats.cpp)
+target_link_libraries(itch_stats PRIVATE alphaloop_itch)
+target_compile_options(itch_stats PRIVATE ${ALPHALOOP_WARNINGS})
+
 # ---- Tests ----------------------------------------------------------------
 if(ALPHALOOP_BUILD_TESTS)
   include(FetchContent)
@@ -60,10 +73,11 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_order_book_api.cpp
     tests/test_book_session.cpp
     tests/test_backtest.cpp
+    tests/test_itch.cpp
   )
   # The browser demo's session layer (cpp/wasm/) is tested natively here.
   target_include_directories(engine_tests PRIVATE wasm bench)
-  target_link_libraries(engine_tests PRIVATE alphaloop_engine GTest::gtest_main)
+  target_link_libraries(engine_tests PRIVATE alphaloop_engine alphaloop_itch GTest::gtest_main)
   include(GoogleTest)
   gtest_discover_tests(engine_tests)
 endif()

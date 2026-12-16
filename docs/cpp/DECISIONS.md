@@ -410,3 +410,112 @@ not needed for daily returns (BENCHMARKS.md, precision).
 computed windows that way, so it would measure code nobody wrote. Threads:
 every timing is single-threaded so the language comparison is like for like.
 
+
+---
+
+## D-017 · Real exchange data: one NASDAQ TotalView-ITCH day, kept local
+**Date:** 2026-12-16 · **Status:** accepted
+
+**Context.** The engine has only been tested and timed on generated order
+flow. Real flow has what generated flow lacks: bursts at the open and close,
+most orders cancelled soon after they are placed, quotes far from the touch,
+and thousands of books at once. The roadmap item replays one real trading
+day through the engine.
+
+**Decision.** Use NASDAQ's public TotalView-ITCH 5.0 sample for
+**30 January 2019** (`01302019.NASDAQ_ITCH50.gz`, 4,764,426,091 bytes
+compressed), downloaded from NASDAQ's sample directory
+(emi.nasdaq.com/ITCH/Nasdaq ITCH/). It is stored in `data/itch/`, which is
+gitignored, and read compressed as a stream, so the uncompressed day never
+touches the disk.
+
+**Why this day.**
+- Size. The 2019 files are 3.5–5.6 GB compressed; the 2025–2026 files are
+  8–17 GB, too large for a laptop with little free disk and 8 GB of memory.
+- It is an ordinary Wednesday with full volume, and the afternoon of an FOMC
+  rate decision, so the feed is dense. The smallest file (30 December 2019)
+  is a thin holiday-week session.
+- The format is unchanged: ITCH 5.0 is still the current version, so the
+  parser works on newer days as they are.
+- This day is widely used, so message counts published by others give an
+  outside check on the parser.
+
+**Why one day.** The goal is to test the engine's correctness and speed on
+real flow, not to research a strategy. One day holds hundreds of millions of
+messages across about 8,000 instruments, including the opening and closing
+crosses and trading halts. A second, recent day can be added later to show
+the results carry over.
+
+**Integrity.** The checksum file listed beside the data is not served (the
+server returns 404 for it), so the download is checked by its size against
+the directory listing and by gzip's own CRC-32 and length check over the
+whole file (`gzip -t`). The parser adds a third check: the stream must split
+exactly into length-prefixed messages and end with the end-of-messages
+system event.
+
+**What is published.** No terms are posted beside the sample files, so they
+are treated as NASDAQ's copyrighted data: the files, and any order-level or
+tick-level output derived from them, are never committed or put on the site.
+Only aggregate results are published (message counts by type, consistency
+check results, throughput and latency), as with the WRDS data.
+
+**Alternatives.** A paid historical feed or a vendor's normalised book data:
+not available, and a vendor's normalised data would skip the parsing and book
+building this item is meant to test. Generated flow shaped like real flow:
+cannot show behaviour nobody thought to generate.
+
+---
+
+## D-018 · The ITCH reader: strict, header-only decoding over a gzip stream
+**Date:** 2026-12-16 · **Status:** accepted
+
+**Decision.** `cpp/include/alphaloop/itch.hpp` decodes ITCH 5.0 messages and
+cuts a byte stream into them; `cpp/src/itch_file.cpp` reads a sample file,
+decompressing gzip with zlib as it reads. `cpp/tools/itch_stats.cpp` reads a
+whole day and reports counts and structure checks.
+
+- **Decoding into plain structs, dispatched to a handler at compile time.**
+  `decode()` reads the fields of the message type and calls the handler's
+  `on(const T&)`. The handler is a template parameter, so the call is
+  resolved at compile time and can be inlined: the book rebuild in step 4 will
+  be a handler, with no virtual call or `std::function` per message.
+- **Strict.** Every known type has a fixed length, checked on every message;
+  an unknown type or a wrong length throws `ParseError` naming the message
+  number and byte offset. A reader that skipped what it did not understand
+  would go on decoding garbage after the first misread byte, and every book
+  after it would be wrong without a sign.
+- **Chunking cannot change the result.** `StreamParser::feed` takes chunks of
+  any size. Whole frames are decoded in place without copying; a frame cut
+  by a chunk boundary, even inside its 2-byte length, is carried over and
+  completed by the next chunk. `finish()` fails if the stream ends inside a
+  frame. Tests feed the same stream whole, a byte at a time and in random
+  chunkings and require the same messages.
+- **Only the fields a book needs, plus those that describe the day.** The
+  seven order messages, and the system events, stock directory, trading
+  actions, trades, crosses and broken trades. The other ten types (NOII,
+  Reg SHO, market participant position and so on) are length-checked and
+  passed on as headers.
+- **Streaming decompression.** The day is 4.8 GB compressed and 11.2 GB
+  uncompressed; zlib inflates it in 1 MB chunks, checking each gzip
+  member's CRC-32 and length, and reads concatenated members as gzip does.
+  A truncated or corrupt file is an error.
+
+**Checks on the real day.** `itch_stats` requires the day to open with the
+start-of-messages event and close with the end-of-messages event as its last
+message, the parser to consume exactly the decompressed bytes, timestamps
+never to decrease, and every stock message to name a locate code from the
+day's directory. A directory entry may be re-sent for the same symbol (it
+was once, at 05:16, when an attribute changed); a locate code reassigned to
+a different symbol would be an error.
+
+**Outside checks.** The total, 368,366,634 messages in 11,245,883,092 bytes,
+equals what three independent parsers report for this file, and AAPL's
+1,656,597 book messages equals what one of them reports. gzip records the
+uncompressed size modulo 2^32 (2,655,948,500); 11,245,883,092 is that plus
+2 × 2^32.
+
+**Alternatives.** Memory-mapping the uncompressed file: faster to read, but it
+needs 11.2 GB of free disk and the laptop has little to spare; step 6 times
+the book separately from decompression, so the reader's speed does not limit
+the book's measurement. A parsing library: none is small and current, and
+the format is short enough to implement from its tables and test fully.
