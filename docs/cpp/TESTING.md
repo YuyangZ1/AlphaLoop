@@ -36,7 +36,7 @@ failure can be replayed exactly.
 | Scenario | Seeds | Limit / market / cancel | Price band | Purpose |
 |---|---|---|---|---|
 | StubQuotesAndDrift | 61–63 | 30 / 8 / 12 %, plus add 20, reduce 10, replace 10 % | ±20 ticks around a mid that drifts; 2% of orders 10⁶–2×10⁹ ticks away | Stub quotes far from the market beside a moving touch, as in the real books (step 3, D-019) |
-| FeedEventFlow | 51–53 | 10 / 5 / 20 %, plus add 35, reduce 15, replace 15 % | ±20 ticks | The operations a feed replays, mixed with matching orders (step 3) |
+| FeedEventFlow | 51–53 | 10 / 5 / 33 %, plus add 27, reduce 15, replace 10 % | ±20 ticks | The operations a feed replays, mixed with matching orders; cancels keep pace with adds, so the book stays at about 50–100 orders (step 3) |
 | BalancedFlow | 1–5 | 60 / 10 / 30 % | ±20 ticks | Frequent crossing, partial fills, cancels |
 | CancelHeavyFlow | 11–13 | 45 / 5 / 50 % | ±20 ticks | Cancel-dominated flow, as in real books |
 | MarketHeavyFlow | 21–23 | 55 / 30 / 15 % | ±20 ticks | Market orders sweeping several levels |
@@ -193,6 +193,8 @@ slower: a touch creeping up one tick moved the window on every tick (1,016
 moves for 2,000 orders instead of 66 at most). Correctness tests cannot see
 that, so `OrderBookWindow.WindowMovesRarelyWhenTheTouchCreeps` now bounds the
 number of moves, and fails on B5.
+Rerun after `FeedEventFlow` was rebalanced (fewer adds, more cancels): 23/23
+killed, B6 again by a hang.
 
 **Run 7 — 2026-12-16, the ITCH reader (117 tests)**
 
