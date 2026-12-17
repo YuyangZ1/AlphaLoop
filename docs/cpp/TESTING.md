@@ -10,18 +10,19 @@ run worth keeping. Newest results at the top of each table.
 | `OrderBook.*` | `cpp/tests/test_order_book.cpp` | Smoke tests on an empty book |
 | `Matching/*` | `cpp/tests/test_matching.cpp` | One hand-written case per matching rule (the stage-1 spec, D-004); typed, runs on both books |
 | `Differential/*` | `cpp/tests/test_differential.cpp` | Random operation streams run against each book and a naive oracle (`cpp/tests/reference_book.hpp`); every step must agree (D-007); typed, runs on both books |
-| `OrderBookWindow.*` | `cpp/tests/test_order_book_window.cpp` | Tick-window growth in both directions, best price after growth, the max-window error, volume queries outside the window (D-009) |
+| `OrderBookWindow.*` | `cpp/tests/test_order_book_window.cpp` | `OrderBook`'s level storage (D-019), each case also run on `MapOrderBook`: invalid window sizes rejected; stub quotes millions of ticks from the market; any 64-bit price can rest; a sweep through window and map levels in price order; a drifting market that moves the window while old orders stay; levels exactly at the window's edges; volume and depth at empty and far prices; a creeping touch moves the window at most once per half window; 20,000 random near and far orders against `MapOrderBook` |
+| `FeedEvents/*` | `cpp/tests/test_feed_events.cpp` | The operations an exchange feed replays (D-019): add rests without matching even when it crosses, and refuses a used id or zero quantity; reduce keeps time priority, removes the order at zero and takes no more than is left; replace moves the order to the back of the queue, even at the same price, keeps its side, and changes nothing when refused; depth is best first per side; typed, runs on both books |
 | `FlatIdMap.*` | `cpp/tests/test_flat_id_map.cpp` | Order-id index edge cases, growth, and 500,000 random steps against `std::unordered_map` (D-010) |
 | `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
 | `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
 | `SpeedTest.*` | `cpp/tests/test_book_session.cpp` | The in-browser speed test runs both books on the benchmark flow and they produce the same trades |
 | `Backtest*.*` | `cpp/tests/test_backtest.cpp` | The backtest kernel (D-015): input checks and returns (`BacktestPanel`); pandas-exact quantiles, including a value where numpy's interpolation rounds differently (`BacktestQuantile`); the signal against its formula, its warm-up, gaps, zero volatility, and no look-ahead into future or skipped prices (`BacktestSignal`); month-end rebalances, the volatility filter then the ranking, ties at the cut-off, the weight cap, the minimum universe and the rebalance window (`BacktestPositions`); NAV, drift and costs against a hand calculation, as in the Python tests (`BacktestRun`); metrics on a known NAV (`BacktestMetrics`); a sweep equals one run per parameter set (`BacktestSweep`); the ablation's variants (D-016): two-pass windows equal running sums on every day of a panel with gaps, every variant picks what production picks, every-day signals read the same rows, and the timed sweep equals the sweep (`BacktestVariants`) |
-| `Itch*.*` | `cpp/tests/test_itch.cpp` | The ITCH 5.0 reader (D-018), on messages built byte by byte from the specification's tables, so no sample file is needed: big-endian fields, the 48-bit timestamp, every message length, each decoded type's fields (the largest price and share count, 8-byte cross shares, symbols with inner spaces), unknown types and wrong lengths rejected (`ItchDecode`); a stream decodes the same whether fed whole, a byte at a time or in 200 random chunkings, a stream cut anywhere but a message boundary fails, impossible frame lengths fail, and an error names the message and byte (`ItchStream`); plain and gzip files in any chunk size, concatenated gzip members, a truncated or corrupt gzip file rejected, and a gzip day parsed end to end (`ItchFile`) |
+| `Itch*.*` | `cpp/tests/test_itch.cpp` | The ITCH 5.0 reader (D-018), on messages built byte by byte from the specification's tables, so no sample file is needed: big-endian fields, the 48-bit timestamp, every message length, each decoded type's fields (the largest price and share count, 8-byte cross shares, symbols with inner spaces), unknown types and wrong lengths rejected (`ItchDecode`); a stream decodes the same whether fed whole, a byte at a time or in 200 random chunkings, a stream cut anywhere but a message boundary fails, impossible frame lengths fail, and an error names the message and byte (`ItchStream`); plain and gzip files in any chunk size, concatenated gzip members, a truncated or corrupt gzip file rejected, and a gzip day parsed end to end (`ItchFile`); price levels: $0.0001 below $1 and a cent above, exact both ways and in price order over 20,000 random prices, off-grid prices rejected (`ItchLevels`) |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **117 tests** — 2 smoke, 19 × 2 matching,
-5 × 2 differential, 4 window, 4 flat map, 2 API, 10 session, 1 speed test,
-24 backtest kernel, 22 ITCH reader.
+and `OrderBook` (optimized). Total: **153 tests** — 2 smoke, 19 × 2 matching,
+7 × 2 differential, 12 × 2 feed events, 9 window, 4 flat map, 2 API,
+10 session, 1 speed test, 24 backtest kernel, 25 ITCH reader.
 
 The kernel is also checked against the Python reference from Python
 (`tests/test_kernel.py`, [../TESTING.md](../TESTING.md)): the same picks and
@@ -34,6 +35,8 @@ failure can be replayed exactly.
 
 | Scenario | Seeds | Limit / market / cancel | Price band | Purpose |
 |---|---|---|---|---|
+| StubQuotesAndDrift | 61–63 | 30 / 8 / 12 %, plus add 20, reduce 10, replace 10 % | ±20 ticks around a mid that drifts; 2% of orders 10⁶–2×10⁹ ticks away | Stub quotes far from the market beside a moving touch, as in the real books (step 3, D-019) |
+| FeedEventFlow | 51–53 | 10 / 5 / 20 %, plus add 35, reduce 15, replace 15 % | ±20 ticks | The operations a feed replays, mixed with matching orders (step 3) |
 | BalancedFlow | 1–5 | 60 / 10 / 30 % | ±20 ticks | Frequent crossing, partial fills, cancels |
 | CancelHeavyFlow | 11–13 | 45 / 5 / 50 % | ±20 ticks | Cancel-dominated flow, as in real books |
 | MarketHeavyFlow | 21–23 | 55 / 30 / 15 % | ±20 ticks | Market orders sweeping several levels |
@@ -43,7 +46,10 @@ failure can be replayed exactly.
 After **every** operation: trades (maker, taker, price, quantity), cancel
 result, best bid, best ask and order count must match. Every 64 operations:
 resting volume on both sides — at every price in the band when the band is
-±50 ticks or less, otherwise at 64 random prices in the band.
+±50 ticks or less, otherwise at 64 random prices in the band — and the full
+depth of both sides, level by level. Add and replace now and then reuse the id
+of an order on the book, which both must refuse; never the id of an order that
+has left the book, as a feed never issues an id twice.
 
 These suites also run on every push and pull request in GitHub Actions (GCC
 and Clang, plus a sanitizer build); see D-013 and [../TESTING.md](../TESTING.md).
@@ -67,6 +73,10 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-16 | book storage (uncommitted) | Debug + ASan/UBSan (fatal), `Differential`, `OrderBookWindow`, `FeedEvents` | 100,000 | 23 per book | 46/46 pass, no sanitizer reports | — | — | 517 s |
+| 2026-12-16 | book storage (uncommitted) | Release `-O3`, `Differential` | 200,000 | 23 per book | 14/14 pass | — | — | 131 s |
+| 2026-12-16 | book storage (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 23 per book | 152/152 pass, no sanitizer reports (before the last window test was added) | — | — | 45 s |
+| 2026-12-16 | book storage (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror` | 20,000 | 23 per book | 153/153 pass | — | — | — |
 | 2026-12-16 | book survey (uncommitted) | Debug + ASan/UBSan, `itch_survey` on the full 30 January 2019 day | — | — | Same figures as Release, no sanitizer reports; 0 unknown references, 0 reused references, 0 over-fills | — | — | 19 min |
 | 2026-12-16 | ITCH reader (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror` | 20,000 | 17 per book | 117/117 pass | — | — | — |
 | 2026-12-16 | ITCH reader (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 17 per book | 117/117 pass, no sanitizer reports | — | — | — |
@@ -142,6 +152,47 @@ multiply-add (D-015); the kernel source has been compiled with
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 8 — 2026-12-16, the book storage and feed operations (152 tests)**
+
+Mutants target the new code in `cpp/src/order_book.cpp` and
+`cpp/include/alphaloop/order_book.hpp` (window, bitmap, map, recentring, feed
+operations, depth) and the level index in `cpp/include/alphaloop/itch.hpp`;
+run against the whole suite. Each was built a second after the previous
+write, and the run checked that the test binary was relinked. A run that did
+not finish in 120 s counted as killed.
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| B1 | The bid-side bitmap scan can return the slot it started from | killed |
+| B2 | The bid-side scan stops at its first 64-level word | killed |
+| B3 | The ask-side scan starts at its own slot | killed |
+| B4 | The ask-side scan stops at its first word | killed |
+| B5 | The moved window puts the new best at its edge, not its centre | **survived**, then killed by a new test |
+| B6 | Moving the window leaves map levels it now covers in the map | killed (hang) |
+| B7 | Levels the moved window no longer covers are dropped | killed |
+| B8 | When the best empties and the next is in the map, the window does not follow | killed |
+| B9 | An emptied far level stays in the map | killed |
+| B10 | A new best outside the window does not move it | killed |
+| B11 | A level filled in the window without its bit | killed |
+| B12 | Reduce to zero keeps the order | killed |
+| B13 | Reduce leaves the level's volume | killed |
+| B14 | Replace keeps the old order | killed |
+| B15 | Replace accepts a new id already on the book | killed |
+| B16 | Add matches a crossing order instead of resting | killed |
+| B17 | Depth skips the map's levels | killed |
+| B18 | Depth lists far bids lowest first | killed |
+| B19 | The window size check accepts sizes that are not powers of two | killed |
+| B20 | The best far bid taken as the lowest | killed |
+| B21 | The window one level short | killed |
+| B22 | The level index accepts a price at or above $1 off the cent grid | killed |
+| B23 | Level back to price off by one cent | killed |
+
+**Score: 22/23 killed; 23/23 with the added test.** B5 gives correct books, only
+slower: a touch creeping up one tick moved the window on every tick (1,016
+moves for 2,000 orders instead of 66 at most). Correctness tests cannot see
+that, so `OrderBookWindow.WindowMovesRarelyWhenTheTouchCreeps` now bounds the
+number of moves, and fails on B5.
 
 **Run 7 — 2026-12-16, the ITCH reader (117 tests)**
 

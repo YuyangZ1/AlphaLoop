@@ -5,49 +5,95 @@
 
 namespace alphaloop {
 
-namespace {
-constexpr Price kInitialHalfWindow = 2'048;  // ticks on each side of the first price
+OrderBook::OrderBook(std::size_t window_levels) : window_levels_(window_levels) {
+  if (window_levels < 64 || (window_levels & (window_levels - 1)) != 0) {
+    throw std::invalid_argument("OrderBook: window_levels must be a power of two, at least 64");
+  }
 }
 
-// ---- Price-level window -------------------------------------------------------
+// ---- Price levels: window, bitmap and map (D-019) ------------------------------
 
-void OrderBook::BookSide::ensure(Price p) {
-  if (contains(p)) return;
-  if (levels.empty()) {
-    base = p - kInitialHalfWindow;
-    levels.assign(static_cast<std::size_t>(2 * kInitialHalfWindow), Level{});
+std::ptrdiff_t OrderBook::BookSide::next_worse(std::size_t i) const {
+  if (is_bid) {
+    // Highest set bit below i.
+    if (i == 0) return -1;
+    std::size_t w = (i - 1) >> 6;
+    std::uint64_t word = bits[w] & (~std::uint64_t{0} >> (63 - ((i - 1) & 63)));
+    for (;;) {
+      if (word != 0) return static_cast<std::ptrdiff_t>((w << 6) + 63 - __builtin_clzll(word));
+      if (w == 0) return -1;
+      word = bits[--w];
+    }
+  }
+  // Lowest set bit above i.
+  const std::size_t j = i + 1;
+  if (j >= levels.size()) return -1;
+  std::size_t w = j >> 6;
+  std::uint64_t word = bits[w] & (~std::uint64_t{0} << (j & 63));
+  for (;;) {
+    if (word != 0) return static_cast<std::ptrdiff_t>((w << 6) + __builtin_ctzll(word));
+    if (++w == bits.size()) return -1;
+    word = bits[w];
+  }
+}
+
+void OrderBook::recenter(BookSide& s, Price price) {
+  ++recenters_;
+  const Price new_base = price - static_cast<Price>(window_levels_ / 2);
+  if (s.levels.empty()) {
+    s.levels.assign(window_levels_, Level{});
+    s.bits.assign(window_levels_ / 64, 0);
+  } else {
+    // Take the window's non-empty levels out; only they need moving.
+    moving_.clear();
+    for (std::size_t w = 0; w < s.bits.size(); ++w) {
+      for (std::uint64_t word = s.bits[w]; word != 0; word &= word - 1) {
+        const std::size_t i = (w << 6) + static_cast<std::size_t>(__builtin_ctzll(word));
+        moving_.emplace_back(s.base + static_cast<Price>(i), s.levels[i]);
+        s.levels[i] = Level{};
+      }
+      s.bits[w] = 0;
+    }
+    s.window_nonempty = 0;
+  }
+  s.base = new_base;
+  for (const auto& [p, lvl] : moving_) {
+    if (s.in_window(p)) {
+      s.levels[s.slot(p)] = lvl;
+      s.set_bit(s.slot(p));
+      ++s.window_nonempty;
+    } else {
+      s.far.emplace(p, lvl);
+    }
+  }
+  moving_.clear();
+  // Map levels the window now covers come back into it.
+  const Price end = s.base + static_cast<Price>(s.levels.size());
+  for (auto it = s.far.lower_bound(s.base); it != s.far.end() && it->first < end;) {
+    s.levels[s.slot(it->first)] = it->second;
+    s.set_bit(s.slot(it->first));
+    ++s.window_nonempty;
+    it = s.far.erase(it);
+  }
+}
+
+void OrderBook::level_removed(BookSide& s, Price price) {
+  if (s.in_window(price)) {
+    s.clear_bit(s.slot(price));
+    --s.window_nonempty;
+  } else {
+    s.far.erase(price);
+  }
+  if (!s.has_orders() || price != s.best) return;
+  // The best level emptied. Every other level is worse: the next one in the
+  // window, or else the best of the map, to which the window then moves.
+  const std::ptrdiff_t next = s.next_worse(s.slot(price));
+  if (next >= 0) {
+    s.best = s.base + static_cast<Price>(next);
     return;
   }
-  // Grow geometrically so repeated drift costs amortized O(1) per tick.
-  const Price old_lo = base;
-  const Price old_hi = base + static_cast<Price>(levels.size());  // exclusive
-  const Price span = old_hi - old_lo;
-  Price lo = old_lo, hi = old_hi;
-  if (p < lo) lo = std::min(p, old_lo - span);
-  if (p >= hi) hi = std::max(p + 1, old_hi + span);
-  if (static_cast<std::size_t>(hi - lo) > kMaxWindowTicks) {
-    throw std::length_error("OrderBook: resting prices exceed the price window");
-  }
-  std::vector<Level> grown(static_cast<std::size_t>(hi - lo), Level{});
-  std::copy(levels.begin(), levels.end(), grown.begin() + (old_lo - lo));
-  levels.swap(grown);
-  base = lo;
-}
-
-void OrderBook::BookSide::level_added(Price p) {
-  if (nonempty == 0 || better(p, best)) best = p;
-  ++nonempty;
-}
-
-void OrderBook::BookSide::level_removed(Price p) {
-  --nonempty;
-  if (nonempty == 0 || p != best) return;
-  // Every other non-empty level is worse than the old best, so scanning away
-  // from the touch finds the new best inside the window.
-  const Price step = is_bid ? -1 : 1;
-  Price q = p + step;
-  while (at(q).head == kNil) q += step;
-  best = q;
+  s.best = s.far_best()->first;
+  recenter(s, s.best);
 }
 
 // ---- Node pool --------------------------------------------------------------
@@ -71,7 +117,7 @@ void OrderBook::free_node(NodeIndex n) { free_nodes_.push_back(n); }
 Quantity OrderBook::match(BookSide& opposite, const Order& order, std::vector<Trade>& trades) {
   Quantity remaining = order.quantity;
 
-  while (remaining > 0 && opposite.nonempty > 0) {
+  while (remaining > 0 && opposite.has_orders()) {
     const Price price = opposite.best;
     // The book side's own ordering decides crossing: a limit strictly better
     // than the best opposite price (from that side's view) cannot trade.
@@ -79,7 +125,7 @@ Quantity OrderBook::match(BookSide& opposite, const Order& order, std::vector<Tr
       break;
     }
 
-    Level& level = opposite.at(price);
+    Level& level = opposite.levels[opposite.slot(price)];  // the best is in the window
     while (remaining > 0 && level.head != kNil) {
       const NodeIndex n = level.head;
       Node& maker = nodes_[n];
@@ -103,42 +149,57 @@ Quantity OrderBook::match(BookSide& opposite, const Order& order, std::vector<Tr
     }
 
     if (level.head == kNil) {
-      opposite.level_removed(price);
+      level_removed(opposite, price);
     }
   }
   return remaining;
 }
 
-void OrderBook::rest(BookSide& own, const Order& order, Quantity remaining) {
-  own.ensure(order.price);
-  const NodeIndex n = allocate_node();
-  Level& level = own.at(order.price);
-  const bool was_empty = level.head == kNil;
+void OrderBook::rest(BookSide& own, OrderId id, Side side, Price price, Quantity quantity) {
+  const bool new_best = !own.has_orders() || own.better(price, own.best);
+  if (new_best && !own.in_window(price)) recenter(own, price);
 
-  nodes_[n] = Node{order.id, remaining, order.price, level.tail, kNil, order.side};
-  if (level.tail != kNil) {
-    nodes_[level.tail].next = n;
+  Level* level;
+  if (own.in_window(price)) {
+    level = &own.levels[own.slot(price)];
+    if (level->head == kNil) {
+      own.set_bit(own.slot(price));
+      ++own.window_nonempty;
+    }
   } else {
-    level.head = n;
+    level = &own.far[price];  // worse than the best, outside the window
   }
-  level.tail = n;
-  level.total += remaining;
-  index_.insert(order.id, n);
+  if (new_best) own.best = price;
 
-  if (was_empty) own.level_added(order.price);
+  const NodeIndex n = allocate_node();
+  nodes_[n] = Node{id, quantity, price, level->tail, kNil, side};
+  if (level->tail != kNil) {
+    nodes_[level->tail].next = n;
+  } else {
+    level->head = n;
+  }
+  level->tail = n;
+  level->total += quantity;
+  index_.insert(id, n);
 }
 
 void OrderBook::unlink(BookSide& side, NodeIndex n) {
   const Node& node = nodes_[n];
-  Level& level = side.at(node.price);
+  Level& level = side.level(node.price);
   level.total -= node.remaining;
 
   if (node.prev != kNil) nodes_[node.prev].next = node.next; else level.head = node.next;
   if (node.next != kNil) nodes_[node.next].prev = node.prev; else level.tail = node.prev;
 
   const Price price = node.price;
+  const bool emptied = level.head == kNil;
   free_node(n);
-  if (level.head == kNil) side.level_removed(price);
+  if (emptied) level_removed(side, price);
+}
+
+void OrderBook::remove_order(NodeIndex n) {
+  index_.erase(nodes_[n].id);
+  unlink(side_of(nodes_[n].side), n);
 }
 
 // ---- Public interface -------------------------------------------------------
@@ -159,8 +220,29 @@ void OrderBook::submit(const Order& order, std::vector<Trade>& trades) {
                                                : match(bids_, order, trades);
 
   if (order.type == OrderType::Limit && remaining > 0) {
-    rest(side_of(order.side), order, remaining);
+    rest(side_of(order.side), order.id, order.side, order.price, remaining);
   }
+}
+
+bool OrderBook::add(OrderId id, Side side, Price price, Quantity quantity) {
+  if (quantity == 0 || index_.find(id) != nullptr) return false;
+  rest(side_of(side), id, side, price, quantity);
+  return true;
+}
+
+Quantity OrderBook::reduce(OrderId id, Quantity quantity) {
+  const NodeIndex* found = index_.find(id);
+  if (found == nullptr) return 0;
+  const NodeIndex n = *found;
+  Node& node = nodes_[n];
+  const Quantity taken = std::min(quantity, node.remaining);
+  if (taken == node.remaining) {
+    remove_order(n);
+  } else {
+    node.remaining -= taken;
+    side_of(node.side).level(node.price).total -= taken;
+  }
+  return taken;
 }
 
 bool OrderBook::cancel(OrderId id) {
@@ -168,27 +250,61 @@ bool OrderBook::cancel(OrderId id) {
   if (found == nullptr) {
     return false;
   }
-  const NodeIndex n = *found;
-  index_.erase(id);
-  unlink(side_of(nodes_[n].side), n);
+  remove_order(*found);
+  return true;
+}
+
+bool OrderBook::replace(OrderId old_id, OrderId new_id, Price price, Quantity quantity) {
+  const NodeIndex* found = index_.find(old_id);
+  if (found == nullptr || quantity == 0) return false;
+  if (new_id != old_id && index_.find(new_id) != nullptr) return false;
+  const Side side = nodes_[*found].side;
+  remove_order(*found);
+  rest(side_of(side), new_id, side, price, quantity);
   return true;
 }
 
 std::optional<Price> OrderBook::best_bid() const {
-  if (bids_.nonempty == 0) return std::nullopt;
+  if (!bids_.has_orders()) return std::nullopt;
   return bids_.best;
 }
 
 std::optional<Price> OrderBook::best_ask() const {
-  if (asks_.nonempty == 0) return std::nullopt;
+  if (!asks_.has_orders()) return std::nullopt;
   return asks_.best;
 }
 
 Quantity OrderBook::volume_at(Side side, Price price) const {
-  const BookSide& s = side == Side::Buy ? bids_ : asks_;
-  return s.contains(price) ? s.at(price).total : 0;
+  const BookSide& s = side_of(side);
+  if (s.in_window(price)) return s.levels[s.slot(price)].total;
+  const auto it = s.far.find(price);
+  return it == s.far.end() ? 0 : it->second.total;
+}
+
+std::vector<std::pair<Price, Quantity>> OrderBook::depth(Side side, std::size_t max_levels) const {
+  std::vector<std::pair<Price, Quantity>> out;
+  const BookSide& s = side_of(side);
+  if (!s.has_orders() || max_levels == 0) return out;
+  // Window levels from the best outwards, then the map, best first.
+  std::ptrdiff_t i = static_cast<std::ptrdiff_t>(s.slot(s.best));
+  while (i >= 0 && out.size() < max_levels) {
+    out.emplace_back(s.base + i, s.levels[static_cast<std::size_t>(i)].total);
+    i = s.next_worse(static_cast<std::size_t>(i));
+  }
+  if (s.is_bid) {
+    for (auto it = s.far.rbegin(); it != s.far.rend() && out.size() < max_levels; ++it) {
+      out.emplace_back(it->first, it->second.total);
+    }
+  } else {
+    for (auto it = s.far.begin(); it != s.far.end() && out.size() < max_levels; ++it) {
+      out.emplace_back(it->first, it->second.total);
+    }
+  }
+  return out;
 }
 
 std::size_t OrderBook::order_count() const { return index_.size(); }
+
+std::size_t OrderBook::far_levels(Side side) const { return side_of(side).far.size(); }
 
 }  // namespace alphaloop

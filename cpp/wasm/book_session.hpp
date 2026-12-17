@@ -10,8 +10,8 @@
 // about. consistent() checks the shadow against the engine and is run after
 // every step in the tests.
 //
-// The session also validates input, so a visitor cannot push a price outside
-// the engine's tick window (OrderBook::kMaxWindowTicks).
+// The session also validates input, so a visitor's prices and quantities stay
+// in a range the page can draw.
 
 #include <algorithm>
 #include <cstdint>
@@ -64,7 +64,7 @@ struct FlowResult {
 class BookSession {
  public:
   static constexpr Price kMinPrice = 1;           // $0.01 at 1 tick = $0.01
-  static constexpr Price kMaxPrice = 1'000'000;   // $10,000.00; well inside the tick window
+  static constexpr Price kMaxPrice = 1'000'000;   // $10,000.00
   static constexpr Quantity kMaxQuantity = 1'000'000;
   static constexpr Price kStartMid = 10'000;      // $100.00
 

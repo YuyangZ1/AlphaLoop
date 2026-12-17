@@ -19,6 +19,31 @@ Entry template:
 
 ---
 
+## 2026-12-16 — Real exchange data, step 3: book storage for real data
+**Stage:** roadmap   **Branch:** feat/itch-book-storage
+
+### Done
+- `OrderBook` keeps each side's levels in a fixed window (4,096 by default) centred on the best price, with a bitmap of non-empty levels, and an ordered map for levels outside it (D-019). The window follows the best price; levels move between window and map. The window limit and its error are gone.
+- Feed operations on `OrderBook`, `MapOrderBook` and the reference model: `add` (rest without matching), `reduce`, `replace`, and `depth`.
+- `itch::level_index` / `itch::level_price`: exact price ↔ level mapping, $0.0001 below $1, a cent above; an off-grid price is an error.
+- Tests: `FeedEvents/*` (12 × 2), `OrderBookWindow.*` rewritten (9), two differential scenarios (stub quotes with a drifting mid; feed-operation flow), full-depth comparison every 64 steps, 3 level-index tests. Total 153.
+
+### Verified
+- Release 153/153 with `-Werror`; ASan + UBSan 152/152 (before the last window test). Differential at 200,000 operations per seed: 14/14; under the sanitizers at 100,000: 46/46, no reports.
+- Mutation run 8: 22/23 killed; the survivor (window placed with the best at its edge) gives correct books but moves the window on every tick, so a new test bounds the number of moves. 23/23 after it.
+- Benchmark A/B against `main`, alternating builds: buffered `OrderBook` 29.61 vs 29.60 M ops/s, same trade checksum. No change on generated flow.
+- Python 285/285 (unit; the site export reads BENCHMARKS.md and the C++ test count), site 31/31.
+
+### Issues / learnings
+- **A differential failure that was the test's fault.** The new scenarios failed identically for both books at one step. The harness had reused the id of an order that had already left the book as the id of a new order, so two orders shared an id, which the books' one-entry-per-id index cannot hold; from there the books and the reference model tracked different orders. A feed never issues an id twice, so the harness now reuses only ids of orders on the book (which add and replace must refuse).
+- **Correctness tests cannot see a slow-but-right bug.** Mutant B5 put the moved window's best at its edge: every book stayed correct, but a creeping touch moved the window on every tick (1,016 times instead of at most 66). Only a test on the number of moves catches it.
+- **The benchmark machine was slower today** (about 40% below the 2026-12-05 figures for every implementation, `MapOrderBook` included), so old and new builds were run alternately in one session rather than compared with old rows.
+
+### Next
+- Step 4: replay the whole day, one book per instrument, and check the books against the feed itself.
+
+---
+
 ## 2026-12-16 — Real exchange data, step 2: survey of the books
 **Stage:** roadmap   **Branch:** feat/itch-book-survey
 

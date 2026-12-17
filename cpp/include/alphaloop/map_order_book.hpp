@@ -6,6 +6,7 @@
 #include <map>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "alphaloop/types.hpp"
@@ -23,14 +24,23 @@ class MapOrderBook {
   // in execution order.
   std::vector<Trade> submit(const Order& order);
 
+  // Feed events, without matching; same contract as OrderBook's.
+  bool add(OrderId id, Side side, Price price, Quantity quantity);
+  Quantity reduce(OrderId id, Quantity quantity);
+
   // Remove a resting order. Returns false if the id is not on the book.
   bool cancel(OrderId id);
+
+  bool replace(OrderId old_id, OrderId new_id, Price price, Quantity quantity);
 
   std::optional<Price> best_bid() const;
   std::optional<Price> best_ask() const;
 
   // Total resting quantity at one price level on one side.
   Quantity volume_at(Side side, Price price) const;
+
+  // Up to `max_levels` non-empty levels of one side, best first.
+  std::vector<std::pair<Price, Quantity>> depth(Side side, std::size_t max_levels) const;
 
   // Number of orders currently resting on the book.
   std::size_t order_count() const;
@@ -65,10 +75,15 @@ class MapOrderBook {
   Quantity match(Levels& opposite, const Order& order, std::vector<Trade>& trades);
 
   template <class Levels>
-  void rest(Levels& own, const Order& order, Quantity remaining);
+  void rest(Levels& own, OrderId id, Side side, Price price, Quantity remaining);
 
   template <class Levels>
   void remove(Levels& levels, const Locator& loc);
+  void remove(const Locator& loc);
+
+  template <class Levels>
+  static void collect(const Levels& levels, std::size_t max_levels,
+                      std::vector<std::pair<Price, Quantity>>& out);
 
   BidLevels bids_;
   AskLevels asks_;

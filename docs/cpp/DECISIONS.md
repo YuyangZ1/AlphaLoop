@@ -133,7 +133,7 @@ for comparison.
 ---
 
 ## D-009 · Pooled nodes, intrusive FIFO, tick-indexed price levels (O1, O2)
-**Date:** 2026-12-05 · **Status:** accepted · **Supersedes:** the data structures of D-005 for `OrderBook`
+**Date:** 2026-12-05 · **Status:** accepted; the growing tick array superseded by D-019 (pooled nodes and the intrusive FIFO stay) · **Supersedes:** the data structures of D-005 for `OrderBook`
 
 **Context.** The baseline profile spent 61.2% of samples in `malloc`/`free`:
 one `std::list` node per resting order and one `std::map` node per new price
@@ -267,6 +267,8 @@ prices span more than `kMaxWindowTicks`. A visitor could type any price, and
 Emscripten builds do not catch C++ exceptions by default, so a throw would
 abort the module. The session rejects prices outside $0.01 to $10,000.00
 before they reach the engine; that range is well inside the window.
+Since D-019 the engine accepts any price, so the range now only keeps the
+page's prices drawable; the check stays.
 
 **Why tested natively.** The session is header-only C++ with no Emscripten
 dependency, so `BookSession.*` runs in the same GCC, Clang and sanitizer CI
@@ -577,3 +579,30 @@ quotes cost a map insert, once.
 - Raise `kMaxWindowTicks`: the widest span needs 20 million levels even with
   the level index (320 MB per side), across 17,389 sides.
 - Drop orders far from the market: the books would no longer equal NASDAQ's.
+
+**Implementation (step 3).**
+- `OrderBook(window_levels = 4096)`: the window is a power of two, at least
+  64 levels; each side allocates it on its first order. A bitmap word per 64
+  levels; the next worse level is found with count-leading/trailing-zeros.
+- Invariant: when a side has orders, its best level is in the window, and
+  every map level is worse than every window level. A new best outside the
+  window, or an emptied best whose successor is in the map, moves the window
+  so that the new best sits at its centre: the window's non-empty levels are
+  read off the bitmap, those it no longer covers go to the map, and map levels
+  it now covers come back. A touch creeping one tick at a time moves it once
+  per half window at most.
+- Prices are the book's own integers; the level index of point 1 is
+  `itch::level_index`, applied by the replay (step 4), with its inverse
+  `itch::level_price`. A price at or above $1 that is not a whole number of
+  cents is an error.
+- Feed operations, on both books and on the reference model: `add` (rest
+  without matching; refuses a used id or zero quantity), `reduce` (keeps time
+  priority; at zero removes the order), `cancel`, and `replace` (a new id,
+  price and quantity on the same side, at the back of the queue), plus
+  `depth(side, levels)`. The window limit `kMaxWindowTicks` and its error are
+  gone: any 64-bit price can rest.
+- Verified: 153 tests including 12 × 2 feed-operation and 9 window cases and
+  two new differential scenarios with stub quotes and a drifting market;
+  sanitizers; mutation run 8 (23/23 after one added test). On generated flow,
+  where every order is near the touch, throughput equals `main`'s
+  ([BENCHMARKS.md](BENCHMARKS.md)).

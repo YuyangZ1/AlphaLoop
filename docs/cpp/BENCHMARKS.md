@@ -70,6 +70,25 @@ Latency figures near the bottom of the range are within a few clock steps
 (41.7 ns each) and include the clock read itself, so ratios at p50 are not
 meaningful; throughput and the tail percentiles are the reliable comparisons.
 
+### Book storage for real data (D-019): A/B against `main`
+
+Step 3 of the ITCH work replaced `OrderBook`'s growing tick array with a
+window around the best price, a bitmap and a map for far levels. On 2026-12-16
+the machine ran about 40% slower than on 2026-12-05 for every implementation,
+`MapOrderBook` included, so the new build was compared only with a build of
+`main` (08ed3ea), run alternately in one session: 3 rounds of
+`--impl all --runs 5` each. Figures are the medians of the three rounds.
+
+| Implementation | `main` (M ops/s) | Step 3 (M ops/s) | p99 · p99.9 (both) | Trade checksum |
+|---|---:|---:|---:|---|
+| `OrderBook`, buffered submit | 29.60 | 29.61 | 125 · 208–209 ns | 25,677,870 (both) |
+| `OrderBook`, returning submit | 16.97 | 17.45 | 375 · 459–500 ns | 25,677,870 (both) |
+| `MapOrderBook` | 7.17 | 7.24 | 875 · 1,250–1,292 ns | 25,677,870 (both) |
+
+No change on generated flow, where every order is near the touch: the new
+storage takes the same path there. Throughput on the real day is measured in
+step 6.
+
 ## In the browser (WebAssembly)
 
 Informal comparison, outside the Results table above. The site's speed test

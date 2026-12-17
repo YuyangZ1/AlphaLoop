@@ -2,9 +2,10 @@
 //
 //   itch_survey <file[.gz]> [--json out.json]
 //
-// The engine stores each side's price levels in one tick-indexed array that
-// grows to cover every price that has rested on that side and never shrinks
-// (OrderBook::BookSide::ensure, D-009), with at most kMaxWindowTicks levels.
+// Before D-019 the engine stored each side's price levels in one tick-indexed
+// array that grew to cover every price that had rested on that side and never
+// shrank (D-009), with at most 2^22 levels. This survey measured that design on
+// real books and led to D-019; it keeps replaying the old rule as it was.
 // Real books may break that limit: a quote far from the market widens the
 // window for the rest of the day. This tool tracks every live order and, per
 // instrument and side, measures:
@@ -33,20 +34,19 @@
 
 #include "alphaloop/itch.hpp"
 #include "alphaloop/itch_file.hpp"
-#include "alphaloop/order_book.hpp"
 
 namespace itch = alphaloop::itch;
 
 namespace {
 
 constexpr std::int64_t kInitialHalfWindow = 2'048;  // as in order_book.cpp
-constexpr std::int64_t kMaxWindow = static_cast<std::int64_t>(alphaloop::OrderBook::kMaxWindowTicks);
+constexpr std::int64_t kMaxWindow = std::int64_t{1} << 22;  // the pre-D-019 limit
 constexpr std::size_t kLevelBytes = 16;  // sizeof(OrderBook::Level): head, tail, total
 constexpr std::size_t kNodeBytes = 40;   // sizeof(OrderBook::Node), padded
 constexpr std::size_t kSlotBytes = 16;   // FlatIdMap slot: key, value, used flag
 
-// The engine's window growth (OrderBook::BookSide::ensure), without the limit,
-// so the size it would need is measured even past kMaxWindowTicks.
+// The pre-D-019 window growth, without the limit, so the size it would need is
+// measured even past it.
 struct WindowSim {
   bool init = false;
   std::int64_t lo = 0, hi = 0;  // [lo, hi)
