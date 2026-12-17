@@ -233,10 +233,14 @@ TYPED_TEST(Differential, WidePriceRange) {
 // some matching orders in between.
 TYPED_TEST(Differential, FeedEventFlow) {
   for (std::uint64_t seed : {51u, 52u, 53u}) {
+    // Adds outnumber removals unless cancels keep up: with 35% adds and 20%
+    // cancels the book grew without limit (about 9,000 orders after 200,000
+    // steps), and the reference model, linear in the book, took a minute per
+    // run. At 27% adds and 33% cancels the book holds about 50-100 orders.
     Mix mix{10, 5};
-    mix.add_pct = 35;
+    mix.add_pct = 27;
     mix.reduce_pct = 15;
-    mix.replace_pct = 15;
+    mix.replace_pct = 10;
     run_differential<TypeParam>(seed, mix);
     if (this->HasFatalFailure()) return;  // stop at the first failing seed
   }

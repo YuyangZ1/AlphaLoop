@@ -37,6 +37,7 @@ Entry template:
 ### Issues / learnings
 - **A differential failure that was the test's fault.** The new scenarios failed identically for both books at one step. The harness had reused the id of an order that had already left the book as the id of a new order, so two orders shared an id, which the books' one-entry-per-id index cannot hold; from there the books and the reference model tracked different orders. A feed never issues an id twice, so the harness now reuses only ids of orders on the book (which add and replace must refuse).
 - **Correctness tests cannot see a slow-but-right bug.** Mutant B5 put the moved window's best at its edge: every book stayed correct, but a creeping touch moved the window on every tick (1,016 times instead of at most 66). Only a test on the number of moves catches it.
+- **A scenario whose book never stopped growing.** The first feed-operation mix (35% adds, 20% cancels) passed, but adds outran removals: about 9,000 resting orders after 200,000 steps, and the reference model, linear in the book, took a minute per run, so CI's sanitizer job (200,000 steps per seed) ran far longer than before. Rebalanced to 27% adds and 33% cancels: 50–100 orders, 0.6 s per run at 200,000 steps. A random test should keep its state bounded, or its cost grows with its length.
 - **The benchmark machine was slower today** (about 40% below the 2026-12-05 figures for every implementation, `MapOrderBook` included), so old and new builds were run alternately in one session rather than compared with old rows.
 
 ### Next
