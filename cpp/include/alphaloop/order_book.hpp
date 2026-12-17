@@ -84,6 +84,8 @@ class OrderBook {
 
   // Number of orders currently resting on the book.
   std::size_t order_count() const;
+  // True if an order with this id is resting.
+  bool contains(OrderId id) const;
 
   // ---- Storage statistics -----------------------------------------------------
   std::size_t window_levels() const { return window_levels_; }

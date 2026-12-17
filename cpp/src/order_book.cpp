@@ -305,6 +305,8 @@ std::vector<std::pair<Price, Quantity>> OrderBook::depth(Side side, std::size_t 
 
 std::size_t OrderBook::order_count() const { return index_.size(); }
 
+bool OrderBook::contains(OrderId id) const { return index_.contains(id); }
+
 std::size_t OrderBook::far_levels(Side side) const { return side_of(side).far.size(); }
 
 }  // namespace alphaloop
