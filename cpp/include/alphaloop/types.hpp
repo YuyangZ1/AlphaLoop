@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace alphaloop {
@@ -23,6 +24,15 @@ struct Order {
   OrderType type;
   Price price;  // ignored for market orders
   Quantity quantity;
+};
+
+// Where a resting order stands: its side, price, shares left, and how many
+// orders are ahead of it in its price level's queue (0: next to trade).
+struct OrderInfo {
+  Side side;
+  Price price;
+  Quantity remaining;
+  std::size_t ahead;
 };
 
 // One fill between a resting order (maker) and an incoming order (taker).

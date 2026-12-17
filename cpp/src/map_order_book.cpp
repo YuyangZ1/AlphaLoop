@@ -194,4 +194,32 @@ std::size_t MapOrderBook::order_count() const { return index_.size(); }
 
 bool MapOrderBook::contains(OrderId id) const { return index_.count(id) != 0; }
 
+bool MapOrderBook::rename(OrderId old_id, OrderId new_id) {
+  const auto found = index_.find(old_id);
+  if (found == index_.end() || index_.count(new_id) != 0) return false;
+  const Locator loc = found->second;
+  index_.erase(found);
+  loc.it->id = new_id;
+  index_.emplace(new_id, loc);
+  return true;
+}
+
+std::optional<OrderId> MapOrderBook::front(Side side) const {
+  if (side == Side::Buy) {
+    if (bids_.empty()) return std::nullopt;
+    return bids_.begin()->second.orders.front().id;
+  }
+  if (asks_.empty()) return std::nullopt;
+  return asks_.begin()->second.orders.front().id;
+}
+
+std::optional<OrderInfo> MapOrderBook::order_info(OrderId id) const {
+  const auto found = index_.find(id);
+  if (found == index_.end()) return std::nullopt;
+  const Locator& loc = found->second;
+  const Queue& queue = loc.side == Side::Buy ? bids_.at(loc.price).orders : asks_.at(loc.price).orders;
+  const auto ahead = static_cast<std::size_t>(std::distance(queue.begin(), Queue::const_iterator(loc.it)));
+  return OrderInfo{loc.side, loc.price, loc.it->remaining, ahead};
+}
+
 }  // namespace alphaloop

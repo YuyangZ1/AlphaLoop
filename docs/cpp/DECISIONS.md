@@ -670,3 +670,72 @@ step 6 measures the trade-off without the reader's cost.
 - One book keyed by reference for all instruments: the locate code is in
   every message, so it would only add a lookup.
 - Stop at the first inconsistency: rejected for point 3.
+
+## D-021 · Auditing the rebuilt books against the exchange's own executions
+**Date:** 2026-12-17 · **Status:** accepted (step 5)
+
+**Context.** Step 4 showed that every message of the day lands on the rebuilt
+books. That proves the books hold the right orders; it does not prove they
+hold them in the right order. The feed names the resting order each execution
+hit, so the exchange's matching can be compared with the books' queues.
+
+**Decision.** `cpp/include/alphaloop/itch_audit.hpp` (`Audit<Book>`) and the
+tool `cpp/tools/itch_audit.cpp`:
+1. **Where each executed order stood.** Before an execution is applied, the
+   rebuilt book says where the order is: first in the queue at its side's best
+   price, behind other orders at the best, or below the best. Under price-time
+   priority a plain execution (E) is always the first. Executions at a price
+   (C) are counted apart: most are crosses, which do not fill in queue order.
+   Sessions come from the system events (before, during and after market
+   hours) and the trading actions (halted or paused instruments).
+2. **The touch after every message.** A best bid above the best ask is a
+   crossed book, equal to it a locked one; both are counted and timed.
+3. **Both books, the whole day.** `MapOrderBook` replays alongside, and every
+   book's full depth on both sides is compared at the start of every hour and
+   at the end.
+4. **Orders passed over.** When an execution finds orders ahead of it, the
+   order first in that queue is followed to its next event (executed, part
+   cancelled, deleted, replaced) and how soon it comes.
+
+Two operations were added to both books for this: `order_info(id)` (side,
+price, shares, orders ahead) and `front(side)` (the next order to trade);
+and `rename(old, new)`, used by the experiment below.
+
+**Results on 30 January 2019.**
+
+| Plain executions (E) | Executions | First at the best | Behind at the best | Below the best |
+|---|---:|---:|---:|---:|
+| Before market hours | 43,728 | 100% | 0 | 0 |
+| Market hours | 7,998,757 | 99.912% | 7,032 | 0 |
+| After hours | 54,510 | 99.956% | 24 | 0 |
+
+- No plain execution of the day hit an order below its side's best price.
+- The 7,056 executions behind others (all sessions) trace to 1,140 orders
+  passed over; 1,089
+  of them were executed next, 708 in the same nanosecond, that is in the same
+  match, with their execution reported after those behind them. 50 were
+  deleted, 1 part cancelled. Only 2 of the 1,140 carried a market participant
+  id. 83% of the 7,056 share their nanosecond with another such execution.
+- Executions at a price (C) in market hours: 157,741, of which 17% first at
+  the best, as expected of crosses.
+- Crossed or locked books: none before, during or after market hours; 7
+  crossed and 6 locked episodes while an instrument was halted or paused.
+- `OrderBook` and `MapOrderBook`: 21 checkpoints, 120,364 book comparisons,
+  no difference.
+
+**Which replace rule NASDAQ uses.** The specification does not say whether a
+replace keeps the order's place. The engine sends it to the back. The
+alternative, keeping the place when the price is unchanged and the size not
+larger (`--replace-keeps-place`; 415,545 of the day's replaces qualify),
+raised the executions behind others in market hours from 7,032 to 7,577. The
+data favours the rule the engine uses.
+
+**Not explained.** For 152 passed-over orders the next event came more than
+a second later, and 50 were deleted rather than executed; the public feed does not show why (order
+conditions it does not carry are a possibility). About 200 orders, against
+8 million plain executions in market hours.
+
+**Alternatives.**
+- Compare only aggregates (volumes at the touch): would not test queue order.
+- Re-run the matching from the orders: hidden orders and crosses are not in
+  the book messages (D-020).

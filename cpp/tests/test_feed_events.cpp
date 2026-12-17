@@ -153,3 +153,79 @@ TYPED_TEST(FeedEvents, DepthIsBestFirstPerSide) {
   EXPECT_EQ(book.depth(Side::Sell, 10), (L{{103, 6}, {105, 5}}));
   EXPECT_EQ(book.depth(Side::Buy, 2), (L{{101, 6}, {100, 3}}));
 }
+
+TYPED_TEST(FeedEvents, OrderInfoGivesSidePriceAndPlaceInQueue) {
+  TypeParam book;
+  book.add(1, Side::Buy, 100, 10);
+  book.add(2, Side::Buy, 100, 20);
+  book.add(3, Side::Buy, 100, 30);
+  book.add(4, Side::Sell, 1'000'000'000, 5);  // a far level, outside any window
+  auto info = book.order_info(3);
+  ASSERT_TRUE(info.has_value());
+  EXPECT_EQ(info->side, Side::Buy);
+  EXPECT_EQ(info->price, 100);
+  EXPECT_EQ(info->remaining, 30u);
+  EXPECT_EQ(info->ahead, 2u);
+  EXPECT_EQ(book.order_info(1)->ahead, 0u);
+  info = book.order_info(4);
+  ASSERT_TRUE(info.has_value());
+  EXPECT_EQ(info->side, Side::Sell);
+  EXPECT_EQ(info->price, 1'000'000'000);
+  EXPECT_EQ(info->ahead, 0u);
+  EXPECT_FALSE(book.order_info(99).has_value());
+}
+
+TYPED_TEST(FeedEvents, OrderInfoFollowsReduceCancelAndReplace) {
+  TypeParam book;
+  book.add(1, Side::Sell, 100, 10);
+  book.add(2, Side::Sell, 100, 10);
+  book.add(3, Side::Sell, 100, 10);
+  book.reduce(1, 4);  // keeps its place
+  EXPECT_EQ(book.order_info(1)->ahead, 0u);
+  EXPECT_EQ(book.order_info(1)->remaining, 6u);
+  book.cancel(1);
+  EXPECT_EQ(book.order_info(2)->ahead, 0u);
+  EXPECT_EQ(book.order_info(3)->ahead, 1u);
+  book.replace(2, 7, 100, 10);  // same price, to the back
+  EXPECT_EQ(book.order_info(3)->ahead, 0u);
+  EXPECT_EQ(book.order_info(7)->ahead, 1u);
+  EXPECT_FALSE(book.order_info(2).has_value());
+  book.reduce(3, 10);  // to zero: gone
+  EXPECT_FALSE(book.order_info(3).has_value());
+  EXPECT_EQ(book.order_info(7)->ahead, 0u);
+}
+
+TYPED_TEST(FeedEvents, FrontIsTheNextOrderToTrade) {
+  TypeParam book;
+  EXPECT_FALSE(book.front(Side::Buy).has_value());
+  book.add(1, Side::Buy, 100, 10);
+  book.add(2, Side::Buy, 101, 10);
+  book.add(3, Side::Buy, 101, 10);
+  book.add(4, Side::Sell, 1'000'000'000, 10);  // a far level
+  EXPECT_EQ(book.front(Side::Buy), 2u);
+  EXPECT_EQ(book.front(Side::Sell), 4u);
+  book.cancel(2);
+  EXPECT_EQ(book.front(Side::Buy), 3u);
+  book.cancel(3);
+  EXPECT_EQ(book.front(Side::Buy), 1u);
+  book.cancel(4);
+  EXPECT_FALSE(book.front(Side::Sell).has_value());
+}
+
+TYPED_TEST(FeedEvents, RenameKeepsThePlaceInTheQueue) {
+  TypeParam book;
+  book.add(1, Side::Sell, 100, 10);
+  book.add(2, Side::Sell, 100, 10);
+  EXPECT_TRUE(book.rename(1, 9));
+  EXPECT_FALSE(book.contains(1));
+  EXPECT_EQ(book.order_info(9)->ahead, 0u);
+  EXPECT_EQ(book.order_info(9)->remaining, 10u);
+  EXPECT_EQ(book.front(Side::Sell), 9u);
+  EXPECT_FALSE(book.rename(5, 6));  // not resting
+  EXPECT_FALSE(book.rename(9, 2));  // new id in use
+  EXPECT_EQ(book.order_count(), 2u);
+  EXPECT_EQ(book.volume_at(Side::Sell, 100), 20u);
+  // The new id is the one later operations use.
+  EXPECT_EQ(book.reduce(9, 10), 10u);
+  EXPECT_EQ(book.front(Side::Sell), 2u);
+}
