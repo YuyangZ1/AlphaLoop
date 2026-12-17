@@ -51,11 +51,11 @@ Quantity MapOrderBook::match(Levels& opposite, const Order& order,
 }
 
 template <class Levels>
-void MapOrderBook::rest(Levels& own, const Order& order, Quantity remaining) {
-  Level& level = own[order.price];
-  level.orders.push_back(RestingOrder{order.id, remaining});
+void MapOrderBook::rest(Levels& own, OrderId id, Side side, Price price, Quantity remaining) {
+  Level& level = own[price];
+  level.orders.push_back(RestingOrder{id, remaining});
   level.total += remaining;
-  index_[order.id] = Locator{order.side, order.price, std::prev(level.orders.end())};
+  index_[id] = Locator{side, price, std::prev(level.orders.end())};
 }
 
 template <class Levels>
@@ -82,12 +82,49 @@ std::vector<Trade> MapOrderBook::submit(const Order& order) {
 
   if (order.type == OrderType::Limit && remaining > 0) {
     if (order.side == Side::Buy) {
-      rest(bids_, order, remaining);
+      rest(bids_, order.id, order.side, order.price, remaining);
     } else {
-      rest(asks_, order, remaining);
+      rest(asks_, order.id, order.side, order.price, remaining);
     }
   }
   return trades;
+}
+
+void MapOrderBook::remove(const Locator& loc) {
+  if (loc.side == Side::Buy) {
+    remove(bids_, loc);
+  } else {
+    remove(asks_, loc);
+  }
+}
+
+bool MapOrderBook::add(OrderId id, Side side, Price price, Quantity quantity) {
+  if (quantity == 0 || index_.count(id) != 0) return false;
+  if (side == Side::Buy) {
+    rest(bids_, id, side, price, quantity);
+  } else {
+    rest(asks_, id, side, price, quantity);
+  }
+  return true;
+}
+
+Quantity MapOrderBook::reduce(OrderId id, Quantity quantity) {
+  auto it = index_.find(id);
+  if (it == index_.end()) return 0;
+  const Locator loc = it->second;
+  const Quantity taken = std::min(quantity, loc.it->remaining);
+  if (taken == loc.it->remaining) {
+    index_.erase(it);
+    remove(loc);
+  } else {
+    loc.it->remaining -= taken;
+    if (loc.side == Side::Buy) {
+      bids_.find(loc.price)->second.total -= taken;
+    } else {
+      asks_.find(loc.price)->second.total -= taken;
+    }
+  }
+  return taken;
 }
 
 bool MapOrderBook::cancel(OrderId id) {
@@ -97,12 +134,41 @@ bool MapOrderBook::cancel(OrderId id) {
   }
   const Locator loc = it->second;
   index_.erase(it);
+  remove(loc);
+  return true;
+}
+
+bool MapOrderBook::replace(OrderId old_id, OrderId new_id, Price price, Quantity quantity) {
+  auto it = index_.find(old_id);
+  if (it == index_.end() || quantity == 0) return false;
+  if (new_id != old_id && index_.count(new_id) != 0) return false;
+  const Locator loc = it->second;
+  index_.erase(it);
+  remove(loc);
   if (loc.side == Side::Buy) {
-    remove(bids_, loc);
+    rest(bids_, new_id, loc.side, price, quantity);
   } else {
-    remove(asks_, loc);
+    rest(asks_, new_id, loc.side, price, quantity);
   }
   return true;
+}
+
+template <class Levels>
+void MapOrderBook::collect(const Levels& levels, std::size_t max_levels,
+                           std::vector<std::pair<Price, Quantity>>& out) {
+  for (auto it = levels.begin(); it != levels.end() && out.size() < max_levels; ++it) {
+    out.emplace_back(it->first, it->second.total);
+  }
+}
+
+std::vector<std::pair<Price, Quantity>> MapOrderBook::depth(Side side, std::size_t max_levels) const {
+  std::vector<std::pair<Price, Quantity>> out;
+  if (side == Side::Buy) {
+    collect(bids_, max_levels, out);
+  } else {
+    collect(asks_, max_levels, out);
+  }
+  return out;
 }
 
 std::optional<Price> MapOrderBook::best_bid() const {

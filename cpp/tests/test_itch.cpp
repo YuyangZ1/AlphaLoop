@@ -533,3 +533,42 @@ TEST(ItchFile, ParsesAGzipDayEndToEnd) {
   EXPECT_EQ(std::get<itch::SystemEvent>(r.got.back()).code, 'C');
   std::filesystem::remove(path);
 }
+
+// ---- Price levels -------------------------------------------------------------
+
+TEST(ItchLevels, SubPennyAndCentGrids) {
+  EXPECT_EQ(itch::level_index(0), 0);
+  EXPECT_EQ(itch::level_index(1), 1);            // $0.0001
+  EXPECT_EQ(itch::level_index(9'999), 9'999);    // $0.9999
+  EXPECT_EQ(itch::level_index(10'000), 10'000);  // $1.00
+  EXPECT_EQ(itch::level_index(10'100), 10'001);  // $1.01
+  EXPECT_EQ(itch::level_index(1'999'999'900), 10'000 + (1'999'999'900 - 10'000) / 100);  // $199,999.99
+}
+
+TEST(ItchLevels, RoundTripsAndKeepsOrder) {
+  std::mt19937_64 rng(7);
+  std::uniform_int_distribution<std::uint32_t> below(0, 9'999);
+  std::uniform_int_distribution<std::uint32_t> cents(0, 19'999'899);
+  std::vector<std::uint32_t> prices;
+  for (int i = 0; i < 20'000; ++i) {
+    prices.push_back(i % 2 ? below(rng) : 10'000 + 100 * cents(rng));
+  }
+  std::sort(prices.begin(), prices.end());
+  std::int64_t last = -1;
+  std::uint32_t last_price = 0;
+  for (std::uint32_t p : prices) {
+    const std::int64_t level = itch::level_index(p);
+    EXPECT_EQ(itch::level_price(level), p);
+    if (last >= 0) EXPECT_EQ(level > last, p > last_price) << p;
+    EXPECT_GE(level, last);
+    last = level;
+    last_price = p;
+  }
+}
+
+TEST(ItchLevels, RejectsPricesOffTheTickGrid) {
+  EXPECT_THROW(itch::level_index(10'001), itch::ParseError);   // $1.0001
+  EXPECT_THROW(itch::level_index(123'456), itch::ParseError);  // $12.3456
+  EXPECT_THROW(itch::level_price(-1), itch::ParseError);
+  EXPECT_THROW(itch::level_price(std::int64_t{1} << 40), itch::ParseError);
+}

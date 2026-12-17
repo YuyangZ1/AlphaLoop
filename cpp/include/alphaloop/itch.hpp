@@ -67,6 +67,34 @@ inline Symbol symbol_at(const std::uint8_t* p) {
   return s;
 }
 
+// ---- Price levels ---------------------------------------------------------------
+
+// ITCH prices carry 4 implied decimals. Reg NMS sets the tick at 1 cent for
+// prices of $1 and above and at 1/100 cent below $1, so the book's levels are
+// numbered: price itself below $1 (10,000 levels of $0.0001), then one level
+// per cent. The mapping is exact both ways and keeps the order of prices.
+inline constexpr std::uint32_t kSubPennyLimit = 10'000;  // $1.0000
+inline constexpr std::uint32_t kCentTicks = 100;         // $0.01
+
+// A price of $1 or more that is not a whole number of cents is not on the
+// tick grid: an error, as it would collide with a neighbouring level.
+inline std::int64_t level_index(std::uint32_t price4) {
+  if (price4 < kSubPennyLimit) return price4;
+  if ((price4 - kSubPennyLimit) % kCentTicks != 0) {
+    throw ParseError("price " + std::to_string(price4) +
+                     " is $1 or more but not a whole number of cents");
+  }
+  return kSubPennyLimit + (price4 - kSubPennyLimit) / kCentTicks;
+}
+
+inline std::uint32_t level_price(std::int64_t level) {
+  if (level < 0) throw ParseError("negative price level");
+  if (level < kSubPennyLimit) return static_cast<std::uint32_t>(level);
+  const std::int64_t p = kSubPennyLimit + (level - kSubPennyLimit) * kCentTicks;
+  if (p > 0xFFFFFFFFLL) throw ParseError("price level beyond the 4-byte price field");
+  return static_cast<std::uint32_t>(p);
+}
+
 // ---- Messages -------------------------------------------------------------------
 
 // Prices are integers with four implied decimals (Price(4) in the
