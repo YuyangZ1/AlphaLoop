@@ -307,6 +307,31 @@ std::size_t OrderBook::order_count() const { return index_.size(); }
 
 bool OrderBook::contains(OrderId id) const { return index_.contains(id); }
 
+bool OrderBook::rename(OrderId old_id, OrderId new_id) {
+  const NodeIndex* found = index_.find(old_id);
+  if (found == nullptr || index_.find(new_id) != nullptr) return false;
+  const NodeIndex n = *found;
+  index_.erase(old_id);
+  index_.insert(new_id, n);
+  nodes_[n].id = new_id;
+  return true;
+}
+
+std::optional<OrderId> OrderBook::front(Side side) const {
+  const BookSide& s = side_of(side);
+  if (!s.has_orders()) return std::nullopt;
+  return nodes_[s.levels[s.slot(s.best)].head].id;
+}
+
+std::optional<OrderInfo> OrderBook::order_info(OrderId id) const {
+  const NodeIndex* found = index_.find(id);
+  if (found == nullptr) return std::nullopt;
+  const Node& node = nodes_[*found];
+  std::size_t ahead = 0;
+  for (NodeIndex n = node.prev; n != kNil; n = nodes_[n].prev) ++ahead;
+  return OrderInfo{node.side, node.price, node.remaining, ahead};
+}
+
 std::size_t OrderBook::far_levels(Side side) const { return side_of(side).far.size(); }
 
 }  // namespace alphaloop

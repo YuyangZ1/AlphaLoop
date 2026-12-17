@@ -222,6 +222,32 @@ TYPED_TEST(ItchReplay, DirectoryNamesTheBooks) {
   EXPECT_EQ(r.symbol(kMsft), "");
 }
 
+TYPED_TEST(ItchReplay, ReplaceCanKeepThePlaceWhenOnlyTheSizeShrinks) {
+  // The alternative rule tested against the real day (D-021): a replace at the
+  // same price that does not add shares keeps the order's place.
+  itch::Replay<TypeParam> r([] { return std::make_unique<TypeParam>(); }, itch::ReplacePriority::KeepIfSmallerSame);
+  r.on(add(kAapl, 1, 'B', 100, usd(150.00)));
+  r.on(add(kAapl, 2, 'B', 100, usd(150.00)));
+  r.on(replace(kAapl, 1, 10, 60, usd(150.00)));  // smaller, same price: stays first
+  const auto& b = *r.book(kAapl);
+  EXPECT_EQ(b.order_info(10)->ahead, 0u);
+  EXPECT_EQ(b.order_info(10)->remaining, 60u);
+  EXPECT_EQ(b.volume_at(Side::Buy, level(150.00)), 160u);
+  r.on(replace(kAapl, 10, 11, 60, usd(150.00)));  // same size: stays first
+  EXPECT_EQ(b.order_info(11)->ahead, 0u);
+  r.on(replace(kAapl, 11, 12, 70, usd(150.00)));  // larger: to the back
+  EXPECT_EQ(b.order_info(12)->ahead, 1u);
+  r.on(replace(kAapl, 2, 13, 50, usd(150.01)));  // new price: to that queue
+  EXPECT_EQ(b.best_bid(), level(150.01));
+  r.on(add(kAapl, 3, 'B', 100, usd(150.00)));
+  r.on(replace(kAapl, 3, 12, 10, usd(150.00)));  // new reference in use: refused
+  EXPECT_EQ(r.stats().replaces, 4u);
+  EXPECT_EQ(r.stats().replaces_in_place, 2u);
+  EXPECT_EQ(r.stats().replace_rejected, 1u);
+  EXPECT_EQ(r.stats().live_orders, 3u);
+  EXPECT_EQ(r.orders_on_books(), 3u);
+}
+
 TEST(ItchReplayWindow, SmallWindowsGiveTheSameBooks) {
   // The tool's --window option: a book with a 64-level window must end in the
   // same state as the map book, with stub quotes and a moving touch.

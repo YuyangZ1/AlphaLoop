@@ -11,7 +11,7 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 
 | Job | Runner | What it does |
 |---|---|---|
-| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 172 GoogleTest cases, smoke-run the benchmark |
+| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 200 GoogleTest cases, smoke-run the benchmark |
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
 | Python | ubuntu-24.04, Python 3.11 | Build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers |
@@ -149,7 +149,7 @@ GoogleTest; they are recorded with the C++ runs
 ([cpp/TESTING.md](cpp/TESTING.md), run 5: 12/12 killed by each suite; run 6,
 the ablation's variants: 6/6; run 7, the ITCH reader: 11/11; run 8, the
 book storage for real data: 23/23 after one added test; run 9, the
-day's replay: 15/15).
+day's replay: 15/15; run 10, the audit: 19/19 after one added test).
 
 **Run 6 — 2026-12-15, the ablation's numpy pipeline**
 

@@ -46,6 +46,14 @@ class MapOrderBook {
   std::size_t order_count() const;
   // True if an order with this id is resting.
   bool contains(OrderId id) const;
+  // Give a resting order a new id, keeping its place in the queue. False if
+  // old_id is not resting or new_id is.
+  bool rename(OrderId old_id, OrderId new_id);
+  // Side, price, shares left and place in the queue of a resting order;
+  // walks its queue from the front, so it costs the orders ahead of it.
+  std::optional<OrderInfo> order_info(OrderId id) const;
+  // The order next to trade on one side: first in the queue at the best price.
+  std::optional<OrderId> front(Side side) const;
 
  private:
   struct RestingOrder {

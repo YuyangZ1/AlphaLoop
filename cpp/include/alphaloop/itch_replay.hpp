@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,7 @@ struct ReplayStats {
   std::uint64_t cancels = 0;              // X
   std::uint64_t deletes = 0;              // D
   std::uint64_t replaces = 0;             // U
+  std::uint64_t replaces_in_place = 0;    // U that kept the order's place
   std::uint64_t shares_executed = 0;      // E and C
   std::uint64_t shares_cancelled = 0;     // X
 
@@ -59,13 +61,20 @@ struct ReplayStats {
   }
 };
 
+// What a replace (U) does to the order's place in the queue.
+enum class ReplacePriority : std::uint8_t {
+  ToBack,             // always to the back of the new price's queue
+  KeepIfSmallerSame,  // kept when the price is unchanged and the size not larger
+};
+
 template <class Book>
 class Replay {
  public:
   using MakeBook = std::function<std::unique_ptr<Book>()>;
 
-  explicit Replay(MakeBook make = [] { return std::make_unique<Book>(); })
-      : make_(std::move(make)) {}
+  explicit Replay(MakeBook make = [] { return std::make_unique<Book>(); },
+                  ReplacePriority replace_priority = ReplacePriority::ToBack)
+      : make_(std::move(make)), replace_priority_(replace_priority) {}
 
   // ---- Handler interface -------------------------------------------------------
 
@@ -123,7 +132,21 @@ class Replay {
       ++stats_.unknown_order;
       return;
     }
-    if (!b->replace(m.old_ref, m.new_ref, level_index(m.price), m.shares)) {
+    const Price price = level_index(m.price);
+    if (replace_priority_ == ReplacePriority::KeepIfSmallerSame) {
+      const std::optional<OrderInfo> info = b->order_info(m.old_ref);
+      if (info->price == price && m.shares > 0 && m.shares <= info->remaining) {
+        if (!b->rename(m.old_ref, m.new_ref)) {
+          ++stats_.replace_rejected;
+          return;
+        }
+        b->reduce(m.new_ref, info->remaining - m.shares);
+        ++stats_.replaces;
+        ++stats_.replaces_in_place;
+        return;
+      }
+    }
+    if (!b->replace(m.old_ref, m.new_ref, price, m.shares)) {
       ++stats_.replace_rejected;
       return;
     }
@@ -192,6 +215,7 @@ class Replay {
   }
 
   MakeBook make_;
+  ReplacePriority replace_priority_;
   std::vector<std::unique_ptr<Book>> books_ = std::vector<std::unique_ptr<Book>>(65'536);
   std::vector<std::string> symbols_ = std::vector<std::string>(65'536);
   std::size_t book_count_ = 0;

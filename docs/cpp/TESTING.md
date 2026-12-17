@@ -11,8 +11,9 @@ run worth keeping. Newest results at the top of each table.
 | `Matching/*` | `cpp/tests/test_matching.cpp` | One hand-written case per matching rule (the stage-1 spec, D-004); typed, runs on both books |
 | `Differential/*` | `cpp/tests/test_differential.cpp` | Random operation streams run against each book and a naive oracle (`cpp/tests/reference_book.hpp`); every step must agree (D-007); typed, runs on both books |
 | `OrderBookWindow.*` | `cpp/tests/test_order_book_window.cpp` | `OrderBook`'s level storage (D-019), each case also run on `MapOrderBook`: invalid window sizes rejected; stub quotes millions of ticks from the market; any 64-bit price can rest; a sweep through window and map levels in price order; a drifting market that moves the window while old orders stay; levels exactly at the window's edges; volume and depth at empty and far prices; a creeping touch moves the window at most once per half window; 20,000 random near and far orders against `MapOrderBook` |
+| `ItchAudit/*` | `cpp/tests/test_itch_audit.cpp` | The audit of the replay (D-021): an execution first at the best, behind others at the best (with how many ahead) or below the best (with how many levels); executions at a price kept apart; sessions from system events and trading actions; crossed and locked touches counted and timed, including one still open at the end; orders passed over followed to their next event, counted once, timed to the nanosecond, attribution kept through a replace; only the first exceptions kept; typed, runs on both books |
 | `ItchReplay/*` | `cpp/tests/test_itch_replay.cpp` | The day's replay (D-020): one book per instrument; crossing adds rest as the feed says; executions and cancels take shares in place; delete and full cancel remove the order; replace moves it and keeps its side; messages naming no order, another instrument's order, a used reference or an unknown side are counted and change nothing, and an over-execution is counted; sub-penny stub, cent and $199,999.99 prices share a book; the peak of live orders and its time; the directory names the books; typed, runs on both books. `ItchReplayWindow`: a 64-level window gives the same books as `MapOrderBook` under stub quotes and a moving touch |
-| `FeedEvents/*` | `cpp/tests/test_feed_events.cpp` | The operations an exchange feed replays (D-019): add rests without matching even when it crosses, and refuses a used id or zero quantity; reduce keeps time priority, removes the order at zero and takes no more than is left; replace moves the order to the back of the queue, even at the same price, keeps its side, and changes nothing when refused; depth is best first per side; typed, runs on both books |
+| `FeedEvents/*` | `cpp/tests/test_feed_events.cpp` | The operations an exchange feed replays (D-019): add rests without matching even when it crosses, and refuses a used id or zero quantity; reduce keeps time priority, removes the order at zero and takes no more than is left; replace moves the order to the back of the queue, even at the same price, keeps its side, and changes nothing when refused; depth is best first per side; `order_info` gives side, price, shares and orders ahead, and follows reduce, cancel and replace; `front` is the next order to trade; `rename` keeps the place in the queue; typed, runs on both books |
 | `FlatIdMap.*` | `cpp/tests/test_flat_id_map.cpp` | Order-id index edge cases, growth, and 500,000 random steps against `std::unordered_map` (D-010) |
 | `OrderBookApi.*` | `cpp/tests/test_order_book_api.cpp` | Buffered submit clears its buffer; buffered and returning submit agree over 200,000 operations (D-011) |
 | `BookSession.*` | `cpp/tests/test_book_session.cpp` | The browser demo's session layer (`cpp/wasm/book_session.hpp`, D-014): resting, crossing, partial fills, market sweeps, cancels, input validation, depth order and cap, and a shadow-vs-engine consistency check after every step of 3 × 20,000 random operations |
@@ -21,10 +22,10 @@ run worth keeping. Newest results at the top of each table.
 | `Itch*.*` | `cpp/tests/test_itch.cpp` | The ITCH 5.0 reader (D-018), on messages built byte by byte from the specification's tables, so no sample file is needed: big-endian fields, the 48-bit timestamp, every message length, each decoded type's fields (the largest price and share count, 8-byte cross shares, symbols with inner spaces), unknown types and wrong lengths rejected (`ItchDecode`); a stream decodes the same whether fed whole, a byte at a time or in 200 random chunkings, a stream cut anywhere but a message boundary fails, impossible frame lengths fail, and an error names the message and byte (`ItchStream`); plain and gzip files in any chunk size, concatenated gzip members, a truncated or corrupt gzip file rejected, and a gzip day parsed end to end (`ItchFile`); price levels: $0.0001 below $1 and a cent above, exact both ways and in price order over 20,000 random prices, off-grid prices rejected (`ItchLevels`) |
 
 Typed suites (D-008) run every case against `MapOrderBook` (stage-1 baseline)
-and `OrderBook` (optimized). Total: **172 tests** — 2 smoke, 19 × 2 matching,
-7 × 2 differential, 12 × 2 feed events, 9 window, 4 flat map, 2 API,
+and `OrderBook` (optimized). Total: **200 tests** — 2 smoke, 19 × 2 matching,
+7 × 2 differential, 16 × 2 feed events, 9 window, 4 flat map, 2 API,
 10 session, 1 speed test, 24 backtest kernel, 25 ITCH reader,
-9 × 2 + 1 ITCH replay.
+10 × 2 + 1 ITCH replay, 9 × 2 ITCH audit.
 
 The kernel is also checked against the Python reference from Python
 (`tests/test_kernel.py`, [../TESTING.md](../TESTING.md)): the same picks and
@@ -75,6 +76,10 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-17 | audit (uncommitted) | Release, `itch_audit` on the full day, with `MapOrderBook` alongside | — | — | Plain executions first at the best: 100% before, 99.912% during, 99.956% after market hours; none below the best; no crossed or locked book while trading; both books equal at 21 checkpoints (120,364 comparisons); 0 messages that did not land (D-021) | 8,096,995 plain executions | 1,742,866 live orders | 258 s |
+| 2026-12-17 | audit (uncommitted) | Debug + ASan/UBSan, `itch_audit --no-shadow` on the full day | — | — | Same audit figures as Release, no sanitizer reports. With `MapOrderBook` alongside, the sanitized run outgrew the 8 GB machine and swapped; it was stopped after 45 min, as the two books were already compared in Release and both pass the suite under the sanitizers | — | 1,742,866 live orders | 605 s |
+| 2026-12-17 | audit (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 23 per book | 200/200 pass, no sanitizer reports | — | — | — |
+| 2026-12-17 | audit (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror` | 20,000 | 23 per book | 200/200 pass | — | — | — |
 | 2026-12-17 | replay (uncommitted) | Release, `itch_replay` on the full 30 January 2019 day: `OrderBook` with 4,096- and 1,024-level windows (two runs each) and `MapOrderBook` | — | — | Consistent in all five: 363,118,215 book messages applied, 0 that did not land, 21 hourly live-order checks agree, 0 orders left; peak 1,742,866 live orders at 15:57:46 and AAPL 42,774, as in the step 2 survey; identical counts across books and windows | — | 1,742,866 live orders | 55–170 s |
 | 2026-12-17 | replay (uncommitted) | Debug + ASan/UBSan, `itch_replay` on the full day | — | — | Same counts as Release, consistent, no sanitizer reports | — | 1,742,866 live orders | 359 s |
 | 2026-12-17 | replay (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 23 per book | 172/172 pass, no sanitizer reports | — | — | — |
@@ -158,6 +163,39 @@ multiply-add (D-015); the kernel source has been compiled with
 A test suite is only useful if it fails when the code is wrong. Each mutant
 below plants one realistic bug; the suite must fail on every one. Numbers are
 failing test cases.
+
+**Run 10 — 2026-12-17, the audit and the queue operations (198 tests)**
+
+Mutants target `cpp/include/alphaloop/itch_audit.hpp`, the replay's
+keep-place option, and `order_info`, `front` and `rename` in both books; run
+against the whole suite, as in run 8.
+
+| Mutant | Bug planted | Result |
+|---|---|---|
+| A1 | `OrderBook::order_info` counts the orders behind, not ahead | killed |
+| A2 | `MapOrderBook::order_info` one place off | killed |
+| A3 | `OrderBook::front` is the last in the queue | killed |
+| A4 | `MapOrderBook::front` of asks is the last in the queue | killed |
+| A5 | `OrderBook::rename` keeps the old id | killed |
+| A6 | `MapOrderBook::rename` leaves the order's own id | killed |
+| A7 | Any order at the best counts as first | killed |
+| A8 | The distance below the best ignored | killed |
+| A9 | Halts ignored | killed |
+| A10 | Market hours never end | killed |
+| A11 | A locked book counted as crossed | killed |
+| A12 | An episode not ended when the touch changes | killed |
+| A13 | Episodes still open at the end not closed | killed |
+| A14 | A passed-over order counted each time it is passed | killed |
+| A15 | "Same nanosecond" widened to one microsecond | **survived**, then killed by a new test |
+| A16 | Attribution lost on a replace | **survived**, then killed by the same test |
+| A17 | A same-size replace goes to the back under the keep-place rule | killed |
+| A18 | An in-place replace keeps the old size | killed |
+| A19 | In-place replaces not counted | killed |
+
+**Score: 17/19 killed; 19/19 with the added test**
+(`ItchAudit.PassedOverTimingIsExactAndAttributionSurvivesReplace`: an order
+executed 500 ns after it was passed over, and an attributed order replaced
+before it is passed over).
 
 **Run 9 — 2026-12-17, the day's replay (172 tests)**
 

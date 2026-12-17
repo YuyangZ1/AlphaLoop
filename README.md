@@ -121,7 +121,7 @@ Build, test and benchmark the C++ engine:
 ```bash
 cd cpp
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
-ctest --test-dir build                 # 172 GoogleTest cases
+ctest --test-dir build                 # 200 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
 ```
 

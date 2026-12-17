@@ -19,6 +19,33 @@ Entry template:
 
 ---
 
+## 2026-12-17 — Real exchange data, step 5: auditing the rebuilt books
+**Stage:** roadmap   **Branch:** feat/itch-book-checks
+
+### Done
+- `cpp/include/alphaloop/itch_audit.hpp`: `Audit<Book>` replays the day and, before each execution, asks the rebuilt book where the executed order stands (first at the best, behind others at the best, below the best), by session; times crossed and locked touches; follows the orders that executions pass over (D-021).
+- `cpp/tools/itch_audit.cpp`: runs the audit on a day, with `MapOrderBook` alongside and every book's full depth compared every hour; `--replace-keeps-place` tests the other replace rule; `--exceptions-csv` lists exceptions locally.
+- Both books: `order_info(id)`, `front(side)`, `rename(old, new)`. The replay: an optional replace rule that keeps the place when only the size shrinks.
+- Tests: `ItchAudit/*` (9 × 2), 4 × 2 queue-operation cases, 1 × 2 replay case. Total 200.
+
+### Verified
+- Plain executions first in the queue at the best price: 100% of 43,728 before market hours, **99.912% of 7,998,757 during**, 99.956% of 54,510 after. None of the day's plain executions hit an order below the best.
+- The 7,056 behind others trace to 1,140 orders passed over; 1,089 were executed next, 708 in the same nanosecond (the same match, reported after those behind them); 50 deleted; 2 attributed.
+- No crossed or locked book before, during or after market hours; 7 crossed and 6 locked episodes during halts.
+- `OrderBook` and `MapOrderBook` equal level by level at 21 checkpoints: 120,364 book comparisons, no difference.
+- Release and ASan + UBSan 200/200; the full-day audit under the sanitizers (605 s, `OrderBook` only) gives the same figures with no report. Mutation run 10: 17/19, then 19/19 with one added test.
+
+### Issues / learnings
+- **A hypothesis tested and rejected.** The specification does not say whether a replace keeps the order's place. Keeping it when only the size shrinks made the queue match worse (7,577 executions behind others instead of 7,032), so the engine's rule, to the back, is the one the data supports.
+- **Exceptions clustered in single matches.** 83% of the executions behind others share their nanosecond with another; following the passed-over orders showed most were filled in the same match and reported later. Counting executions alone would have suggested 7,000 priority breaks; following the orders showed about 200 not explained by the feed.
+- **Two sanitized books do not fit in 8 GB.** The full-day audit under ASan with `MapOrderBook` alongside pushed the machine into swap (9.5 of 10 GB) and ran 45 minutes without finishing. The two books were already compared in Release, so the sanitized run audits `OrderBook` alone (605 s).
+- **Two survivors pointed at untested details**: the exact same-nanosecond bucket and attribution through a replace. One added test covers both.
+
+### Next
+- Step 6: measure the books alone on the real day (without reading and decompression), `OrderBook` against `MapOrderBook` and against the generated flow, and choose the window size.
+
+---
+
 ## 2026-12-17 — Real exchange data, step 4: replaying the whole day
 **Stage:** roadmap   **Branch:** feat/itch-replay
 
