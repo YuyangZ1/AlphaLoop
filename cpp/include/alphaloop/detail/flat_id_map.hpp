@@ -30,6 +30,13 @@ class FlatIdMap {
       if (s.key == key) return &s.value;
     }
   }
+  bool contains(OrderId key) const {
+    for (std::size_t i = home(key);; i = next(i)) {
+      const Slot& s = slots_[i];
+      if (!s.used) return false;
+      if (s.key == key) return true;
+    }
+  }
 
   // Insert or overwrite.
   void insert(OrderId key, Value value) {

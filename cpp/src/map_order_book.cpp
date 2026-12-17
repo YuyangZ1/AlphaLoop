@@ -192,4 +192,6 @@ Quantity MapOrderBook::volume_at(Side side, Price price) const {
 
 std::size_t MapOrderBook::order_count() const { return index_.size(); }
 
+bool MapOrderBook::contains(OrderId id) const { return index_.count(id) != 0; }
+
 }  // namespace alphaloop

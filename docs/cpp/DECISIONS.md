@@ -606,3 +606,67 @@ quotes cost a map insert, once.
   sanitizers; mutation run 8 (23/23 after one added test). On generated flow,
   where every order is near the touch, throughput equals `main`'s
   ([BENCHMARKS.md](BENCHMARKS.md)).
+
+## D-020 · Replaying the day: one book per instrument, the feed as the authority
+**Date:** 2026-12-17 · **Status:** accepted (step 4)
+
+**Context.** Step 3 gave the books the operations a feed needs. Step 4 replays
+the whole of 30 January 2019 through them: 363 million book messages over
+8,695 instruments.
+
+**Decision.**
+1. **The feed is applied, not re-matched.** An add rests as it is, even when
+   it crosses (opening and closing crosses lock and cross the book); an
+   execution (E or C) or a partial cancel (X) takes shares off the order in
+   place; a delete removes it; a replace moves it to a new reference, price
+   and size on the same side, at the back of the queue. Matching incoming
+   orders again would reproduce NASDAQ's matching only for displayed liquidity:
+   hidden orders, crosses and routing are not in the book messages, and the
+   feed already reports the outcome of each.
+2. **One book per instrument,** found by the message's stock locate code (a
+   table of 65,536 slots), created at its first order. Order references are
+   unique for the day across instruments, but each message names its locate,
+   so a reference is looked up only in its own book; an execution naming
+   another instrument's order does not land.
+3. **Messages that do not land are counted, not thrown.** An execution,
+   cancel, delete or replace must name a live order, may not take more shares
+   than it has, and a new reference must be unused. A consistent feed and a
+   correct replay count zero of each; a throw would stop at the first and hide
+   how many there are.
+4. **Checks from the feed itself.** The replay keeps a running count of live
+   orders; at the start of every hour and at the end it must equal the orders
+   on all books, counted book by book. Every book must be empty at the end of
+   the day. The peak of live orders and each book's peak are compared with the
+   step 2 survey, which tracked orders with its own code.
+5. **`Replay<Book>` is a template** (`cpp/include/alphaloop/itch_replay.hpp`),
+   so the same replay runs on `OrderBook` and `MapOrderBook`, and the tests run
+   on both. The tool is `cpp/tools/itch_replay.cpp`; its window size is an
+   option, measured below.
+
+**Results (step 4).** Every one of 363,118,215 book messages landed; 21 hourly
+checks agree; 0 orders left; peak 1,742,866 live orders at 15:57:46 and AAPL's
+peak of 42,774, both as in the survey. `OrderBook` and `MapOrderBook` give the
+same counts. At 16:00 the AAPL book's touch was $165.24 / $165.27, around the
+day's published close of $165.25.
+
+| Book | Window | Window moves | Time for the day | Peak memory |
+|---|---:|---:|---:|---:|
+| `OrderBook` | 4,096 | 69,714 | 54.6 s · 60.6 s | 938–954 MB |
+| `OrderBook` | 1,024 | 718,131 | 54.9 s · 56.6 s | 613–626 MB |
+| `MapOrderBook` | — | — | 170.3 s | 261 MB |
+
+Times include reading and decompressing the 4.8 GB file (18.6 s alone, D-018);
+one machine, back-to-back runs. The first run of the day took 269 s, with
+the file read cold from disk; every later run took 55–61 s. Step 6 measures
+the books alone and on a quieter machine.
+
+**What the numbers say.** Both windows replay at the same speed; the larger
+one moves ten times less but holds 4,096 levels × 16 bytes per side, which
+for 17,389 sides is most of its memory. The window stays at 4,096 for now;
+step 6 measures the trade-off without the reader's cost.
+
+**Alternatives.**
+- Re-match the orders with `submit`: rejected for point 1.
+- One book keyed by reference for all instruments: the locate code is in
+  every message, so it would only add a lookup.
+- Stop at the first inconsistency: rejected for point 3.

@@ -19,6 +19,32 @@ Entry template:
 
 ---
 
+## 2026-12-17 — Real exchange data, step 4: replaying the whole day
+**Stage:** roadmap   **Branch:** feat/itch-replay
+
+### Done
+- `cpp/include/alphaloop/itch_replay.hpp`: `Replay<Book>`, a handler for the ITCH decoder that keeps one book per instrument (by stock locate code) and applies the day as the feed reports it: add, execute, execute at a price, partial cancel, delete, replace. Messages that do not land are counted (D-020).
+- `cpp/tools/itch_replay.cpp`: replays a whole day with `OrderBook` (`--window` sets its window) or `MapOrderBook` (`--book map`); checks the live-order count against the books every hour and at the end; `--symbols` prints a book's peak and its touch at 16:00; `--json` writes aggregates.
+- `contains(id)` on both books, so the replay can tell an unknown order from a short one.
+- Tests: `ItchReplay/*` (9 × 2) and `ItchReplayWindow` (1). Total 172.
+
+### Verified
+- The full day, five runs (`OrderBook` with 4,096- and 1,024-level windows, twice each, and `MapOrderBook`): 363,118,215 book messages applied, 0 that did not land, 21 hourly checks agree, 0 orders left at the end, identical counts in all five.
+- Against the step 2 survey, which tracked orders with separate code: peak 1,742,866 live orders at 15:57:46, AAPL's peak 42,774, 8,695 books.
+- At 16:00 the rebuilt AAPL book's touch was $165.24 / $165.27, around the day's published close of $165.25; MSFT's ask $106.38, its close.
+- Time for the day including decompression: `OrderBook` 55–61 s (6.1–6.7 M messages/s), `MapOrderBook` 170 s; peak memory 613–954 MB vs 261 MB. The first run took 269 s with the file read cold from disk.
+- Release and ASan + UBSan 172/172; the full day under the sanitizers (359 s) gives the same counts with no report. Mutation run 9: 15/15 killed.
+
+### Issues / learnings
+- **A window costs memory per book, not per order.** 17,389 sides × 4,096 levels × 16 bytes is about 1.1 GB if every side were allocated; the measured peak was 938–954 MB. A 1,024-level window used about a third less memory at the same speed, with ten times as many window moves (718,131 vs 69,714).
+- **One cold run is not a measurement.** The first replay took 269 s, the next five 55–61 s: the first pass read 4.8 GB from disk. Timings are taken after a warm-up run; step 6 measures the books without the reader.
+- **A mutant that does not compile is not a kill.** R15's first form left a parameter unused, which `-Werror` rejects; it was rewritten so that it compiles and then failed the tests.
+
+### Next
+- Step 5: deeper checks on the rebuilt books — executions at the best price and the front of the queue (price-time priority), crossed books outside the crosses, and both books equal at checkpoints through the day.
+
+---
+
 ## 2026-12-16 — Real exchange data, step 3: book storage for real data
 **Stage:** roadmap   **Branch:** feat/itch-book-storage
 
