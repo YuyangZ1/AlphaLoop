@@ -6,7 +6,7 @@
 import { h, lineChart, divergingBars } from "../lib/chart.js";
 import { pct, num } from "../lib/format.js";
 import { rank } from "../lib/ramp.js";
-import { sectionHeader, statTiles, card, segmented } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, segmented, more } from "../lib/ui.js";
 
 const STRATEGY_COLOR = "var(--series-1)";
 const SPY_COLOR = "var(--series-ref)";
@@ -47,6 +47,7 @@ function renderWindow(body, a, strategy, sweep, id) {
   const s = w.vs_spy;
   const full = fullModel(w.models);
   const mom = full.loadings.MOM;
+  const wasOpen = body.querySelector(":scope > details.more")?.open ?? false;
   body.replaceChildren();
 
   body.append(statTiles([
@@ -96,8 +97,10 @@ function renderWindow(body, a, strategy, sweep, id) {
   });
 
   body.append(h("div", { class: "grid grid--2 grid--top" }, growth, decomp));
-  body.append(h("div", { class: "grid grid--2 grid--top" }, modelTable(a, w), spyTable(w)));
-  body.append(readings(a, w, strategy, sweep));
+  body.append(more("loadings by model, risk against SPY, how to read the numbers", [
+    h("div", { class: "grid grid--2 grid--top" }, modelTable(a, w), spyTable(w)),
+    readings(a, w, strategy, sweep),
+  ], wasOpen));
   body.append(h("p", { class: "footnote", text:
     `Daily returns over ${w.start} – ${w.end} (${s.n_days} days, from the close of the first backtest day). ` +
     `Newey-West standard errors with ${full.lags} lags; |t| of about 2 or more is significant at 5%. ` +

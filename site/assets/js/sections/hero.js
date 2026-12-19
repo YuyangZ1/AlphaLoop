@@ -23,6 +23,8 @@ export default {
     const oos = strategy.periods.find((p) => p.id === "oos").metrics;
     const spy = attribution.windows.find((w) => w.id === "oos").vs_spy;
     const f = engine.final;
+    // Annualized from a short window: the tiles say how long it is.
+    const days = oos.strategy.n_days;
 
     const loop = h("ol", { class: "loop", "aria-label": "Pipeline stages" });
     STAGES.forEach((s, i) => loop.append(h("li", {}, h("span", { class: "loop-index", text: String(i + 1).padStart(2, "0") }), h("span", { text: s }))));
@@ -39,8 +41,8 @@ export default {
           "slice is locked until the final test, and the matching engine is verified against a reference model." }),
         loop,
         statTiles([
-          { label: "Out-of-sample annualized return", value: pct(oos.strategy.ann_return), note: `vs ${pct(oos.benchmark.ann_return)} equal-weight · ${pct(spy.spy_ann_return)} SPY` },
-          { label: "Out-of-sample Sharpe ratio", value: num(oos.strategy.sharpe), note: `vs ${num(oos.benchmark.sharpe)} equal-weight · ${num(spy.spy_ann_return / spy.spy_ann_vol)} SPY` },
+          { label: "Out-of-sample annualized return", value: pct(oos.strategy.ann_return), note: `${days} trading days · vs ${pct(oos.benchmark.ann_return)} equal-weight · ${pct(spy.spy_ann_return)} SPY` },
+          { label: "Out-of-sample Sharpe ratio", value: num(oos.strategy.sharpe), note: `${days} trading days · vs ${num(oos.benchmark.sharpe)} equal-weight · ${num(spy.spy_ann_return / spy.spy_ann_vol)} SPY` },
           { label: "Matching engine throughput", value: `${num(f.mops, 1)}M`, note: `orders/s · ${num(f.mops / f.baseline_mops, 1)}× the std::map baseline` },
           { label: "Matching engine p99.9 latency", value: `${f.p999} ns`, note: `from ${f.baseline_p999} ns baseline` },
         ], "tiles--hero"),

@@ -64,3 +64,21 @@ export function segmented(name, options, value, onChange) {
   select(value);
   return group;
 }
+
+// The second layer of a section: tables, notes and secondary charts, closed by
+// default so the section reads as headline, tiles and one main chart.
+// `what` names what is inside, e.g. "metrics table, holdings". Charts inside
+// draw on open: they size themselves with a ResizeObserver.
+export function more(what, children, open = false) {
+  const body = h("div", { class: "more-body" });
+  for (const ch of children) if (ch) body.append(ch);
+  const d = h("details", { class: "more" },
+    h("summary", {},
+      h("span", { class: "more-label" },
+        h("span", { class: "more-show", text: "Show details" }),
+        h("span", { class: "more-hide", text: "Hide details" })),
+      h("span", { class: "more-what", text: what })),
+    body);
+  d.open = open;
+  return d;
+}

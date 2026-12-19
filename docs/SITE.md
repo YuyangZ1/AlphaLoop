@@ -57,6 +57,11 @@ builder to `scripts/export_site_data.py`. `render` may be async (the live order
 book awaits its WebAssembly module). Sections fail independently: a missing
 data file or module replaces only that section with an error line.
 
+Keep a section's first layer to its header, tiles and one main chart. Put
+tables, notes and secondary charts in `more(what, children)` from
+`lib/ui.js`, which renders them behind "Show details" (S-017), and add the
+section to the overview (`sections/overview.js`).
+
 ## Data
 
 | File | Source | Regenerated |
@@ -228,6 +233,30 @@ executions at a stated price, mostly crosses, are said to be counted apart,
 so the figure is not read as covering every trade. On narrow screens the
 queue table drops its "Behind others" column.
 
+**S-017 — Two layers per section, and an overview.** The page had grown to
+ten sections, about 3,600 words and 25 tables, all open at once, each
+section built the same way so none stood out. Many readers give the page a
+minute or two; others want the evidence. Each section now opens with its
+title, lede, tiles and one main chart. Tables, notes and secondary charts sit
+behind a disclosure at its foot, `more()` in `lib/ui.js`, which names what is
+inside. Nothing was removed. The disclosure reads "Show details" / "Hide
+details" with a chevron that turns, the convention the chart tables already
+use ("Show daily values"); a first version with "+" on a dashed border read
+as a placeholder still to be filled. In the strategy and attribution sections
+it stays open when the window is switched. The live book and the architecture
+diagram are unchanged: the first is meant to be used, the second is one
+figure. Section 00, after the hero, has one card per section: its headline
+number, one sentence and a link. Its numbers are read from the same data
+files as the sections (S-003), so the two cannot disagree. With every section
+closed, the page is about 30% shorter at 1440 px and shows about 2,000 words.
+
+**S-018 — Annualized figures say how long they cover.** The hero's first two
+tiles are annualized from the out-of-sample window, 107 trading days. Without
+the length, an annualized figure from five months can read as a full year.
+Both tiles now start their note with the number of trading days, read from
+`strategy.json`. The overview card for the strategy shows the total return
+over the same days.
+
 **S-014 — The decomposition chart.** Horizontal bars from a zero line, one
 per factor plus alpha below a rule. Sign is carried three ways: direction,
 colour and the signed value. The colours are the bid and ask pair already
@@ -240,6 +269,7 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-19 | Two layers and the overview: headless Chrome over the DevTools protocol at 1440 px and a 420 px mobile viewport, every section closed, then every Details opened | No errors; twelve sections with 00 Overview after the hero, seven Details. Closed: page 15,715 → 11,077 px at 1440 px, visible words 3,636 → about 1,960. Opened: every chart inside draws at full width (none under 10 px), no element past the viewport at either width (the data tables reported wider sit in their own scroll boxes; the page is 420 px wide). Switching the strategy and attribution windows keeps an open Details open. Overview cards: +14.8%, 0.39 (t = 11.2), 9 days, 47.4M, Try it, 363.1M, 270×, 507. Hero tiles read "107 trading days · …". Fixed: the first disclosure, "+ Details" on a dashed border, read as a placeholder; now "Show details" / "Hide details" with a turning chevron. The preview used the live site's WebAssembly build, which is not built locally |
 | 2026-12-19 | NASDAQ day section: headless Chrome over the DevTools protocol at 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors; ten sections, nav link "Real data" between "Live book" and "Kernel". Tiles read 363.1M, 4.6×, 99.912%, 0; bars 35.1 / 31.2 / 31.6 / 33.3 / 142.9 s with 1,024 highlighted; latency and queue tables as in the records. Fixed: the queue card touched the cards above it, 100% printed as "100.000%", and at 420 px the queue table overflowed (shorter header, "Behind others" hidden, cells wrap) |
 | 2026-12-15 | Kernel section, four-step chain: headless Chrome over the DevTools protocol, 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors and no overflow at either width. Tiles read 270×, 3.2×, 0, < 1e-15; the step chart 1.5× / 14.6× / 3.8× / 3.2×; the table lists ten rows with production highlighted; the window-length note includes pandas' rolling time. Fixed at 420 px, both present since the previous release: bar labels cut off at the 96 px label column, and the window chart's sub-labels dropped, leaving "numpy, C++, numpy, C++" (`barChart` takes `narrowLabelWidth`, which keeps sub-labels); the variants table showed three of eight columns (stage columns now hidden on narrow screens, cells wrap). The earlier `--window-size=420` screenshots looked cropped on the right because headless Chrome lays out at a wider minimum width; the mobile viewport shows the page fits |
 | 2026-12-15 | Kernel section with the ablation: headless Chrome at 1400 px, built with `scripts/build_site.py` | No errors. Tiles read 272×, 3.1×, 0, < 1e-15; the step chart 23× / 3.8× / 3.1×, the window chart 8.0× / 12× / 32× / 32×; the table lists the nine variants with production highlighted. Fixed: side by side, the two charts were narrow enough to drop their sub-labels, leaving "numpy, C++, numpy, C++"; each now has a full row. A fourth note left an orphan card; its text moved into the table's caption. Engineering tiles read 95 C++ and 290 Python tests |
@@ -270,6 +300,11 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-19 — Two layers and an overview** (branch `feat/site-layers`)
+- Each section's tables, notes and secondary charts move behind "Show details" (`more()` in `lib/ui.js`, S-017); nothing removed. Live book and architecture unchanged.
+- New section 00, "Overview": one card per section with its headline number, read from the section data files.
+- Hero: the annualized return and Sharpe tiles state the 107 trading days they cover (S-018).
 
 **2026-12-19 — The NASDAQ day** (branch `feat/itch-showcase`)
 - New section 06, "Real data" (S-016), with data `itch.json` from the C++ records, its own content check and tests; later sections renumbered 07–10.

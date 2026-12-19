@@ -4,7 +4,7 @@
 
 import { h, barChart } from "../lib/chart.js";
 import { num, int } from "../lib/format.js";
-import { sectionHeader, statTiles, card } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, more } from "../lib/ui.js";
 
 function dayLabel(iso) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -88,7 +88,7 @@ export default {
         `Optimized book with the default window, one clock read around every message; the baseline's p99.9 for comparison. ` +
         "Values are multiples of the 41.67 ns clock step." }));
 
-    el.append(h("div", { class: "grid grid--2" }, speed, lat));
+    el.append(h("div", { class: "grid grid--charts" }, speed));
 
     const queue = card("Was the executed order first in the queue?",
       table("metrics--itch metrics--itch-queue",
@@ -102,9 +102,10 @@ export default {
         "reported after the orders behind them. Executions at a stated price, mostly the opening and closing " +
         "crosses, do not fill in queue order and are counted apart." }));
 
-    el.append(h("div", { class: "grid grid--charts" }, queue));
-
-    el.append(h("div", { class: "grid grid--3 notes" },
+    el.append(more("latency by message, the queue audit, method", [
+      h("div", { class: "grid grid--charts" }, lat),
+      h("div", { class: "grid grid--charts" }, queue),
+      h("div", { class: "grid grid--3 notes" },
       note("What is replayed",
         "The feed is applied as published, without re-matching: one book per instrument, orders keyed by the " +
         "exchange's reference. Every message must land; the live-order count is checked against the books every hour."),
@@ -114,7 +115,8 @@ export default {
       note("How it is verified",
         `The optimized book and the std::map baseline replay the day side by side and are compared level by level at ` +
         `${itch.checks.checkpoints} checkpoints. The raw feed stays local; this page shows whole-day totals only.`),
-    ));
+      ),
+    ]));
   },
 };
 

@@ -1,7 +1,7 @@
 // Engineering: tests, mutation testing and CI. Data: data/engineering.json.
 
 import { h } from "../lib/chart.js";
-import { sectionHeader, statTiles, card } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, more } from "../lib/ui.js";
 
 const CI_JOBS = [
   { name: "C++ · GCC 13", detail: "Release build, warnings as errors, unit and differential tests, benchmark smoke run" },
@@ -53,9 +53,9 @@ export default {
     const badge = h("a", { class: "ci-badge", href: "https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml" });
     badge.append(h("img", { src: "https://github.com/YuyangZ1/AlphaLoop/actions/workflows/ci.yml/badge.svg", alt: "CI status", height: "20" }));
 
-    el.append(h("div", { class: "grid grid--2" },
+    el.append(more("what the tests guarantee, the CI pipeline", [h("div", { class: "grid grid--2" },
       card("What the Python tests guarantee", guards),
       card("Continuous integration and deployment", jobs, badge),
-    ));
+    )]));
   },
 };

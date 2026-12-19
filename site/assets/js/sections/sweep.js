@@ -6,7 +6,7 @@
 import { h, heatmap, barChart } from "../lib/chart.js";
 import { num, pct, int } from "../lib/format.js";
 import { RAMP, rampColor, extent, rank } from "../lib/ramp.js";
-import { sectionHeader, statTiles, card } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, more } from "../lib/ui.js";
 
 export default {
   id: "sweep",
@@ -129,7 +129,7 @@ export default {
       label: `Running sums against two-pass windows: ${algo.map((x) => `${x.label} ${x.sub} ${times(x.value)}`).join(", ")}`,
       tableCaption: "Show values",
     });
-    el.append(h("div", { class: "grid grid--charts" }, stepCard), h("div", { class: "grid grid--charts" }, algoCard));
+    const detail = [h("div", { class: "grid grid--charts" }, stepCard), h("div", { class: "grid grid--charts" }, algoCard)];
 
     const lang = { pandas: "pandas", numpy: "numpy", cpp: "C++" };
     const winName = { rolling: "pandas rolling", direct: "two-pass", prefix: "running sums" };
@@ -149,7 +149,7 @@ export default {
       body.append(tr);
     }
     table.append(body);
-    el.append(h("div", { class: "grid grid--charts" }, card("Every combination, timed",
+    detail.push(h("div", { class: "grid grid--charts" }, card("Every combination, timed",
       h("p", { class: "card-note", text:
         "The first measurement compared pandas with the finished kernel, which changes the language, the window method " +
         "and the days computed at once. This table varies them one at a time. Milliseconds per parameter set, median of " +
@@ -157,7 +157,7 @@ export default {
         "reference's picks exactly before it is timed." }),
       h("div", { class: "table-scroll table-scroll--open" }, table))));
 
-    el.append(h("div", { class: "grid grid--3 notes" },
+    detail.push(h("div", { class: "grid grid--3 notes" },
       card("Same answer as Python",
         h("p", { text:
           `Across all ${parity.sets} parameter sets on the real in-sample panel, the kernel picks the same names on the same dates ` +
@@ -181,5 +181,6 @@ export default {
           `${place.rank} of ${place.of}. Sharpe runs from ${num(lo, 2)} to ${num(hi, 2)} and jumps between adjacent cells, ` +
           "which is what noise looks like; picking the best cell would fit it. The out-of-sample test ran once, with the frozen parameters." })),
     ));
+    el.append(more("where the speed-up comes from, every variant timed, how it is checked", detail));
   },
 };

@@ -4,7 +4,7 @@
 
 import { h, lineChart } from "../lib/chart.js";
 import { pct, int, date } from "../lib/format.js";
-import { sectionHeader, statTiles, card, chips } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, chips, more } from "../lib/ui.js";
 
 const STRATEGY_COLOR = "var(--series-1)";
 const SPY_COLOR = "var(--series-ref)";
@@ -31,10 +31,12 @@ export default {
         { label: "Next rebalance", value: p.next_rebalance ? date(p.next_rebalance) : "Month-end",
           note: "Last trading day of the month" },
       ], "tiles--2"));
-    } else {
-      renderRunning(el, p);
     }
-    el.append(h("div", { class: "grid grid--2 grid--top" }, howItRuns(p), safeguards()));
+    const detail = p.status === "not_started" ? [] : renderRunning(el, p);
+    el.append(more(detail.length ? "rebalances, holdings, how it runs, safeguards" : "how it runs, safeguards", [
+      ...detail,
+      h("div", { class: "grid grid--2 grid--top" }, howItRuns(p), safeguards()),
+    ]));
     el.append(h("p", { class: "footnote", text:
       "Paper trading: Alpaca simulates the fills against live quotes, with no commissions; no real money is involved. " +
       "Account values are Alpaca's daily portfolio history. SPY is its total return, dividends reinvested, over the same days. " +
@@ -75,9 +77,13 @@ function renderRunning(el, p) {
       "The curve starts once Alpaca has reported two trading days; the job adds one point after every close." }));
   }
 
-  el.append(h("div", { class: "grid grid--2 grid--top" }, growth, rebalanceTable(p)));
-  el.append(h("div", { class: "paper-holdings" }, card(`Held since the ${date(p.holdings.date)} rebalance (${p.holdings.tickers.length} names, equal weight)`,
-    chips(p.holdings.tickers, "chips--tickers"))));
+  el.append(h("div", { class: "grid grid--charts" }, growth));
+  // The rest goes behind the section's Details.
+  return [
+    h("div", { class: "grid grid--charts" }, rebalanceTable(p)),
+    h("div", { class: "paper-holdings" }, card(`Held since the ${date(p.holdings.date)} rebalance (${p.holdings.tickers.length} names, equal weight)`,
+      chips(p.holdings.tickers, "chips--tickers"))),
+  ];
 }
 
 function rebalanceTable(p) {
