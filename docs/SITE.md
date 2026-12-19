@@ -63,13 +63,14 @@ data file or module replaces only that section with an error line.
 |---|---|---|
 | `strategy.json` | Local research outputs (`data/strategy`, `data/clean`), which are not in the repository | By hand after a new backtest; committed |
 | `engine.json` | `docs/cpp/BENCHMARKS.md` Results table | `--only engine`; the Python CI job fails if the committed file is stale |
+| `itch.json` | `docs/cpp/BENCHMARKS.md` ("On the real day") and D-021/D-022 in `docs/cpp/DECISIONS.md` | `--only itch`; the Python CI job fails if the committed file is stale |
 | `engineering.json` | `pytest --collect-only`, `engine_tests --gtest_list_tests`, mutation scores in the testing records | `--only engineering` after test changes |
 | `attribution.json` | The backtests' NAV (`data/strategy`), Fama-French factors and SPY (`data/factors`, `data/benchmark`), none in the repository | `python -m scripts.attribution --export` (`--fetch` to download the inputs); committed |
 | `paper.json` | The ledger on the `paper-ledger` branch, written by the scheduled workflow ([PAPER_TRADING.md](PAPER_TRADING.md)) | `python -m scripts.paper_site --ledger <checkout>` in the Site job of every CI run; never committed. Without a ledger it says trading has not started |
 | `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and the speed-up ablation (`scripts/bench_ablation.py`) | `python -m scripts.bench_ablation grid --out grid.json`, `... scaling --out scaling.json`, then `python -m scripts.sweep_backtest --export --ablation grid.json --scaling scaling.json`; committed |
 
 ```bash
-python -m scripts.export_site_data               # all three; needs cpp/build/engine_tests
+python -m scripts.export_site_data               # all four; needs cpp/build/engine_tests
 python -m scripts.paper_site --ledger _ledger    # paper.json; without a ledger: not started
 scripts/build_wasm.sh                            # order book -> site/assets/wasm/ (em++ or Docker)
 python -m scripts.build_site                     # writes _site/
@@ -85,7 +86,9 @@ price series or a price in place of a weight would fail. `sweep.json` has its
 own allow-list (`check_sweep_payload`): parameters and metrics per grid cell
 and timings per variant, nothing per ticker. So does `attribution.json` (`check_attribution_payload`):
 SPY only as a growth-of-1 series, regression results, no prices, dividends or
-factor values. And `paper.json` (`check_paper_payload`): the account and SPY
+factor values. `itch.json` (`check_itch_payload`) holds whole-day aggregates of the NASDAQ
+day only: no symbols, orders or prices; the raw feed is kept local (D-017).
+And `paper.json` (`check_paper_payload`): the account and SPY
 as returns since the start, counts, turnover and tickers; no dollar amounts,
 prices or order sizes, although the ledger itself records them.
 
@@ -212,6 +215,19 @@ executed rebalances are shown. The chart needs two reported days; before
 that, a line says when it starts. On narrow screens the table drops its
 "Traded" column.
 
+**S-016 — The NASDAQ day.** Section 06, after the live book: the engine on
+generated flow, the engine in the browser, then the engine on a real day.
+Later sections move down one (Kernel 07 to Contact 10). Four tiles: messages
+replayed, speed against the `std::map` baseline on that day, executions first
+in the queue, and differences between the two books. Then the day's time by
+window size with the default highlighted (the chart says why it is the
+default), latency by message type for the default book next to the baseline's
+p99.9, and the queue audit by session. The figures are parsed from the C++
+records, like `engine.json` (S-003). The 99.912% is of plain executions;
+executions at a stated price, mostly crosses, are said to be counted apart,
+so the figure is not read as covering every trade. On narrow screens the
+queue table drops its "Behind others" column.
+
 **S-014 — The decomposition chart.** Horizontal bars from a zero line, one
 per factor plus alpha below a rule. Sign is carried three ways: direction,
 colour and the signed value. The colours are the bid and ask pair already
@@ -224,6 +240,7 @@ narrow screens the t-value moves under its estimate.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-19 | NASDAQ day section: headless Chrome over the DevTools protocol at 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors; ten sections, nav link "Real data" between "Live book" and "Kernel". Tiles read 363.1M, 4.6×, 99.912%, 0; bars 35.1 / 31.2 / 31.6 / 33.3 / 142.9 s with 1,024 highlighted; latency and queue tables as in the records. Fixed: the queue card touched the cards above it, 100% printed as "100.000%", and at 420 px the queue table overflowed (shorter header, "Behind others" hidden, cells wrap) |
 | 2026-12-15 | Kernel section, four-step chain: headless Chrome over the DevTools protocol, 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors and no overflow at either width. Tiles read 270×, 3.2×, 0, < 1e-15; the step chart 1.5× / 14.6× / 3.8× / 3.2×; the table lists ten rows with production highlighted; the window-length note includes pandas' rolling time. Fixed at 420 px, both present since the previous release: bar labels cut off at the 96 px label column, and the window chart's sub-labels dropped, leaving "numpy, C++, numpy, C++" (`barChart` takes `narrowLabelWidth`, which keeps sub-labels); the variants table showed three of eight columns (stage columns now hidden on narrow screens, cells wrap). The earlier `--window-size=420` screenshots looked cropped on the right because headless Chrome lays out at a wider minimum width; the mobile viewport shows the page fits |
 | 2026-12-15 | Kernel section with the ablation: headless Chrome at 1400 px, built with `scripts/build_site.py` | No errors. Tiles read 272×, 3.1×, 0, < 1e-15; the step chart 23× / 3.8× / 3.1×, the window chart 8.0× / 12× / 32× / 32×; the table lists the nine variants with production highlighted. Fixed: side by side, the two charts were narrow enough to drop their sub-labels, leaving "numpy, C++, numpy, C++"; each now has a full row. A fourth note left an orphan card; its text moved into the table's caption. Engineering tiles read 95 C++ and 290 Python tests |
 | 2026-12-15 | `sweep.json` export with the ablation | Agreement check on all 96 sets before writing: 0 differing picks, NAV within 6.4e-16; ablation from the 9-round run (all 8 variants: 0 differing picks) |
@@ -253,6 +270,10 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-19 — The NASDAQ day** (branch `feat/itch-showcase`)
+- New section 06, "Real data" (S-016), with data `itch.json` from the C++ records, its own content check and tests; later sections renumbered 07–10.
+- `scripts/build_site.py` requires `itch.json`. Python test count on the page updated to 292 unit.
 
 **2026-12-15 — One change per step** (branch `fix/ablation-pandas-step`)
 - The step chart's first step, pandas to numpy with running sums, changed the language and the window method together. It is now two steps, through a pandas variant with running sums: 1.5× and 14.6×. The table gains that row; the headline is 270× from the new run.

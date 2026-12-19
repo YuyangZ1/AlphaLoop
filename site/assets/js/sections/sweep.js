@@ -31,7 +31,7 @@ export default {
     const times = (x) => `${num(x, x < 10 ? 1 : 0)}×`;
 
     sectionHeader(el, {
-      index: "06",
+      index: "07",
       eyebrow: "C++ backtest kernel",
       title: "The backtest in C++, checked against Python",
       lede:

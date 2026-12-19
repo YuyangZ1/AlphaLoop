@@ -27,6 +27,7 @@ Every stage is built so that future data cannot leak into past decisions.
 ## Highlights
 
 - **C++ matching engine** — limit order book with price-time priority: **47M orders/s, 125 ns p99.9 latency**, 4.1× the throughput of a `std::map` baseline with no heap allocation on the hot path. Verified against a reference model over 17M randomized operations.
+- **A real NASDAQ day, rebuilt** — a NASDAQ TotalView-ITCH 5.0 decoder replays every order message of a full trading day (363M messages, 8,695 instruments, up to 1.7M resting orders) through the engine's books. Every message lands, and the optimized book runs **4.6× faster** than the `std::map` baseline on that day. The exchange reports which order each execution hit: **99.912%** of the 8M executions in market hours hit the first order in the rebuilt queue at the best price, and none hit an order below it.
 - **Runs in the browser** — the same engine compiled to WebAssembly powers an interactive order book on the [live site](https://yuyangz1.github.io/AlphaLoop/), with an in-browser speed test that reproduces the native benchmark's trades exactly.
 - **C++ backtest kernel** — the signal, portfolio and daily NAV rewritten in C++ and called from Python through pybind11: **270× faster** per parameter set than the pandas reference, with identical picks on every rebalance and NAV within 1e-15. A 96-set in-sample parameter sweep runs in 20 ms.
 - **Where the speed-up comes from** — a controlled ablation varies one factor at a time across pandas, vectorised numpy and C++, two window algorithms and two schedules, each checked against the reference before it is timed. The 270× splits into 1.5× from running-sum windows inside pandas, 14.6× from leaving pandas for vectorised numpy, 3.8× from computing rebalance days only, and 3.2× from C++ over numpy; against two-pass windows, running sums are 8.8–32× faster. It also exposed a cache-unfriendly memory layout, fixed with bit-identical results.
@@ -75,6 +76,22 @@ Every stage is built so that future data cannot leak into past decisions.
 | **AlphaLoop `OrderBook`** | **47.4M ops/s** | **84 ns** | **125 ns** |
 
 <sub>2M-operation synthetic order flow (limit, market, cancel) at ~2,500 resting orders · single thread, Apple M1, Clang `-O3` · median of 5 runs. Method and per-optimization results in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md).</sub>
+
+### A full NASDAQ day
+
+| Book | Time for the day | Messages/s | Add p99.9 |
+|---|---:|---:|---:|
+| `std::map` baseline | 142.9 s | 2.54M | 1,459 ns |
+| **AlphaLoop `OrderBook`** | **31.2 s** | **11.65M** | **750 ns** |
+
+| Check on the rebuilt books | Result |
+|---|---:|
+| Book messages applied (add, execute, cancel, delete, replace) | 363,118,215 of 363,118,215 |
+| Executions in market hours that hit the first order at the best price | **99.912%** of 7,998,757 |
+| Executions that hit an order below the best price | 0 |
+| Optimized book vs baseline, level by level at 21 checkpoints | 0 differences in 120,364 |
+
+<sub>NASDAQ TotalView-ITCH 5.0, 30 January 2019 · books alone, with reading and decoding left out · single thread, Apple M1, Clang `-O3` · median of 3 alternating runs. The price-level window was sized on this day: 1,024 levels per side matched larger windows' speed with the least memory and the shortest tail. Method in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md#on-the-real-day-nasdaq-itch); the audit in [docs/cpp/DECISIONS.md](docs/cpp/DECISIONS.md) (D-020 to D-022). Executions at a stated price, mostly the opening and closing crosses, are counted apart. The raw feed is not redistributed.</sub>
 
 ### Backtest kernel
 
@@ -125,6 +142,14 @@ ctest --test-dir build                 # 200 GoogleTest cases
 ./build/engine_bench --impl all        # baseline vs optimized
 ```
 
+Replay a NASDAQ ITCH day (the sample files are on NASDAQ's site; keep them under `data/itch/`):
+
+```bash
+./build/itch_replay data/itch/01302019.NASDAQ_ITCH50.gz   # rebuild every book, with hourly checks
+./build/itch_audit  data/itch/01302019.NASDAQ_ITCH50.gz   # queue order against the exchange's trades
+./build/itch_bench  data/itch/01302019.NASDAQ_ITCH50.gz   # books alone; --book map for the baseline
+```
+
 Build the C++ backtest kernel as a Python module, then run the in-sample parameter sweep and the speed comparison (the last two need the local research data):
 
 ```bash
@@ -171,7 +196,7 @@ pytest
 - [x] **Showcase site** — strategy results, engine benchmarks, a live order book compiled to WebAssembly, and tests on [GitHub Pages](https://yuyangz1.github.io/AlphaLoop/)
 - [x] **Factor attribution** — SPY benchmark and Fama-French five-factor plus momentum regression, on the site
 - [x] **Scheduled trading** — month-end rebalances of an Alpaca paper account by GitHub Actions, with a daily P&L ledger and a live section on the site
-- [ ] **Real exchange data** — a NASDAQ TotalView-ITCH 5.0 parser that replays a full trading day of order messages through the C++ engine to rebuild every book, with consistency checks on the rebuilt books and throughput and latency benchmarks
+- [x] **Real exchange data** — a NASDAQ TotalView-ITCH 5.0 parser that replays a full trading day of order messages through the C++ engine to rebuild every book, audits the rebuilt queues against the exchange's own trades, and benchmarks the books on that day; on the site
 
 ## License
 

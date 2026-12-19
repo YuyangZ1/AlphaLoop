@@ -19,6 +19,26 @@ Entry template:
 
 ---
 
+## 2026-12-19 — Real exchange data, step 7: the results on the site and in the README
+**Stage:** roadmap   **Branch:** feat/itch-showcase
+
+### Done
+- Site section 06, "Real data": tiles (messages replayed, speed against the baseline on the day, executions first in the queue, book differences), the day's time by window size, latency by message type, the queue audit by session ([SITE.md](../SITE.md), S-016).
+- `scripts/export_site_data.py` builds `site/data/itch.json` from BENCHMARKS.md and D-021/D-022, with a content check that allows whole-day aggregates only; CI fails if the committed file is stale.
+- README: a highlight, a results table for the day, the commands for the three ITCH tools, and the roadmap item checked.
+
+### Verified
+- `tests/test_site_export.py` 51/51 (7 new); full Python suite 291 pass, 16 skipped (services not running); site tests 31/31; mutants on the new export code 8/8 ([TESTING.md](../TESTING.md), run 7).
+- Headless Chrome at 1400 px and a 420 px mobile viewport: no errors, nothing past the viewport; three layout issues fixed on the way (SITE.md, Verification).
+
+### Issues / learnings
+- **Name what a figure counts.** 99.912% is of plain executions; executions at a stated price (crosses) are audited apart. The first draft of the README said "trades", which would claim more than was measured; the page and README now say executions and note the crosses.
+
+### Next
+- The ITCH roadmap item is complete.
+
+---
+
 ## 2026-12-18 — Real exchange data, step 6: the books' speed on the real day
 **Stage:** roadmap   **Branch:** feat/itch-bench
 
