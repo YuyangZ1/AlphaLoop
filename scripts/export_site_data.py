@@ -1,7 +1,7 @@
 """
 Export the data files behind the showcase site (site/data/*.json).
 
-    python -m scripts.export_site_data              # all three files
+    python -m scripts.export_site_data              # all four files
     python -m scripts.export_site_data --only engine
 
 strategy.json     Backtest results: daily NAV and drawdown of the strategy and
@@ -12,6 +12,11 @@ strategy.json     Backtest results: daily NAV and drawdown of the strategy and
 engine.json       Matching-engine benchmark history, parsed from
                   docs/cpp/BENCHMARKS.md. CI regenerates it and fails if the
                   committed file is stale.
+itch.json         A full NASDAQ ITCH day: books-alone timings and latency from
+                  docs/cpp/BENCHMARKS.md, the queue audit and book comparison
+                  from D-021, the default window from D-022. Whole-day
+                  aggregates only (`check_itch_payload`); checked like
+                  engine.json.
 engineering.json  Test counts and mutation-testing scores. Counts come from
                   pytest and the GoogleTest binary; scores from docs.
 
@@ -283,6 +288,131 @@ def build_engine() -> dict:
 
 
 # --------------------------------------------------------------------------
+# Real exchange data (NASDAQ ITCH)
+# --------------------------------------------------------------------------
+
+DECISIONS_MD = ROOT / "docs" / "cpp" / "DECISIONS.md"
+
+# Every key itch.json may contain. The raw feed is kept local (D-017); the
+# site carries whole-day aggregates only, nothing per instrument or per order.
+ITCH_KEYS = {"day", "messages", "instruments", "peak_orders", "default_window",
+             "books", "latency", "queue", "checks"}
+ITCH_BOOK_KEYS = {"book", "window", "seconds", "mops", "ns"}
+ITCH_LATENCY_KEYS = {"columns", "percentiles", "rows"}
+ITCH_LATENCY_ROW_KEYS = {"message", "count_m", "values"}
+ITCH_QUEUE_KEYS = {"session", "executions", "first_pct", "behind", "below"}
+ITCH_CHECK_KEYS = {"checkpoints", "comparisons", "differences"}
+
+
+def _int(cell: str) -> int:
+    return int(cell.replace("*", "").replace(",", "").strip())
+
+
+def _table_rows(block: str, prefix: str) -> list[list[str]]:
+    return [[c.strip() for c in line.strip().strip("|").split("|")]
+            for line in block.splitlines() if line.startswith(prefix)]
+
+
+def _between(text: str, start: str, end: str) -> str:
+    i = text.find(start)
+    j = text.find(end, i + len(start)) if i >= 0 else -1
+    if i < 0 or j < 0:
+        raise ValueError(f"record section not found: {start!r} .. {end!r}")
+    return text[i:j]
+
+
+def build_itch() -> dict:
+    bench = _between(BENCHMARKS_MD.read_text(), "## On the real day (NASDAQ ITCH)", "\n## ")
+    decisions = DECISIONS_MD.read_text()
+
+    m = re.search(r"([\d,]+)\s+book messages that the replay \(D-020\) applies across\s+([\d,]+)\s+"
+                  r"instruments, with up to\s+([\d,]+)\s+orders", bench)
+    if not m:
+        raise ValueError("BENCHMARKS.md: real-day summary sentence not found")
+    messages, instruments, peak = (_int(g) for g in m.groups())
+
+    books = []
+    for c in _table_rows(_between(bench, "**Session 1", "**Session 2"), "| `"):
+        name = c[0].strip("`")
+        books.append({
+            "book": name,
+            "window": None if c[1] == "—" else _int(c[1]),
+            "seconds": float(c[2].replace("*", "").replace("s", "").strip()),
+            "mops": float(c[4].replace("*", "")),
+            "ns": float(c[5].replace("*", "")),
+        })
+    if [b["book"] for b in books].count("MapOrderBook") != 1 or len(books) < 3:
+        raise ValueError("BENCHMARKS.md: session 1 table not found")
+
+    lat = _between(bench, "**Latency per message (ns).**", "**What the latency says.**")
+    head = _table_rows(lat, "| Message")
+    if len(head) != 1:
+        raise ValueError("BENCHMARKS.md: latency table header not found")
+    columns = [re.sub(r"\s+p50.*$", "", h).replace("`", "") for h in head[0][1:]]
+    rows = []
+    for c in _table_rows(lat, "| ")[1:]:
+        mm = re.match(r"(.+) \(([\d.]+) M\)", c[0])
+        if not mm:
+            continue
+        values = [[_int(v) for v in cell.split("·")] for cell in c[1:]]
+        rows.append({"message": mm.group(1), "count_m": float(mm.group(2)), "values": values})
+    if len(rows) != 6 or any(len(v) != 4 for r in rows for v in r["values"]):
+        raise ValueError("BENCHMARKS.md: latency table rows not as expected")
+
+    d021 = _between(decisions, "## D-021", "## D-022")
+    queue = []
+    for c in _table_rows(d021, "| "):
+        if c[0] in ("Before market hours", "Market hours", "After hours"):
+            queue.append({"session": c[0], "executions": _int(c[1]),
+                          "first_pct": float(c[2].rstrip("%")), "behind": _int(c[3]), "below": _int(c[4])})
+    if len(queue) != 3:
+        raise ValueError("DECISIONS.md: D-021 results table not found")
+    chk = re.search(r"(\d+) checkpoints, ([\d,]+) book comparisons,\s+no difference", d021)
+    if not chk:
+        raise ValueError("DECISIONS.md: D-021 book comparison not found")
+
+    window = re.search(r"## D-022 · The window size, chosen on the real day: ([\d,]+) levels", decisions)
+    if not window:
+        raise ValueError("DECISIONS.md: D-022 not found")
+
+    payload = {
+        "day": "2019-01-30",
+        "messages": messages,
+        "instruments": instruments,
+        "peak_orders": peak,
+        "default_window": _int(window.group(1)),
+        "books": books,
+        "latency": {"columns": columns, "percentiles": ["p50", "p99", "p99.9", "p99.99"], "rows": rows},
+        "queue": queue,
+        "checks": {"checkpoints": int(chk.group(1)), "comparisons": _int(chk.group(2)), "differences": 0},
+    }
+    check_itch_payload(payload)
+    return payload
+
+
+def check_itch_payload(payload: dict) -> None:
+    """Whole-day aggregates only: a fixed set of fields, no per-instrument data."""
+    def keys_ok(obj, allowed, where):
+        extra = set(obj) - allowed
+        if extra:
+            raise ValueError(f"itch.json: unexpected keys at {where}: {sorted(extra)}")
+
+    keys_ok(payload, ITCH_KEYS, "top level")
+    for b in payload["books"]:
+        keys_ok(b, ITCH_BOOK_KEYS, "books")
+    keys_ok(payload["latency"], ITCH_LATENCY_KEYS, "latency")
+    for r in payload["latency"]["rows"]:
+        keys_ok(r, ITCH_LATENCY_ROW_KEYS, "latency rows")
+    for q in payload["queue"]:
+        keys_ok(q, ITCH_QUEUE_KEYS, "queue")
+        if not 0 <= q["first_pct"] <= 100:
+            raise ValueError("itch.json: queue share is not a percentage")
+    keys_ok(payload["checks"], ITCH_CHECK_KEYS, "checks")
+    if payload["default_window"] not in [b["window"] for b in payload["books"]]:
+        raise ValueError("itch.json: the default window has no timing")
+
+
+# --------------------------------------------------------------------------
 # Engineering
 # --------------------------------------------------------------------------
 
@@ -337,14 +467,15 @@ def write_json(name: str, payload: dict) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--only", choices=["strategy", "engine", "engineering"], action="append")
+    parser.add_argument("--only", choices=["strategy", "engine", "itch", "engineering"], action="append")
     parser.add_argument("--gtest-bin", type=Path, default=GTEST_BIN)
     args = parser.parse_args()
-    targets = args.only or ["strategy", "engine", "engineering"]
+    targets = args.only or ["strategy", "engine", "itch", "engineering"]
 
     builders = {
         "strategy": build_strategy,
         "engine": build_engine,
+        "itch": build_itch,
         "engineering": lambda: build_engineering(args.gtest_bin),
     }
     for name in targets:

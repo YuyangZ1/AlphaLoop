@@ -229,6 +229,18 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .metrics--variants td:nth-child(7) { color: var(--text-primary); font-weight: 600; }
 .metrics--variants tr.is-chosen th, .metrics--variants tr.is-chosen td:nth-child(8) { color: var(--pearl); font-weight: 600; }
 .table-scroll--open { max-height: none; border: 0; }
+.metrics--itch th, .metrics--itch td { padding-left: 12px; white-space: nowrap; }
+.metrics--itch th:first-child { padding-left: 0; }
+.metrics--itch td, .metrics--itch td:nth-child(2), .metrics--itch td:nth-child(3) { color: var(--text-secondary); font-weight: 400; }
+.metrics--itch-latency td:nth-child(4), .metrics--itch-queue td:nth-child(3) { color: var(--pearl); font-weight: 600; }
+.metrics--itch-latency td:nth-child(5) { color: var(--text-tertiary); }
+.metrics--itch tr.is-chosen th { color: var(--text-primary); font-weight: 600; }
+@media (max-width: 560px) {
+  .metrics--itch { font-size: 13px; }
+  .metrics--itch th, .metrics--itch td { padding-left: 8px; }
+  .metrics--itch-queue th:nth-child(4), .metrics--itch-queue td:nth-child(4) { display: none; }
+  .metrics--itch-queue th, .metrics--itch-queue td { white-space: normal; }
+}
 @media (max-width: 560px) {
   .metrics--variants th:nth-child(4), .metrics--variants th:nth-child(5), .metrics--variants th:nth-child(6),
   .metrics--variants td:nth-child(4), .metrics--variants td:nth-child(5), .metrics--variants td:nth-child(6) { display: none; }

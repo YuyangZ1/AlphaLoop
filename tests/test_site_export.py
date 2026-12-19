@@ -105,6 +105,52 @@ def test_engine_steps_and_headline_numbers():
     assert engine["final"]["baseline_p999"] == 792.0
 
 
+def test_itch_data_matches_the_records():
+    """CI regenerates itch.json from BENCHMARKS.md and DECISIONS.md; the committed copy must match."""
+    committed = json.loads((SITE_DATA / "itch.json").read_text())
+    assert ex.build_itch() == committed
+
+
+def test_itch_headline_numbers():
+    itch = ex.build_itch()
+    assert itch["messages"] == 363_118_215
+    assert itch["instruments"] == 8_695
+    assert itch["default_window"] == 1_024
+    opt = next(b for b in itch["books"] if b["window"] == itch["default_window"])
+    base = next(b for b in itch["books"] if b["book"] == "MapOrderBook")
+    assert (opt["seconds"], base["seconds"]) == (31.17, 142.91)
+    assert [b["window"] for b in itch["books"]] == [256, 1_024, 4_096, 16_384, None]
+    market = next(q for q in itch["queue"] if q["session"] == "Market hours")
+    assert (market["executions"], market["first_pct"], market["below"]) == (7_998_757, 99.912, 0)
+    assert itch["checks"] == {"checkpoints": 21, "comparisons": 120_364, "differences": 0}
+    add = next(r for r in itch["latency"]["rows"] if r["message"] == "Add")
+    assert itch["latency"]["columns"] == ["OrderBook 1,024", "OrderBook 4,096", "MapOrderBook"]
+    assert add["values"][0] == [42, 292, 750, 3_125]
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        pytest.param(lambda p: p.update(symbols=["AAPL"]), id="extra top-level key"),
+        pytest.param(lambda p: p["books"][0].update(symbol="AAPL"), id="extra book field"),
+        pytest.param(lambda p: p["queue"][0].update(orders=[1, 2]), id="extra queue field"),
+        pytest.param(lambda p: p["latency"]["rows"][0].update(samples=[42]), id="extra latency field"),
+    ],
+)
+def test_itch_content_check_rejects_fields_not_on_the_allow_list(mutate):
+    bad = ex.build_itch()
+    mutate(bad)
+    with pytest.raises(ValueError, match="unexpected keys"):
+        ex.check_itch_payload(bad)
+
+
+def test_itch_content_check_rejects_a_default_window_without_timing():
+    bad = ex.build_itch()
+    bad["default_window"] = 2_048
+    with pytest.raises(ValueError, match="default window"):
+        ex.check_itch_payload(bad)
+
+
 def test_engineering_scores_match_the_testing_records():
     committed = json.loads((SITE_DATA / "engineering.json").read_text())
     assert committed["mutation"]["python"] == ex._mutation_score(ex.PY_TESTING_MD, ex.PY_MUTATION_RUN)

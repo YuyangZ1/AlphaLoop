@@ -1,0 +1,231 @@
+{
+ "day": "2019-01-30",
+ "messages": 363118215,
+ "instruments": 8695,
+ "peak_orders": 1742866,
+ "default_window": 1024,
+ "books": [
+  {
+   "book": "OrderBook",
+   "window": 256,
+   "seconds": 35.06,
+   "mops": 10.36,
+   "ns": 96.6
+  },
+  {
+   "book": "OrderBook",
+   "window": 1024,
+   "seconds": 31.17,
+   "mops": 11.65,
+   "ns": 85.8
+  },
+  {
+   "book": "OrderBook",
+   "window": 4096,
+   "seconds": 31.64,
+   "mops": 11.48,
+   "ns": 87.1
+  },
+  {
+   "book": "OrderBook",
+   "window": 16384,
+   "seconds": 33.31,
+   "mops": 10.9,
+   "ns": 91.7
+  },
+  {
+   "book": "MapOrderBook",
+   "window": null,
+   "seconds": 142.91,
+   "mops": 2.54,
+   "ns": 393.6
+  }
+ ],
+ "latency": {
+  "columns": [
+   "OrderBook 1,024",
+   "OrderBook 4,096",
+   "MapOrderBook"
+  ],
+  "percentiles": [
+   "p50",
+   "p99",
+   "p99.9",
+   "p99.99"
+  ],
+  "rows": [
+   {
+    "message": "Add",
+    "count_m": 164.7,
+    "values": [
+     [
+      42,
+      292,
+      750,
+      3125
+     ],
+     [
+      42,
+      334,
+      1333,
+      8000
+     ],
+     [
+      250,
+      1042,
+      1459,
+      4292
+     ]
+    ]
+   },
+   {
+    "message": "Execute",
+    "count_m": 8.1,
+    "values": [
+     [
+      42,
+      542,
+      875,
+      4958
+     ],
+     [
+      83,
+      625,
+      1583,
+      6834
+     ],
+     [
+      375,
+      1625,
+      2084,
+      4166
+     ]
+    ]
+   },
+   {
+    "message": "Execute at price",
+    "count_m": 0.16,
+    "values": [
+     [
+      42,
+      500,
+      667,
+      1917
+     ],
+     [
+      42,
+      583,
+      1125,
+      2959
+     ],
+     [
+      167,
+      1458,
+      1916,
+      3708
+     ]
+    ]
+   },
+   {
+    "message": "Cancel",
+    "count_m": 4.7,
+    "values": [
+     [
+      42,
+      417,
+      959,
+      1791
+     ],
+     [
+      42,
+      459,
+      834,
+      2750
+     ],
+     [
+      125,
+      1208,
+      1666,
+      2917
+     ]
+    ]
+   },
+   {
+    "message": "Delete",
+    "count_m": 158.3,
+    "values": [
+     [
+      83,
+      542,
+      1042,
+      2875
+     ],
+     [
+      83,
+      625,
+      1541,
+      6458
+     ],
+     [
+      333,
+      1458,
+      2000,
+      4167
+     ]
+    ]
+   },
+   {
+    "message": "Replace",
+    "count_m": 27.2,
+    "values": [
+     [
+      125,
+      875,
+      1708,
+      3084
+     ],
+     [
+      125,
+      625,
+      2042,
+      7541
+     ],
+     [
+      542,
+      1667,
+      2291,
+      5417
+     ]
+    ]
+   }
+  ]
+ },
+ "queue": [
+  {
+   "session": "Before market hours",
+   "executions": 43728,
+   "first_pct": 100.0,
+   "behind": 0,
+   "below": 0
+  },
+  {
+   "session": "Market hours",
+   "executions": 7998757,
+   "first_pct": 99.912,
+   "behind": 7032,
+   "below": 0
+  },
+  {
+   "session": "After hours",
+   "executions": 54510,
+   "first_pct": 99.956,
+   "behind": 24,
+   "below": 0
+  }
+ ],
+ "checks": {
+  "checkpoints": 21,
+  "comparisons": 120364,
+  "differences": 0
+ }
+}

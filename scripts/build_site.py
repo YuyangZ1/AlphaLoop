@@ -27,7 +27,7 @@ SHARED = {
 
 REQUIRED = ["index.html", "assets/site.css", "assets/js/app.js",
             "data/strategy.json", "data/engine.json", "data/engineering.json", "data/sweep.json",
-            "data/attribution.json",
+            "data/attribution.json", "data/itch.json",
             # Built from the paper-ledger branch by scripts/paper_site.py, not committed.
             "data/paper.json",
             # Built by scripts/build_wasm.sh, not committed.
