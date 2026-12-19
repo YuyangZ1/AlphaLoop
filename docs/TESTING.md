@@ -109,6 +109,7 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-19 | Site in two layers, overview, hero day count (uncommitted; page code only) | macOS, Python 3.13.9, pandas 2.2.3, fresh environment without the kernel, research data present | Full suite 291 pass, 16 skipped (services not running, kernel not built); site 31/31; page checked in headless Chrome ([SITE.md](SITE.md), Verification) |
 | 2026-12-19 | NASDAQ day on the site (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, fresh environment without the kernel, research data present | `tests/test_site_export.py` 51/51; full suite 291 pass, 16 skipped (services not running, kernel not built); site 31/31; mutants 8/8 |
 | 2026-12-15 | Ablation, pandas step split (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, kernel built, research data present | `tests/test_vectorized.py` 77/77; full suite 285 pass, 15 skipped (services not running); site 31/31; pandas-variant mutants 5/5 |
 | 2026-12-15 | Speed-up ablation (uncommitted) | macOS, Python 3.13.9, fresh environment with pandas 3.1.2 and numpy 2.5.5 (as CI installs), `ALPHALOOP_REQUIRE_KERNEL=1` | `tests/test_vectorized.py` and `tests/test_kernel.py` 88/88 |

@@ -4,6 +4,7 @@
 // one module and one line to SECTIONS. Nothing else changes.
 
 import hero from "./sections/hero.js";
+import overview from "./sections/overview.js";
 import strategy from "./sections/strategy.js";
 import attribution from "./sections/attribution.js";
 import paper from "./sections/paper.js";
@@ -15,7 +16,7 @@ import engineering from "./sections/engineering.js";
 import architecture from "./sections/architecture.js";
 import contact from "./sections/contact.js";
 
-const SECTIONS = [hero, strategy, attribution, paper, engine, orderbook, itch, sweep, engineering, architecture, contact];
+const SECTIONS = [hero, overview, strategy, attribution, paper, engine, orderbook, itch, sweep, engineering, architecture, contact];
 
 const cache = new Map();
 function load(name) {

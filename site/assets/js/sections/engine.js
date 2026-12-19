@@ -3,7 +3,7 @@
 
 import { h, barChart } from "../lib/chart.js";
 import { num } from "../lib/format.js";
-import { sectionHeader, statTiles, card } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, more } from "../lib/ui.js";
 
 export default {
   id: "engine",
@@ -57,7 +57,7 @@ export default {
 
     el.append(h("div", { class: "grid grid--2" }, thr, lat));
 
-    el.append(h("div", { class: "grid grid--3 notes" },
+    el.append(more("how it is measured and verified", [h("div", { class: "grid grid--3 notes" },
       note("How it is measured",
         "2M operations of synthetic order flow (45% limit, 8% market, 47% cancel) at about 2,500 resting orders. " +
         "Single thread, Apple M1, Clang -O3, median of 5 runs."),
@@ -67,7 +67,7 @@ export default {
       note("Clock resolution",
         `The M1 clock advances in ${engine.clock_step_ns} ns steps, so per-operation latencies are multiples of it ` +
         "and include the clock read. Throughput and tail percentiles are the reliable comparisons."),
-    ));
+    )]));
   },
 };
 

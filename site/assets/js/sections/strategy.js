@@ -4,7 +4,7 @@
 
 import { h, lineChart } from "../lib/chart.js";
 import { pct, num, date as fmtDate } from "../lib/format.js";
-import { sectionHeader, statTiles, card, chips, segmented } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, chips, segmented, more } from "../lib/ui.js";
 
 const STRATEGY_COLOR = "var(--series-1)";
 const BENCH_COLOR = "var(--series-ref)";
@@ -93,6 +93,7 @@ function renderPeriod(body, strategy, attribution, id) {
   const ms = metrics.strategy;
   const spy = attribution.windows.find((x) => x.id === id).vs_spy;
   const mb = metrics.benchmark;
+  const wasOpen = body.querySelector(":scope > details.more")?.open ?? false;
   body.replaceChildren();
 
   body.append(statTiles([
@@ -138,8 +139,11 @@ function renderPeriod(body, strategy, attribution, id) {
     tableCaption: "Show daily values",
   });
 
-  body.append(h("div", { class: "grid grid--charts" }, growth, dd));
-  body.append(h("div", { class: "grid grid--2 grid--top" }, metricsTable(period), holdings(strategy, id)));
+  body.append(h("div", { class: "grid grid--charts" }, growth));
+  body.append(more("drawdown, all metrics, holdings at each rebalance", [
+    h("div", { class: "grid grid--charts" }, dd),
+    h("div", { class: "grid grid--2 grid--top" }, metricsTable(period), holdings(strategy, id)),
+  ], wasOpen));
   body.append(h("p", { class: "footnote", text:
     "Benchmark: every stock in the same universe, equal-weighted and rebalanced daily, without costs. " +
     "Strategy returns are net of transaction costs. Annualized figures use 252 trading days." }));
