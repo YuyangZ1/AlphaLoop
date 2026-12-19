@@ -104,6 +104,11 @@ if(ALPHALOOP_BUILD_BENCH)
   target_include_directories(engine_bench PRIVATE bench)
   target_link_libraries(engine_bench PRIVATE alphaloop_engine)
   target_compile_options(engine_bench PRIVATE ${ALPHALOOP_WARNINGS})
+
+  # Book time on a real ITCH day (needs the sample file, kept local).
+  add_executable(itch_bench bench/itch_bench.cpp)
+  target_link_libraries(itch_bench PRIVATE alphaloop_itch alphaloop_engine)
+  target_compile_options(itch_bench PRIVATE ${ALPHALOOP_WARNINGS})
 endif()
 
 # ---- Python module (backtest kernel) ----------------------------------------

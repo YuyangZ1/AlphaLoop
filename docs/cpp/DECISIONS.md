@@ -525,7 +525,7 @@ the format is short enough to implement from its tables and test fully.
 ---
 
 ## D-019 · Books for real data: a window near the touch, far prices kept apart
-**Date:** 2026-12-16 · **Status:** accepted (implemented in step 3)
+**Date:** 2026-12-16 · **Status:** accepted (implemented in step 3); the default window of 4,096 levels superseded by D-022 (1,024)
 
 **Context.** The engine keeps each side's price levels in one tick-indexed
 array that grows to cover every price that has rested on it and never shrinks
@@ -671,6 +671,8 @@ step 6 measures the trade-off without the reader's cost.
   every message, so it would only add a lookup.
 - Stop at the first inconsistency: rejected for point 3.
 
+**Update (step 6).** The default window is now 1,024 levels: D-022.
+
 ## D-021 · Auditing the rebuilt books against the exchange's own executions
 **Date:** 2026-12-17 · **Status:** accepted (step 5)
 
@@ -739,3 +741,34 @@ conditions it does not carry are a possibility). About 200 orders, against
 - Compare only aggregates (volumes at the touch): would not test queue order.
 - Re-run the matching from the orders: hidden orders and crosses are not in
   the book messages (D-020).
+
+## D-022 · The window size, chosen on the real day: 1,024 levels
+**Date:** 2026-12-18 · **Status:** accepted (step 6) · **Supersedes:** the default window of D-019 (4,096)
+
+**Context.** D-019 gave `OrderBook` a window of price levels around the best
+price, 4,096 levels by default, chosen before the books had run on a real
+day. Step 4 found that a 1,024-level window replayed the day as fast with
+less memory, but its timings included reading and decompressing the file.
+Step 6 measures the books alone (`cpp/bench/itch_bench.cpp`,
+[BENCHMARKS.md](BENCHMARKS.md#on-the-real-day-nasdaq-itch)).
+
+**What the measurements show.**
+- **Speed is flat from 1,024 to 4,096.** Two sessions, three alternating rounds each: 1,024, 2,048 and 4,096 levels within 2% of one another, less than one window's spread between its own runs. 256 levels is 12% slower (it moves too often), 16,384 is 7% slower.
+- **Memory grows with the window,** because each of the day's 17,389 book sides allocates its window at its first order: 720–826 MB peak at 1,024, 968–988 MB at 2,048, 1,128–1,218 MB at 4,096 (sessions differ by about 100 MB).
+- **The slowest messages follow the allocation.** At 4,096 the slowest 0.01% of adds, deletes and replaces were slower than `MapOrderBook`'s (add p99.99: 8,000 vs 4,292 ns). At 1,024, which moves its window ten times as often but allocates a quarter as much, add p99.99 is 3,125 ns and p99.9 750 ns (4,096: 1,333). `OrderBook` is then faster than `MapOrderBook` for every message type up to p99.9, and at p99.99 for all but executions (4,958 vs 4,166 ns).
+
+**Decision.** `OrderBook::kDefaultWindowLevels` = 1,024. The window remains a
+constructor argument (`--window` in the ITCH tools), a power of two of at
+least 64 levels.
+
+**Alternatives.**
+- Keep 4,096: same throughput, 300–400 MB more memory on the day and a longer tail.
+- 2,048: no faster than either neighbour, more memory than 1,024.
+- 256 or smaller: least memory, but the window moves too often (12% slower).
+- Allocate windows lazily by page, or from a pool, to shorten the first order of a side: a further option if the tail matters more; not needed at 1,024.
+
+**Verification of the change.**
+- Release and ASan + UBSan 200/200; the tests name the constant, not its value.
+- The step 5 audit at the new default, with `MapOrderBook` alongside: every count identical to the 4,096 run (231 s).
+- Generated flow (`engine_bench`), the 4,096 build against the 1,024 build, three alternating rounds: within the 3% noise floor for every implementation, same trade checksum.
+- `itch_bench` under ASan + UBSan on the full day with `--latency`: consistent, no report (538 s).

@@ -89,6 +89,99 @@ No change on generated flow, where every order is near the touch: the new
 storage takes the same path there. Throughput on the real day is measured in
 step 6.
 
+## On the real day (NASDAQ ITCH)
+
+Step 6 of the ITCH work: the books alone on the whole of 30 January 2019, the
+363,118,215 book messages that the replay (D-020) applies across 8,695
+instruments, with up to 1,742,866 orders resting at once. Window choice: D-022.
+
+**Method.** Tool: `cpp/bench/itch_bench.cpp` (`itch_bench`).
+
+```bash
+./build/itch_bench data/itch/01302019.NASDAQ_ITCH50.gz [--book opt|map] [--window N] [--latency]
+```
+
+- The day is decoded in chunks of 2,000,000 book messages into a buffer (224 MB), untimed; each chunk is then applied to the books through `itch::Replay`, timed. Reading, decompression and decoding are left out; dispatch to the instrument's book is included.
+- Throughput: one clock read around each chunk. Latency, in separate runs (`--latency`): a clock read around every message, into 1 ns histograms by message type. The per-message clock reads cost about 5 s over the day, so throughput figures come from runs without `--latency`.
+- Every run ends with the replay's checks (no message that did not land, no order left, every book empty): all runs below are consistent.
+- Peak memory is the process's maximum resident set, buffer included. It varies by 100 MB or more between sessions with the rest of the machine; compare within a session.
+- On AC power, with a browser and an editor open. Each configuration ran 3 times, alternating with the others; figures are the medians.
+
+**Session 1 (2026-12-18): window sizes and the baseline.** Five configurations, three rounds.
+
+| Book | Window | Books alone (median) | Runs | M messages/s | ns per message | Window moves | Peak memory |
+|---|---:|---:|---|---:|---:|---:|---:|
+| `OrderBook` | 256 | 35.06 s | 34.26 · 35.06 · 36.87 | 10.36 | 96.6 | — | 519–623 MB |
+| `OrderBook` | 1,024 | **31.17 s** | 30.40 · 31.17 · 31.33 | **11.65** | **85.8** | 718,131 | 720–728 MB |
+| `OrderBook` | 4,096 | 31.64 s | 30.55 · 31.64 · 32.03 | 11.48 | 87.1 | 69,714 | 1,131–1,149 MB |
+| `OrderBook` | 16,384 | 33.31 s | 31.47 · 33.31 · 33.76 | 10.90 | 91.7 | — | 1,315–1,349 MB |
+| `MapOrderBook` | — | 142.91 s | 138.98 · 142.91 · 143.02 | 2.54 | 393.6 | — | 445–479 MB |
+
+Whole run, with reading and decoding: 50–57 s for `OrderBook`, 158–163 s for
+`MapOrderBook`. On the real day `OrderBook` is **4.6× faster** than the
+baseline (142.91 / 31.17 s).
+
+**Session 2 (2026-12-18): 1,024 · 2,048 · 4,096.** Session 1 left the fastest
+window somewhere between 1,024 and 4,096; window sizes are powers of two, so
+2,048 is the only one in between. Three rounds, alternating.
+
+| Window | Books alone (median) | Runs | M messages/s | Window moves | Peak memory |
+|---:|---:|---|---:|---:|---:|
+| 1,024 | 30.67 s | 30.41 · 30.67 · 32.70 | 11.84 | 718,131 | 815–826 MB |
+| 2,048 | 31.24 s | 30.27 · 31.24 · 31.36 | 11.62 | 96,874 | 968–988 MB |
+| 4,096 | 30.70 s | 30.59 · 30.70 · 30.72 | 11.83 | 69,714 | 1,128–1,218 MB |
+
+The three are within 2% of each other, less than the spread of one window's
+own runs: between 1,024 and 4,096 the speed is flat. Below it a small window
+moves too often (256); above it the window's memory stops fitting the caches
+(16,384).
+
+**Latency per message (ns).** One `--latency` run each, sessions 1 and 2.
+Values are multiples of the 41.67 ns clock step and include one clock read.
+
+| Message | `OrderBook` 1,024 p50 · p99 · p99.9 · p99.99 | `OrderBook` 4,096 p50 · p99 · p99.9 · p99.99 | `MapOrderBook` p50 · p99 · p99.9 · p99.99 |
+|---|---:|---:|---:|
+| Add (164.7 M) | 42 · 292 · **750** · **3,125** | 42 · 334 · 1,333 · 8,000 | 250 · 1,042 · 1,459 · 4,292 |
+| Execute (8.1 M) | 42 · 542 · 875 · 4,958 | 83 · 625 · 1,583 · 6,834 | 375 · 1,625 · 2,084 · 4,166 |
+| Execute at price (0.16 M) | 42 · 500 · 667 · 1,917 | 42 · 583 · 1,125 · 2,959 | 167 · 1,458 · 1,916 · 3,708 |
+| Cancel (4.7 M) | 42 · 417 · 959 · 1,791 | 42 · 459 · 834 · 2,750 | 125 · 1,208 · 1,666 · 2,917 |
+| Delete (158.3 M) | 83 · 542 · 1,042 · 2,875 | 83 · 625 · 1,541 · 6,458 | 333 · 1,458 · 2,000 · 4,167 |
+| Replace (27.2 M) | 125 · 875 · 1,708 · 3,084 | 125 · 625 · 2,042 · 7,541 | 542 · 1,667 · 2,291 · 5,417 |
+
+2,048 (session 2): add 42 · 292 · 875 · 4,916; delete 83 · 542 · 1,000 · 4,042.
+
+**What the latency says.**
+- With a 4,096-level window the slowest 0.01% of adds, deletes and replaces were slower than the baseline's (add: 8,000 vs 4,292 ns), although every lower percentile was faster.
+- Two rare events could explain that tail: a window move, and a side's first order, which allocates and zeroes its window (4,096 levels × 16 bytes = 64 KB). The windows separate them: 1,024 moves ten times as often (718,131 vs 69,714) and allocates a quarter as much. Its tail is the shortest of the three (add p99.99 3,125 ns; 2,048: 4,916; 4,096: 8,000), so the tail follows the allocation, not the moves.
+- At 1,024 levels `OrderBook` is faster than `MapOrderBook` for every message type up to p99.9, and at p99.99 for all but executions (4,958 vs 4,166 ns; 8.1 M messages, so about 800 of them).
+
+**Against generated flow.** `engine_bench` in session 1, same machine
+(`--impl all --runs 5`):
+
+| Flow | `OrderBook` (buffered) | `MapOrderBook` | Ratio |
+|---|---:|---:|---:|
+| Generated (one book, ~2,555 resting orders) | 48.29 M ops/s | 11.91 M ops/s | 4.1× |
+| The real day (8,695 books, up to 1.74 M orders) | 11.65 M messages/s | 2.54 M messages/s | 4.6× |
+
+The real day runs about four times slower per operation for both books: its
+orders and levels are spread over 8,695 books that do not fit in the caches,
+where the generated book does. The advantage of `OrderBook` does not shrink.
+Generated-flow throughput is back at the 2026-12-05 level (47.4); the
+machine-wide slowdown recorded on 2026-12-16 was the machine, not the code.
+
+**The default window is now 1,024 (D-022).** A/B on generated flow, the
+4,096 build against the 1,024 build, three alternating rounds of
+`--impl all --runs 5`, medians:
+
+| Implementation | 4,096 (M ops/s) | 1,024 (M ops/s) | p99 · p99.9 (both) | Trade checksum |
+|---|---:|---:|---:|---|
+| `OrderBook`, buffered submit | 48.29 | 48.03 | 84 · 125 ns | 25,677,870 (both) |
+| `OrderBook`, returning submit | 27.37 | 28.09 | 209–250 · 292 ns | 25,677,870 (both) |
+| `MapOrderBook` | 11.91 | 11.89 | 541 · 750 ns | 25,677,870 (both) |
+
+Both within the 3% noise floor: generated orders stay near the touch, inside
+either window.
+
 ## In the browser (WebAssembly)
 
 Informal comparison, outside the Results table above. The site's speed test

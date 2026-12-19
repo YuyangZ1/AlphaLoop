@@ -19,6 +19,31 @@ Entry template:
 
 ---
 
+## 2026-12-18 — Real exchange data, step 6: the books' speed on the real day
+**Stage:** roadmap   **Branch:** feat/itch-bench
+
+### Done
+- `cpp/bench/itch_bench.cpp`: decodes the day in chunks of 2 million book messages, untimed, then applies each chunk to the books through the replay, timed, so the figures leave out reading and decompression. `--latency` times every message into histograms by message type; `--book`, `--window`, `--chunk`, `--json`. Each run ends with the replay's consistency checks.
+- Measured `OrderBook` with windows of 256, 1,024, 2,048, 4,096 and 16,384 levels and `MapOrderBook`, three alternating runs each in two sessions, with latency runs at 1,024, 2,048 and 4,096 and for `MapOrderBook`; `engine_bench` on generated flow in the same session ([BENCHMARKS.md](BENCHMARKS.md#on-the-real-day-nasdaq-itch)).
+- `OrderBook`'s default window: 4,096 → 1,024 levels (D-022).
+
+### Verified
+- The real day, books alone: `OrderBook` 31.2 s (11.65 M messages/s, 86 ns per message), `MapOrderBook` 142.9 s (2.54 M/s, 394 ns): **4.6×**. On generated flow in the same session the ratio is 4.1× (48.3 vs 11.9 M ops/s).
+- Windows of 1,024 to 4,096 levels run within 2% of one another; at 1,024 the peak memory is 300–400 MB lower, and the slowest 0.1% and 0.01% of adds are 1.8× and 2.6× faster than at 4,096 (deletes 1.5× and 2.2×). At 1,024 `OrderBook` is faster than `MapOrderBook` for every message type up to p99.9, and at p99.99 for all but executions.
+- Every one of the 24 timed runs and 4 latency runs is consistent (all 363,118,215 messages land, no order left).
+- At the new default: Release and ASan + UBSan 200/200; the step 5 audit gives identical counts; generated flow within noise of the 4,096 build, same checksum. `itch_bench` under ASan + UBSan on the full day: consistent, no report.
+
+### Issues / learnings
+- **An apparent optimum was noise.** Session 1 put 1,024 at 31.17 s and 4,096 at 31.64 s, suggesting a minimum near 2,048. Session 2 with all three alternating put them within 2%, less than one window's own spread: flat, not a minimum.
+- **The tail named its cause once two windows were compared.** At 4,096 the slowest 0.01% was slower than the baseline's. A window move and a side's first allocation could both explain it; 1,024 moves ten times as often and allocates a quarter as much, and its tail is the shortest, so it is the allocation.
+- **The 2026-12-16 slowdown was the machine.** Generated flow ran 40% slower for every book that day; after a restart it is back at the 2026-12-05 figure.
+- **Measure on a quiet machine, or measure the noise.** A first trial run on battery, with the machine swapping, took 47.7 s for the books and 236 s overall; on AC power the same work took 31–35 s and 50–57 s. Runs alternate between configurations so that a disturbance affects all of them, and the spread is reported with each median.
+
+### Next
+- Step 7: the results on the site and in the README.
+
+---
+
 ## 2026-12-17 — Real exchange data, step 5: auditing the rebuilt books
 **Stage:** roadmap   **Branch:** feat/itch-book-checks
 

@@ -76,6 +76,11 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-18 | bench (uncommitted) | Release, default window 1,024, `itch_audit` on the full day with `MapOrderBook` alongside | — | — | Every count identical to the 4,096-level run (D-021 figures); both books equal at 21 checkpoints (120,364 comparisons) | 8,096,995 plain executions | 1,742,866 live orders | 231 s |
+| 2026-12-18 | bench (uncommitted) | Debug + ASan/UBSan, `itch_bench --latency` on the full day | — | — | Consistent, no sanitizer reports | — | 1,742,866 live orders | 538 s |
+| 2026-12-18 | bench (uncommitted) | Release, `itch_bench` on the full day: 28 runs over 6 configurations | — | — | All consistent: 363,118,215 messages applied, none that did not land, 0 orders left | — | 1,742,866 live orders | 50–171 s |
+| 2026-12-18 | bench (uncommitted) | Debug + ASan/UBSan (fatal), default window 1,024 | 20,000 | 23 per book | 200/200 pass, no sanitizer reports | — | — | 17 s |
+| 2026-12-18 | bench (uncommitted) | Release `-O3`, Apple Clang 16, `-Werror`, default window 1,024 | 20,000 | 23 per book | 200/200 pass | — | — | — |
 | 2026-12-17 | audit (uncommitted) | Release, `itch_audit` on the full day, with `MapOrderBook` alongside | — | — | Plain executions first at the best: 100% before, 99.912% during, 99.956% after market hours; none below the best; no crossed or locked book while trading; both books equal at 21 checkpoints (120,364 comparisons); 0 messages that did not land (D-021) | 8,096,995 plain executions | 1,742,866 live orders | 258 s |
 | 2026-12-17 | audit (uncommitted) | Debug + ASan/UBSan, `itch_audit --no-shadow` on the full day | — | — | Same audit figures as Release, no sanitizer reports. With `MapOrderBook` alongside, the sanitized run outgrew the 8 GB machine and swapped; it was stopped after 45 min, as the two books were already compared in Release and both pass the suite under the sanitizers | — | 1,742,866 live orders | 605 s |
 | 2026-12-17 | audit (uncommitted) | Debug + ASan/UBSan (fatal) | 20,000 | 23 per book | 200/200 pass, no sanitizer reports | — | — | — |
