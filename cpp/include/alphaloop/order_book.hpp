@@ -36,7 +36,9 @@ namespace alphaloop {
 //     cancel, delete, replace), without matching.
 class OrderBook {
  public:
-  static constexpr std::size_t kDefaultWindowLevels = 4'096;
+  // 1,024 levels: as fast as larger windows on a real day, with less memory
+  // and a shorter tail (D-022).
+  static constexpr std::size_t kDefaultWindowLevels = 1'024;
 
   // `window_levels`: levels per side kept in the array; a power of two, at
   // least 64. Throws std::invalid_argument otherwise.
