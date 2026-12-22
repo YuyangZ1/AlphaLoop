@@ -179,6 +179,9 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .chart-svg .end-label { fill: var(--text-primary); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chart-svg .end-name { fill: var(--text-secondary); font-size: 11.5px; }
 .chart-svg .end-dot, .chart-svg .hover-dot { stroke: var(--card-bottom); stroke-width: 2; }
+.chart-svg .dot-mark { stroke: var(--card-bottom); stroke-width: 2; }
+.chart-svg .dot:hover .dot-mark, .chart-svg .dot:focus .dot-mark, .chart-svg .dot.is-hover .dot-mark { stroke: var(--text-primary, #fff); }
+.chart-svg .dot { outline: none; }
 .chart-svg .crosshair { stroke: rgba(245, 243, 238, 0.35); stroke-width: 1; }
 .chart-svg .bar-label { fill: var(--text-primary); font-size: 13.5px; font-weight: 600; }
 .chart-svg .bar-sub { fill: var(--text-tertiary); font-size: 12px; }

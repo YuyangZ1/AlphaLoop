@@ -1,4 +1,4 @@
-// Small SVG chart kit: a time-series line chart, horizontal bar charts and a heatmap.
+// Small SVG chart kit: a time-series line chart, horizontal bar charts, a dot strip and a heatmap.
 // All redraw on resize, carry a hover/focus tooltip, a legend for two or more
 // series, and a data table behind a <details> toggle so no value is hover-only.
 
@@ -299,6 +299,82 @@ export function barChart(container, opts) {
       g.addEventListener("focus", show);
       g.addEventListener("blur", hide);
     });
+    plot.prepend(root);
+  }
+
+  onResize(plot, draw);
+}
+
+// ---------------------------------------------------------------------------
+// Dot strip: one dot per item on a single value axis, for "how spread out are
+// these values" at a glance. Dots within one bin stack upward.
+//
+// opts: { items: [{ label, sub?, value }], format(v), color, domain: [lo, hi],
+//         ticks: [values], tickFormat?(v), bin: value width that stacks, label, seriesName,
+//         tableCaption, labelHeader, valueHeader }
+// ---------------------------------------------------------------------------
+export function dotStrip(container, opts) {
+  const { items, format } = opts;
+  const frame = h("div", { class: "chart chart--strip" });
+  const plot = h("div", { class: "chart-plot" });
+  const tip = h("div", { class: "tooltip", role: "status", "aria-live": "polite" });
+  plot.append(tip);
+  frame.append(plot);
+  frame.append(
+    tableView(opts.tableCaption || "Show data", [opts.labelHeader || "Item", opts.valueHeader || "Value"],
+      items.map((it) => [it.sub ? `${it.label} · ${it.sub}` : it.label, format(it.value)])),
+  );
+  container.append(frame);
+
+  const r = 6;
+  const step = 2 * r + 2;
+  const stack = new Map();
+  const placed = [...items].sort((a, b) => a.value - b.value).map((it) => {
+    const key = Math.round(it.value / opts.bin);
+    const k = stack.get(key) || 0;
+    stack.set(key, k + 1);
+    return { it, k, key };
+  });
+  const tallest = Math.max(...stack.values());
+  const base = 8 + tallest * step;
+  const height = base + 26;
+
+  function draw(width) {
+    plot.querySelector("svg")?.remove();
+    const m = { left: 12, right: 12 };
+    const x = linearScale(opts.domain, [m.left, width - m.right]);
+    const root = svg("svg", { width, height, viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": opts.label, class: "chart-svg" });
+    svg("line", { x1: m.left, x2: width - m.right, y1: base, y2: base, class: "gridline" }, root);
+    for (const t of opts.ticks) {
+      svg("line", { x1: x(t), x2: x(t), y1: base, y2: base + 4, class: "gridline" }, root);
+      const lbl = svg("text", { x: x(t), y: base + 18, class: "tick", "text-anchor": "middle" }, root);
+      lbl.textContent = (opts.tickFormat || format)(t);
+    }
+    for (const { it, k, key } of placed) {
+      const cx = x(key * opts.bin);
+      const cy = base - r - 2 - k * step;
+      const g = svg("g", { class: "dot", tabindex: "0", role: "img", "aria-label": `${it.label}: ${format(it.value)}` }, root);
+      svg("circle", { cx, cy, r, fill: opts.color, class: "dot-mark" }, g);
+      svg("circle", { cx, cy, r: r + 5, fill: "transparent" }, g);
+      const show = () => {
+        tip.replaceChildren(
+          h("div", { class: "tooltip-date", text: it.sub ? `${it.label} · ${it.sub}` : it.label }),
+          h("div", { class: "tooltip-row" }, h("strong", { text: format(it.value) }), h("span", { text: opts.seriesName || "" })),
+        );
+        tip.classList.add("is-visible");
+        tip.style.left = `${Math.max(0, Math.min(cx - tip.offsetWidth / 2, width - tip.offsetWidth))}px`;
+        tip.style.top = `${Math.max(0, cy - r - 8 - tip.offsetHeight)}px`;
+        g.classList.add("is-hover");
+      };
+      const hide = () => {
+        tip.classList.remove("is-visible");
+        g.classList.remove("is-hover");
+      };
+      g.addEventListener("pointerenter", show);
+      g.addEventListener("pointerleave", hide);
+      g.addEventListener("focus", show);
+      g.addEventListener("blur", hide);
+    }
     plot.prepend(root);
   }
 
