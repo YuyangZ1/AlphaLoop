@@ -76,6 +76,7 @@ cmake --build build-asan -j && ./build-asan/engine_tests
 
 | Date | Commit | Build | Ops / seed | Seeds | Result | Trades checked | Max book depth | Time |
 |---|---|---|---:|---:|---|---:|---:|---:|
+| 2026-12-20 to 22 | feat/itch-more-days (uncommitted) | Release, default window 1,024: `itch_stats`, `itch_replay`, `itch_audit` with `MapOrderBook` alongside and `itch_bench` (3 runs per book) on 20 NASDAQ days (D-023) | — | — | Every day: structure checks pass, replay consistent (0 messages that did not land, 0 hourly mismatches, every book empty), 0 differences in 3,300,266 book comparisons; every run exit 0 | 223,123,980 plain executions in market hours | 5,496,756 live orders | 24–140 s per bench run |
 | 2026-12-18 | bench (uncommitted) | Release, default window 1,024, `itch_audit` on the full day with `MapOrderBook` alongside | — | — | Every count identical to the 4,096-level run (D-021 figures); both books equal at 21 checkpoints (120,364 comparisons) | 8,096,995 plain executions | 1,742,866 live orders | 231 s |
 | 2026-12-18 | bench (uncommitted) | Debug + ASan/UBSan, `itch_bench --latency` on the full day | — | — | Consistent, no sanitizer reports | — | 1,742,866 live orders | 538 s |
 | 2026-12-18 | bench (uncommitted) | Release, `itch_bench` on the full day: 28 runs over 6 configurations | — | — | All consistent: 363,118,215 messages applied, none that did not land, 0 orders left | — | 1,742,866 live orders | 50–171 s |

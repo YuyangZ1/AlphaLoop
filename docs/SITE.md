@@ -265,10 +265,20 @@ negative. A stacked bar was rejected because negative parts cannot stack
 legibly with positive ones. The model table bolds estimates with |t| ≥ 2; on
 narrow screens the t-value moves under its estimate.
 
+**S-019 — Twenty days lead, one day in detail.** Section 06 opens with the
+twenty-day run (D-023): totals, the speed range and the lowest queue share
+across days as tiles, and the speed-up by day as the one visible chart. The
+30 January 2019 detail (window sizes, latency, queue audit) moves behind
+"Show details" with a table of every day. A range is quoted instead of one
+day's ratio, so the headline does not depend on which day or session was
+measured. Bars are one series in one colour, in date order; no bar is
+highlighted. `barChart` gained `labelHeader` for its table view ("Day").
+
 ## Verification
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-22 | Twenty NASDAQ days: headless Chrome at 1440 px and 420 px, full-page screenshots | No errors. Title "20 NASDAQ trading days, rebuilt order by order"; tiles 11.1B, 3.8–5.0×, 99.6%+, 0 (3.3M comparisons); 20 bars 3.81–5.00× in date order; overview card 11.1B, "20 trading days … 3.8–5.0× … 0 differences". At 420 px the new section lays out like the others |
 | 2026-12-19 | Two layers and the overview: headless Chrome over the DevTools protocol at 1440 px and a 420 px mobile viewport, every section closed, then every Details opened | No errors; twelve sections with 00 Overview after the hero, seven Details. Closed: page 15,715 → 11,077 px at 1440 px, visible words 3,636 → about 1,960. Opened: every chart inside draws at full width (none under 10 px), no element past the viewport at either width (the data tables reported wider sit in their own scroll boxes; the page is 420 px wide). Switching the strategy and attribution windows keeps an open Details open. Overview cards: +14.8%, 0.39 (t = 11.2), 9 days, 47.4M, Try it, 363.1M, 270×, 507. Hero tiles read "107 trading days · …". Fixed: the first disclosure, "+ Details" on a dashed border, read as a placeholder; now "Show details" / "Hide details" with a turning chevron. The preview used the live site's WebAssembly build, which is not built locally |
 | 2026-12-19 | NASDAQ day section: headless Chrome over the DevTools protocol at 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors; ten sections, nav link "Real data" between "Live book" and "Kernel". Tiles read 363.1M, 4.6×, 99.912%, 0; bars 35.1 / 31.2 / 31.6 / 33.3 / 142.9 s with 1,024 highlighted; latency and queue tables as in the records. Fixed: the queue card touched the cards above it, 100% printed as "100.000%", and at 420 px the queue table overflowed (shorter header, "Behind others" hidden, cells wrap) |
 | 2026-12-15 | Kernel section, four-step chain: headless Chrome over the DevTools protocol, 1400 px and a 420 px mobile viewport, with a check that no element extends past the viewport | No errors and no overflow at either width. Tiles read 270×, 3.2×, 0, < 1e-15; the step chart 1.5× / 14.6× / 3.8× / 3.2×; the table lists ten rows with production highlighted; the window-length note includes pandas' rolling time. Fixed at 420 px, both present since the previous release: bar labels cut off at the 96 px label column, and the window chart's sub-labels dropped, leaving "numpy, C++, numpy, C++" (`barChart` takes `narrowLabelWidth`, which keeps sub-labels); the variants table showed three of eight columns (stage columns now hidden on narrow screens, cells wrap). The earlier `--window-size=420` screenshots looked cropped on the right because headless Chrome lays out at a wider minimum width; the mobile viewport shows the page fits |
@@ -300,6 +310,11 @@ narrow screens the t-value moves under its estimate.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-22 — Twenty NASDAQ days** (branch `feat/itch-more-days`)
+- Section 06 leads with the twenty-day run: tiles, speed-up by day, every day's checks in a table; 30 January 2019 in detail behind "Show details" (S-019).
+- `itch.json` gains `days`, parsed from the BENCHMARKS.md twenty-day table, under the same allow-list check. Overview card 06 reads the twenty days.
+- Python test count on the page updated to 295 unit.
 
 **2026-12-19 — Two layers and an overview** (branch `feat/site-layers`)
 - Each section's tables, notes and secondary charts move behind "Show details" (`more()` in `lib/ui.js`, S-017); nothing removed. Live book and architecture unchanged.

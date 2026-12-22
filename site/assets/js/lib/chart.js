@@ -227,7 +227,7 @@ function separateEndLabels(root) {
 //
 // opts: { items: [{ label, sub?, value }], format(v), color, label, seriesName,
 //         accent?: index of the bar to draw in the accent colour, others muted,
-//         tableCaption, valueHeader,
+//         tableCaption, valueHeader, labelHeader? (default "Step"),
 //         narrowLabelWidth?: label column on narrow screens (default 96 px,
 //         without the sub-labels; when set, sub-labels are kept) }
 // ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@ export function barChart(container, opts) {
   plot.append(tip);
   frame.append(plot);
   frame.append(
-    tableView(opts.tableCaption || "Show data", ["Step", opts.valueHeader || "Value"],
+    tableView(opts.tableCaption || "Show data", [opts.labelHeader || "Step", opts.valueHeader || "Value"],
       items.map((it) => [it.sub ? `${it.label} · ${it.sub}` : it.label, format(it.value)])),
   );
   container.append(frame);

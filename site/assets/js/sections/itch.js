@@ -1,6 +1,7 @@
-// Real exchange data: a full NASDAQ TotalView-ITCH day replayed through the
-// engine's books. Data: data/itch.json, parsed from docs/cpp/BENCHMARKS.md
-// and docs/cpp/DECISIONS.md (D-021, D-022). Whole-day aggregates only.
+// Real exchange data: NASDAQ TotalView-ITCH days replayed through the
+// engine's books, twenty days (D-023) and one in detail. Data: data/itch.json,
+// parsed from docs/cpp/BENCHMARKS.md and docs/cpp/DECISIONS.md (D-021, D-022).
+// Whole-day aggregates only.
 
 import { h, barChart } from "../lib/chart.js";
 import { num, int } from "../lib/format.js";
@@ -34,31 +35,63 @@ export default {
   render(el, { itch }) {
     const opt = itch.books.find((b) => b.book === "OrderBook" && b.window === itch.default_window);
     const base = itch.books.find((b) => b.book === "MapOrderBook");
-    const market = itch.queue.find((q) => q.session === "Market hours");
-    const below = itch.queue.reduce((s, q) => s + q.below, 0);
+    const days = itch.days;
+    const total = days.reduce((s, d) => s + d.messages, 0);
+    const speeds = days.map((d) => d.speedup);
+    const firsts = days.map((d) => d.first_pct);
+    const years = `${days[0].day.slice(0, 4)}–${days[days.length - 1].day.slice(0, 4)}`;
+    const most = days.reduce((a, d) => (d.messages > a.messages ? d : a));
 
     sectionHeader(el, {
       index: "06",
       eyebrow: "Real exchange data",
-      title: "A full NASDAQ trading day, rebuilt order by order",
+      title: `${days.length} NASDAQ trading days, rebuilt order by order`,
       lede:
-        `Every add, execution, cancel, delete and replace that NASDAQ published on ${dayLabel(itch.day)} ` +
-        `(TotalView-ITCH 5.0) is replayed through the engine's books: ${int(itch.messages)} messages across ` +
-        `${int(itch.instruments)} instruments, up to ${int(itch.peak_orders)} orders resting at once. ` +
+        `Every add, execution, cancel, delete and replace that NASDAQ published (TotalView-ITCH 5.0) on ${days.length} ` +
+        `trading days from ${years.replace("–", " to ")} is replayed through the engine's books: ${num(total / 1e9, 1)} billion book messages, ` +
+        `up to ${millions(most.messages)} messages and ${int(Math.max(...days.map((d) => d.books)))} instruments in a single day. ` +
         "The exchange reports which order each execution hit, so the rebuilt queues can be checked against its own matching.",
     });
 
     el.append(statTiles([
-      { label: "Messages replayed", value: millions(itch.messages), note: `every one applied · ${int(itch.instruments)} books, all empty at the close` },
-      { label: "Speed on the real day", value: `${num(base.seconds / opt.seconds, 1)}×`, note: `the std::map baseline · ${num(opt.mops, 2)}M vs ${num(base.mops, 2)}M messages/s` },
-      { label: "Executions first in the queue", value: `${num(market.first_pct, 3)}%`, note: `of ${millions(market.executions)} in market hours · ${below === 0 ? "none" : int(below)} below the best price` },
-      { label: "Book differences", value: String(itch.checks.differences), note: `optimized vs baseline book · ${int(itch.checks.comparisons)} comparisons` },
+      { label: "Messages replayed", value: `${num(total / 1e9, 1)}B`, note: `${days.length} days · every one applied, every book empty at each close` },
+      { label: "Speed on real data", value: `${num(Math.min(...speeds), 1)}–${num(Math.max(...speeds), 1)}×`, note: "the std::map baseline, on every day" },
+      { label: "Executions first in the queue", value: `${num(Math.min(...firsts), 1)}%+`, note: "plain executions in market hours, on every day" },
+      { label: "Book differences", value: String(days.reduce((s, d) => s + d.differences, 0)), note: `optimized vs baseline book · ${num(days.reduce((s, d) => s + d.comparisons, 0) / 1e6, 1)}M comparisons` },
     ]));
 
+    const byDay = card("Speed-up over the std::map baseline, by day");
+    barChart(byDay, {
+      items: days.map((d) => ({ label: dayLabel(d.day), sub: `${millions(d.messages)} messages`, value: d.speedup })),
+      format: (v) => `${num(v, 2)}×`,
+      color: "var(--series-1)",
+      valueHeader: "Speed-up",
+      labelHeader: "Day",
+      seriesName: "Speed-up",
+      narrowLabelWidth: 132,
+      label: "Speed-up of the optimized book over the std::map baseline on each of the replayed days",
+      tableCaption: "Show values",
+    });
+    byDay.append(h("p", { class: "card-note", text:
+      "Books alone, median of three alternating runs per book and day. The recent days carry more instruments and " +
+      "resting orders, and gain a little less." }));
+    el.append(h("div", { class: "grid grid--charts" }, byDay));
+
+    const dayTable = card("Every day, checked",
+      table("metrics--itch metrics--itch-days",
+        ["Day", "Book messages", "Books", "Peak resting orders", "First at the best", "Differences"],
+        days.map((d) => ({ cells: [
+          d.day, int(d.messages), int(d.books), int(d.peak_orders), `${num(d.first_pct, 3)}%`, int(d.differences),
+        ] }))),
+      h("p", { class: "card-note", text:
+        "First at the best: plain executions in market hours that hit the first order in the rebuilt queue at the best price. " +
+        "Differences: hourly full-depth comparisons of the optimized book against the baseline." }));
+
+    const market = itch.queue.find((q) => q.session === "Market hours");
     const label = (b) => (b.book === "MapOrderBook" ? "std::map baseline" : `Window ${int(b.window)}`);
     const sub = (b) => (b.book === "MapOrderBook" ? "sorted map of levels" : (b.window === itch.default_window ? "default" : "levels per side"));
     const ordered = [...itch.books.filter((b) => b.book !== "MapOrderBook"), base];
-    const speed = card("Time to apply the whole day, books alone");
+    const speed = card(`Time to apply ${dayLabel(itch.day)}, books alone`);
     barChart(speed, {
       items: ordered.map((b) => ({ label: label(b), sub: sub(b), value: b.seconds })),
       format: (v) => `${num(v, 1)} s`,
@@ -88,8 +121,6 @@ export default {
         `Optimized book with the default window, one clock read around every message; the baseline's p99.9 for comparison. ` +
         "Values are multiples of the 41.67 ns clock step." }));
 
-    el.append(h("div", { class: "grid grid--charts" }, speed));
-
     const queue = card("Was the executed order first in the queue?",
       table("metrics--itch metrics--itch-queue",
         ["Session", "Executions", "First at the best", "Behind others", "Below the best"],
@@ -102,7 +133,12 @@ export default {
         "reported after the orders behind them. Executions at a stated price, mostly the opening and closing " +
         "crosses, do not fill in queue order and are counted apart." }));
 
-    el.append(more("latency by message, the queue audit, method", [
+    el.append(more("every day, 30 January 2019 in detail, method", [
+      h("div", { class: "grid grid--charts" }, dayTable),
+      h("p", { class: "card-note", text: `One day in detail, ${dayLabel(itch.day)}: ${int(itch.messages)} messages, ` +
+        `${int(itch.instruments)} instruments, up to ${int(itch.peak_orders)} orders resting at once; ` +
+        `${num(market.first_pct, 3)}% of ${millions(market.executions)} executions in market hours first in the queue.` }),
+      h("div", { class: "grid grid--charts" }, speed),
       h("div", { class: "grid grid--charts" }, lat),
       h("div", { class: "grid grid--charts" }, queue),
       h("div", { class: "grid grid--3 notes" },

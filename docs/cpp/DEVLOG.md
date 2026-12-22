@@ -19,6 +19,30 @@ Entry template:
 
 ---
 
+## 2026-12-22 — Twenty NASDAQ days
+**Stage:** roadmap   **Branch:** feat/itch-more-days
+
+### Done
+- D-023 fixed the rule before any new day ran: every public TotalView-ITCH 5.0 day file of at most 13.1 GB, 20 of the 22 in NASDAQ's directory.
+- `scripts/itch_days.py` downloads each day outside the repository, runs `itch_stats`, `itch_replay`, `itch_audit` (with `MapOrderBook` alongside) and `itch_bench` (three alternating runs per book), keeps the aggregate JSON under `data/itch/derived/days/` and deletes the file; it resumes where it stopped, and `--summary` prints the table.
+- BENCHMARKS.md "Across twenty NASDAQ days"; D-023 results; site section 06 and README lead with the twenty days.
+
+### Verified
+- 20/20 days: structure checks, consistent replay, every book empty at the close, 0 differences in 3,300,266 hourly book comparisons; every tool run exit 0.
+- 30 January 2019 reproduced the step 5 audit exactly.
+- `OrderBook` 3.81–5.00× faster than `MapOrderBook` by day; executions first in the queue in market hours 99.604–99.931% by day.
+- Site and export tests ([TESTING.md](TESTING.md), [../TESTING.md](../TESTING.md)).
+
+### Issues / learnings
+- **Below the best at halt reopenings.** 545 plain executions over the 20 days looked below the best. Traced on 15 May 2026: all are fills of a halt cross, reported after the trading state is back to T and before the fills of orders priced through the cross. The books agree; the audit's session rule is what counts them as market hours (D-023).
+- **One day's ratio is a session's measurement.** The 30 January 2019 rerun gave 4.37× against 4.58× on 2026-12-18, with `OrderBook` unchanged and the baseline faster. The README and site now quote the range across days.
+- **A failed day must clean up.** The first run left a failed day's 12.8 GB download in place; the disk filled and a process hung until a restart. The script now deletes a failed day's file and retries the server.
+
+### Next
+- Classify executions inside a halt cross's fill burst apart in `itch_audit`.
+
+---
+
 ## 2026-12-19 — Real exchange data, step 7: the results on the site and in the README
 **Stage:** roadmap   **Branch:** feat/itch-showcase
 

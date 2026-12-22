@@ -227,5 +227,207 @@
   "checkpoints": 21,
   "comparisons": 120364,
   "differences": 0
- }
+ },
+ "days": [
+  {
+   "day": "2019-01-30",
+   "messages": 363118215,
+   "books": 8695,
+   "peak_orders": 1742866,
+   "first_pct": 99.912,
+   "comparisons": 120364,
+   "differences": 0,
+   "speedup": 4.37
+  },
+  {
+   "day": "2019-03-27",
+   "messages": 417247370,
+   "books": 8693,
+   "peak_orders": 1824618,
+   "first_pct": 99.924,
+   "comparisons": 118438,
+   "differences": 0,
+   "speedup": 4.55
+  },
+  {
+   "day": "2019-07-30",
+   "messages": 276789789,
+   "books": 8841,
+   "peak_orders": 1964977,
+   "first_pct": 99.931,
+   "comparisons": 123739,
+   "differences": 0,
+   "speedup": 5.0
+  },
+  {
+   "day": "2019-08-30",
+   "messages": 305105310,
+   "books": 8826,
+   "peak_orders": 1958237,
+   "first_pct": 99.924,
+   "comparisons": 119543,
+   "differences": 0,
+   "speedup": 4.99
+  },
+  {
+   "day": "2019-10-18",
+   "messages": 296949353,
+   "books": 8869,
+   "peak_orders": 1857915,
+   "first_pct": 99.903,
+   "comparisons": 119918,
+   "differences": 0,
+   "speedup": 4.63
+  },
+  {
+   "day": "2019-10-30",
+   "messages": 288464117,
+   "books": 8872,
+   "peak_orders": 1824830,
+   "first_pct": 99.916,
+   "comparisons": 120056,
+   "differences": 0,
+   "speedup": 4.55
+  },
+  {
+   "day": "2019-12-30",
+   "messages": 263241937,
+   "books": 8892,
+   "peak_orders": 1924078,
+   "first_pct": 99.814,
+   "comparisons": 120435,
+   "differences": 0,
+   "speedup": 4.22
+  },
+  {
+   "day": "2020-01-30",
+   "messages": 417219234,
+   "books": 8900,
+   "peak_orders": 1925638,
+   "first_pct": 99.871,
+   "comparisons": 124133,
+   "differences": 0,
+   "speedup": 4.35
+  },
+  {
+   "day": "2021-07-13",
+   "messages": 451695607,
+   "books": 10888,
+   "peak_orders": 4834685,
+   "first_pct": 99.726,
+   "comparisons": 158786,
+   "differences": 0,
+   "speedup": 4.57
+  },
+  {
+   "day": "2021-08-13",
+   "messages": 360061407,
+   "books": 11042,
+   "peak_orders": 4927799,
+   "first_pct": 99.604,
+   "comparisons": 160860,
+   "differences": 0,
+   "speedup": 4.41
+  },
+  {
+   "day": "2025-11-28",
+   "messages": 343399559,
+   "books": 12056,
+   "peak_orders": 5104025,
+   "first_pct": 99.786,
+   "comparisons": 167079,
+   "differences": 0,
+   "speedup": 3.9
+  },
+  {
+   "day": "2025-12-08",
+   "messages": 637004525,
+   "books": 12085,
+   "peak_orders": 5271230,
+   "first_pct": 99.766,
+   "comparisons": 203661,
+   "differences": 0,
+   "speedup": 3.95
+  },
+  {
+   "day": "2025-12-09",
+   "messages": 577063015,
+   "books": 12090,
+   "peak_orders": 5291652,
+   "first_pct": 99.874,
+   "comparisons": 203826,
+   "differences": 0,
+   "speedup": 3.9
+  },
+  {
+   "day": "2025-12-10",
+   "messages": 833317160,
+   "books": 12094,
+   "peak_orders": 5244341,
+   "first_pct": 99.833,
+   "comparisons": 203826,
+   "differences": 0,
+   "speedup": 3.92
+  },
+  {
+   "day": "2025-12-11",
+   "messages": 761816660,
+   "books": 12118,
+   "peak_orders": 5317032,
+   "first_pct": 99.831,
+   "comparisons": 204156,
+   "differences": 0,
+   "speedup": 3.95
+  },
+  {
+   "day": "2025-12-12",
+   "messages": 909958826,
+   "books": 12119,
+   "peak_orders": 5269789,
+   "first_pct": 99.801,
+   "comparisons": 204336,
+   "differences": 0,
+   "speedup": 3.96
+  },
+  {
+   "day": "2025-12-16",
+   "messages": 841388770,
+   "books": 12124,
+   "peak_orders": 5159017,
+   "first_pct": 99.868,
+   "comparisons": 204385,
+   "differences": 0,
+   "speedup": 3.96
+  },
+  {
+   "day": "2025-12-17",
+   "messages": 926678537,
+   "books": 12134,
+   "peak_orders": 5160323,
+   "first_pct": 99.747,
+   "comparisons": 204849,
+   "differences": 0,
+   "speedup": 4.43
+  },
+  {
+   "day": "2025-12-18",
+   "messages": 862022828,
+   "books": 12145,
+   "peak_orders": 5230632,
+   "first_pct": 99.893,
+   "comparisons": 204883,
+   "differences": 0,
+   "speedup": 3.81
+  },
+  {
+   "day": "2026-05-15",
+   "messages": 946778418,
+   "books": 12630,
+   "peak_orders": 5496756,
+   "first_pct": 99.836,
+   "comparisons": 212993,
+   "differences": 0,
+   "speedup": 3.88
+  }
+ ]
 }
