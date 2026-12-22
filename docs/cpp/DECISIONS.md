@@ -772,3 +772,77 @@ least 64 levels.
 - The step 5 audit at the new default, with `MapOrderBook` alongside: every count identical to the 4,096 run (231 s).
 - Generated flow (`engine_bench`), the 4,096 build against the 1,024 build, three alternating rounds: within the 3% noise floor for every implementation, same trade checksum.
 - `itch_bench` under ASan + UBSan on the full day with `--latency`: consistent, no report (538 s).
+
+## D-023 · More NASDAQ days: every public day that fits on the disk
+**Date:** 2026-12-20 · **Status:** decided before any new day was processed
+
+**Context.** Steps 0–6 rebuilt, audited and timed one day, 30 January 2019
+(D-017). One day leaves open whether its results are a property of the
+engine or of that day. The tools are built; each further day is a matter of
+running them.
+
+**Which days.** Every TotalView-ITCH 5.0 full-day file in NASDAQ's public
+directory (emi.nasdaq.com/ITCH/Nasdaq ITCH/) whose compressed size is at
+most 13.1 GB, so that one file and the working space fit on this machine's
+free disk. On 2026-12-20 the directory holds 22 day files; the 2018 samples
+are gone (only their checksum files remain). 20 files qualify: 30 January
+2019 (done) and 19 more, from 2019, 2020, 2021, 2025 and 2026. Two 2026
+files (16.2 and 17.9 GB) do not fit. The set is fixed by this rule, not
+chosen by result.
+
+**Method, the same for every day.**
+- Download to a temporary directory outside the repository; the file is
+  deleted once the day is processed, and only the aggregate JSON of each tool
+  is kept, under `data/itch/derived/days/` (gitignored, D-017).
+- Integrity: NASDAQ's checksum files are not served (404), so a file must
+  have the size the server reports, decompress to its end, and pass
+  `itch_stats`'s structural checks (lengths, timestamps, start and end
+  events, locate codes).
+- `itch_replay` with `OrderBook` at the default window: every message lands,
+  the live-order count matches the books every hour, every book is empty at
+  the close.
+- `itch_audit` with `MapOrderBook` alongside: queue position of every
+  execution by session, crossed and locked touches, and full-depth equality
+  of the two books at every hourly checkpoint. If the two books do not fit in
+  memory for a large day, that day runs with `--no-shadow` and says so.
+- `itch_bench`: `OrderBook` at the default window and `MapOrderBook`, three
+  runs each, alternating, median reported, as in step 6.
+
+`scripts/itch_days.py` runs this for each day and resumes where it stopped.
+
+**Results (2026-12-22).** All 20 days processed; numbers by day in
+[BENCHMARKS.md](BENCHMARKS.md#across-twenty-nasdaq-days).
+- Every day passed `itch_stats`; every replay was consistent (no message that
+  did not land, 0 hourly mismatches, every book empty at the close); every
+  audit ran with the shadow book: 3,300,266 book comparisons over the 20
+  days, **0 differences**. No day needed `--no-shadow`.
+- Plain executions first in the queue at the best price, market hours:
+  99.604% to 99.931% by day, 223,123,980 executions in all.
+- `OrderBook` against `MapOrderBook`: 3.81× to 5.00× by day.
+- 30 January 2019 reproduced the step 5 audit exactly (363,118,215 book
+  messages, peak 1,742,866, 99.912%, 0 differences).
+
+**Plain executions below the best: 545 over the 20 days, all at halt
+reopenings.** 30 January 2019 had none; most other days have a few (0 to
+155). The 12 on 15 May 2026 were traced message by message: all are one
+stock, at 10:36:49.913 and 10:42:48.556. The stock was paused repeatedly
+that morning (trading action P, limit up-limit down). Each pause ended with a
+halt cross: the cross print (Q, at $4.73 and $4.10), the trading action back
+to T in the same nanosecond, then the individual fills of the cross over the
+next millisecond: C messages at the cross price for orders priced through it,
+E messages for orders resting at it. The audit assigns a session from the
+trading state when each execution arrives, so these fills count as market
+hours. While they are reported, bids priced through the cross are still on
+the book and not yet reported filled, so an E at the cross price looks below
+the best. Both books agree on every message; the exchange's matching and the
+rebuilt books are consistent. The audit's session rule, not the books, is
+what misclassifies them. The six crossed touches in market hours, all on
+13 July 2021, are probably the same effect; not traced.
+
+**Run notes.**
+- One run stopped twice for reasons outside the method: a failed day's
+  download was not deleted, the disk filled, and a process could not be
+  stopped without a restart; later the NASDAQ server timed out on a download.
+  `scripts/itch_days.py` now deletes a failed day's file and retries the
+  server. The affected days (2025-12-17, 2025-12-18, 2026-05-15) were rerun
+  from the start.

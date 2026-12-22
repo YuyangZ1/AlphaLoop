@@ -182,6 +182,59 @@ machine-wide slowdown recorded on 2026-12-16 was the machine, not the code.
 Both within the 3% noise floor: generated orders stay near the touch, inside
 either window.
 
+## Across twenty NASDAQ days
+
+Every public TotalView-ITCH 5.0 day that fits on the disk, chosen by D-023's
+rule before any was processed: 20 days from 2019 to 2026,
+11,079,320,637 book messages in all. Run on 2026-12-20 to 2026-12-22 by
+`scripts/itch_days.py`; per-day JSON kept local under
+`data/itch/derived/days/`.
+
+**Method.** The same tools and settings as above: `OrderBook` at the default
+window (1,024 levels) and `MapOrderBook`, books alone, three runs each,
+alternating, median. Every replay, audit and benchmark run exited 0; every
+audit ran with the shadow book.
+
+| Day | Book messages | Books | Peak resting orders | First at the best, market hours | Book comparisons | Differences | `OrderBook` (s) | `MapOrderBook` (s) | Speed-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2019-01-30 | 363,118,215 | 8,695 | 1,742,866 | 99.912% | 120,364 | 0 | 31.0 | 135.4 | 4.37× |
+| 2019-03-27 | 417,247,370 | 8,693 | 1,824,618 | 99.924% | 118,438 | 0 | 35.5 | 161.6 | 4.55× |
+| 2019-07-30 | 276,789,789 | 8,841 | 1,964,977 | 99.931% | 123,739 | 0 | 34.1 | 170.3 | 5.00× |
+| 2019-08-30 | 305,105,310 | 8,826 | 1,958,237 | 99.924% | 119,543 | 0 | 39.8 | 198.7 | 4.99× |
+| 2019-10-18 | 296,949,353 | 8,869 | 1,857,915 | 99.903% | 119,918 | 0 | 42.2 | 195.3 | 4.63× |
+| 2019-10-30 | 288,464,117 | 8,872 | 1,824,830 | 99.916% | 120,056 | 0 | 25.5 | 115.9 | 4.55× |
+| 2019-12-30 | 263,241,937 | 8,892 | 1,924,078 | 99.814% | 120,435 | 0 | 24.2 | 102.0 | 4.22× |
+| 2020-01-30 | 417,219,234 | 8,900 | 1,925,638 | 99.871% | 124,133 | 0 | 38.0 | 165.1 | 4.35× |
+| 2021-07-13 | 451,695,607 | 10,888 | 4,834,685 | 99.726% | 158,786 | 0 | 39.7 | 181.6 | 4.57× |
+| 2021-08-13 | 360,061,407 | 11,042 | 4,927,799 | 99.604% | 160,860 | 0 | 34.4 | 151.8 | 4.41× |
+| 2025-11-28 | 343,399,559 | 12,056 | 5,104,025 | 99.786% | 167,079 | 0 | 37.2 | 145.1 | 3.90× |
+| 2025-12-08 | 637,004,525 | 12,085 | 5,271,230 | 99.766% | 203,661 | 0 | 68.8 | 271.5 | 3.95× |
+| 2025-12-09 | 577,063,015 | 12,090 | 5,291,652 | 99.874% | 203,826 | 0 | 63.1 | 245.8 | 3.90× |
+| 2025-12-10 | 833,317,160 | 12,094 | 5,244,341 | 99.833% | 203,826 | 0 | 92.9 | 364.2 | 3.92× |
+| 2025-12-11 | 761,816,660 | 12,118 | 5,317,032 | 99.831% | 204,156 | 0 | 82.9 | 327.8 | 3.95× |
+| 2025-12-12 | 909,958,826 | 12,119 | 5,269,789 | 99.801% | 204,336 | 0 | 99.9 | 395.7 | 3.96× |
+| 2025-12-16 | 841,388,770 | 12,124 | 5,159,017 | 99.868% | 204,385 | 0 | 92.2 | 365.4 | 3.96× |
+| 2025-12-17 | 926,678,537 | 12,134 | 5,160,323 | 99.747% | 204,849 | 0 | 140.1 | 620.4 | 4.43× |
+| 2025-12-18 | 862,022,828 | 12,145 | 5,230,632 | 99.893% | 204,883 | 0 | 96.6 | 368.1 | 3.81× |
+| 2026-05-15 | 946,778,418 | 12,630 | 5,496,756 | 99.836% | 212,993 | 0 | 107.9 | 419.1 | 3.88× |
+
+**What it shows.**
+- `OrderBook` is **3.81× to 5.00×** faster than the `std::map` baseline on
+  every day. On the 2019–2021 days (8,700–11,000 books, up to 4.9M resting
+  orders) it is 4.22–5.00×; on the 2025–2026 days (12,000+ books, up to 5.5M
+  resting orders, up to 947M book messages) 3.81–4.43×, mostly about 3.9×.
+- **30 January 2019 rerun: 4.37×**, against 4.58× (31.17 s and 142.91 s) in
+  session 1. `OrderBook` took the same time (31.0 s); the baseline was faster
+  in this session (135.4 s). The ratio is a session's measurement; the range
+  across days is the figure to quote.
+- 2025-12-17 ran with the machine short of memory (swap nearly full):
+  both books took longer than on neighbouring days; its ratio, 4.43×, is the
+  high end of the recent days. Single runs vary up to 1.6× under that load
+  (2026-05-15 baseline: 410, 419 and 658 s), which the median absorbs.
+- Why the recent days gain less was not measured separately. They carry
+  more books and more resting orders, which raises both books' cost per
+  message.
+
 ## In the browser (WebAssembly)
 
 Informal comparison, outside the Results table above. The site's speed test

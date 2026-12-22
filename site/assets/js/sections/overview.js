@@ -23,8 +23,8 @@ export default {
     const full = attribution.windows.find((w) => w.id === "oos").models.find((m) => m.id === "ff5_mom");
     const mom = full.loadings.MOM;
     const f = engine.final;
-    const opt = itch.books.find((b) => b.book === "OrderBook" && b.window === itch.default_window);
-    const base = itch.books.find((b) => b.book === "MapOrderBook");
+    const itchTotal = itch.days.reduce((s, d) => s + d.messages, 0);
+    const itchSpeeds = itch.days.map((d) => d.speedup);
     const speedup = sweep.speed.python_ms_per_set / sweep.speed.kernel_ms_per_set;
     const e = engineering;
     const tests = e.cpp_tests + e.python_tests.unit + e.python_tests.integration;
@@ -61,9 +61,10 @@ export default {
         value: "Try it", unit: "in the browser",
         text: "The same C++ book compiled to WebAssembly: place orders and watch them match." }),
       item({ index: "06", name: "Real data", href: "#itch",
-        value: `${num(itch.messages / 1e6, 1)}M`, unit: "NASDAQ messages",
-        text: `A full trading day rebuilt order by order, ${num(base.seconds / opt.seconds, 1)}× faster than the ` +
-          `baseline, ${itch.checks.differences} differences between the books.` }),
+        value: `${num(itchTotal / 1e9, 1)}B`, unit: "NASDAQ messages",
+        text: `${itch.days.length} trading days rebuilt order by order, ${num(Math.min(...itchSpeeds), 1)}–` +
+          `${num(Math.max(...itchSpeeds), 1)}× faster than the baseline, ` +
+          `${itch.days.reduce((s, d) => s + d.differences, 0)} differences between the books.` }),
       item({ index: "07", name: "Backtest kernel", href: "#sweep",
         value: `${int(Math.round(speedup))}×`, unit: "faster backtest",
         text: "The backtest in C++ through pybind11, with the same picks as Python on every rebalance." }),

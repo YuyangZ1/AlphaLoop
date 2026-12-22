@@ -135,12 +135,33 @@ def test_itch_headline_numbers():
         pytest.param(lambda p: p["books"][0].update(symbol="AAPL"), id="extra book field"),
         pytest.param(lambda p: p["queue"][0].update(orders=[1, 2]), id="extra queue field"),
         pytest.param(lambda p: p["latency"]["rows"][0].update(samples=[42]), id="extra latency field"),
+        pytest.param(lambda p: p["days"][0].update(symbols=["AAPL"]), id="extra day field"),
     ],
 )
 def test_itch_content_check_rejects_fields_not_on_the_allow_list(mutate):
     bad = ex.build_itch()
     mutate(bad)
     with pytest.raises(ValueError, match="unexpected keys"):
+        ex.check_itch_payload(bad)
+
+
+def test_itch_days_match_the_twenty_day_run():
+    days = ex.build_itch()["days"]
+    assert len(days) == 20
+    assert [d["day"] for d in days] == sorted(d["day"] for d in days)
+    assert sum(d["messages"] for d in days) == 11_079_320_637
+    assert sum(d["comparisons"] for d in days) == 3_300_266
+    assert all(d["differences"] == 0 for d in days)
+    assert min(d["speedup"] for d in days) == 3.81
+    assert max(d["speedup"] for d in days) == 5.00
+    assert days[0] == {"day": "2019-01-30", "messages": 363_118_215, "books": 8_695, "peak_orders": 1_742_866,
+                       "first_pct": 99.912, "comparisons": 120_364, "differences": 0, "speedup": 4.37}
+
+
+def test_itch_content_check_rejects_a_day_share_out_of_range():
+    bad = ex.build_itch()
+    bad["days"][3]["first_pct"] = 101.0
+    with pytest.raises(ValueError, match="percentage"):
         ex.check_itch_payload(bad)
 
 

@@ -14,7 +14,8 @@ engine.json       Matching-engine benchmark history, parsed from
                   committed file is stale.
 itch.json         A full NASDAQ ITCH day: books-alone timings and latency from
                   docs/cpp/BENCHMARKS.md, the queue audit and book comparison
-                  from D-021, the default window from D-022. Whole-day
+                  from D-021, the default window from D-022; one row per day
+                  of the twenty-day run (D-023). Whole-day
                   aggregates only (`check_itch_payload`); checked like
                   engine.json.
 engineering.json  Test counts and mutation-testing scores. Counts come from
@@ -296,12 +297,13 @@ DECISIONS_MD = ROOT / "docs" / "cpp" / "DECISIONS.md"
 # Every key itch.json may contain. The raw feed is kept local (D-017); the
 # site carries whole-day aggregates only, nothing per instrument or per order.
 ITCH_KEYS = {"day", "messages", "instruments", "peak_orders", "default_window",
-             "books", "latency", "queue", "checks"}
+             "books", "latency", "queue", "checks", "days"}
 ITCH_BOOK_KEYS = {"book", "window", "seconds", "mops", "ns"}
 ITCH_LATENCY_KEYS = {"columns", "percentiles", "rows"}
 ITCH_LATENCY_ROW_KEYS = {"message", "count_m", "values"}
 ITCH_QUEUE_KEYS = {"session", "executions", "first_pct", "behind", "below"}
 ITCH_CHECK_KEYS = {"checkpoints", "comparisons", "differences"}
+ITCH_DAY_KEYS = {"day", "messages", "books", "peak_orders", "first_pct", "comparisons", "differences", "speedup"}
 
 
 def _int(cell: str) -> int:
@@ -375,6 +377,14 @@ def build_itch() -> dict:
     if not window:
         raise ValueError("DECISIONS.md: D-022 not found")
 
+    days = []
+    for c in _table_rows(_between(BENCHMARKS_MD.read_text(), "## Across twenty NASDAQ days", "\n## "), "| 20"):
+        days.append({"day": c[0], "messages": _int(c[1]), "books": _int(c[2]), "peak_orders": _int(c[3]),
+                     "first_pct": float(c[4].rstrip("%")), "comparisons": _int(c[5]), "differences": _int(c[6]),
+                     "speedup": float(c[9].rstrip("×"))})
+    if len(days) < 2 or days[0]["day"] != "2019-01-30" or days[0]["messages"] != messages:
+        raise ValueError("BENCHMARKS.md: twenty-day table not found or does not match the real day")
+
     payload = {
         "day": "2019-01-30",
         "messages": messages,
@@ -385,6 +395,7 @@ def build_itch() -> dict:
         "latency": {"columns": columns, "percentiles": ["p50", "p99", "p99.9", "p99.99"], "rows": rows},
         "queue": queue,
         "checks": {"checkpoints": int(chk.group(1)), "comparisons": _int(chk.group(2)), "differences": 0},
+        "days": days,
     }
     check_itch_payload(payload)
     return payload
@@ -408,6 +419,10 @@ def check_itch_payload(payload: dict) -> None:
         if not 0 <= q["first_pct"] <= 100:
             raise ValueError("itch.json: queue share is not a percentage")
     keys_ok(payload["checks"], ITCH_CHECK_KEYS, "checks")
+    for d in payload.get("days", []):
+        keys_ok(d, ITCH_DAY_KEYS, "days")
+        if not 0 <= d["first_pct"] <= 100:
+            raise ValueError("itch.json: a day's queue share is not a percentage")
     if payload["default_window"] not in [b["window"] for b in payload["books"]]:
         raise ValueError("itch.json: the default window has no timing")
 
