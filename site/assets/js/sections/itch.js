@@ -3,7 +3,7 @@
 // parsed from docs/cpp/BENCHMARKS.md and docs/cpp/DECISIONS.md (D-021, D-022).
 // Whole-day aggregates only.
 
-import { h, barChart } from "../lib/chart.js";
+import { h, barChart, dotStrip } from "../lib/chart.js";
 import { num, int } from "../lib/format.js";
 import { sectionHeader, statTiles, card, more } from "../lib/ui.js";
 
@@ -60,9 +60,32 @@ export default {
       { label: "Book differences", value: String(days.reduce((s, d) => s + d.differences, 0)), note: `optimized vs baseline book · ${num(days.reduce((s, d) => s + d.comparisons, 0) / 1e6, 1)}M comparisons` },
     ]));
 
-    const byDay = card("Speed-up over the std::map baseline, by day");
+    const dayItems = days.map((d) => ({ label: dayLabel(d.day), sub: `${millions(d.messages)} messages`, value: d.speedup }));
+    const lo = Math.floor(Math.min(...speeds) * 2) / 2;
+    const hi = Math.ceil((Math.max(...speeds) + 0.01) * 2) / 2;
+    const strip = card("Speed-up over the std::map baseline, one dot per day");
+    dotStrip(strip, {
+      items: dayItems,
+      format: (v) => `${num(v, 2)}×`,
+      tickFormat: (v) => `${num(v, 1)}×`,
+      color: "var(--series-1)",
+      domain: [lo, hi],
+      ticks: Array.from({ length: Math.round((hi - lo) / 0.5) + 1 }, (_, i) => lo + i * 0.5),
+      bin: 0.05,
+      labelHeader: "Day",
+      valueHeader: "Speed-up",
+      seriesName: "Speed-up",
+      label: `Speed-up of the optimized book over the std::map baseline on each of ${days.length} days, from ${num(Math.min(...speeds), 2)}× to ${num(Math.max(...speeds), 2)}×`,
+      tableCaption: "Show values",
+    });
+    strip.append(h("p", { class: "card-note", text:
+      "Books alone, median of three alternating runs per book and day. The recent days carry more instruments and " +
+      "resting orders, and gain a little less." }));
+    el.append(h("div", { class: "grid grid--charts" }, strip));
+
+    const byDay = card("Speed-up by day");
     barChart(byDay, {
-      items: days.map((d) => ({ label: dayLabel(d.day), sub: `${millions(d.messages)} messages`, value: d.speedup })),
+      items: dayItems,
       format: (v) => `${num(v, 2)}×`,
       color: "var(--series-1)",
       valueHeader: "Speed-up",
@@ -72,10 +95,6 @@ export default {
       label: "Speed-up of the optimized book over the std::map baseline on each of the replayed days",
       tableCaption: "Show values",
     });
-    byDay.append(h("p", { class: "card-note", text:
-      "Books alone, median of three alternating runs per book and day. The recent days carry more instruments and " +
-      "resting orders, and gain a little less." }));
-    el.append(h("div", { class: "grid grid--charts" }, byDay));
 
     const dayTable = card("Every day, checked",
       table("metrics--itch metrics--itch-days",
@@ -134,6 +153,7 @@ export default {
         "crosses, do not fill in queue order and are counted apart." }));
 
     el.append(more("every day, 30 January 2019 in detail, method", [
+      h("div", { class: "grid grid--charts" }, byDay),
       h("div", { class: "grid grid--charts" }, dayTable),
       h("p", { class: "card-note", text: `One day in detail, ${dayLabel(itch.day)}: ${int(itch.messages)} messages, ` +
         `${int(itch.instruments)} instruments, up to ${int(itch.peak_orders)} orders resting at once; ` +
