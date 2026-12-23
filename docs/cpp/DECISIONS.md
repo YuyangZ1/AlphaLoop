@@ -886,3 +886,21 @@ the same runner, against the M1's ratio for the same day and the same
 generated flow. Absolute throughput is reported with the CPU model and is
 not compared across machines.
 
+**Configurations (2026-12-23).** The runner differs from the M1 in more
+than the instruction set, so the workflow can now run several
+configurations in one job, to tell the differences apart:
+- Compiler: `gcc` (GCC 13) and `clang` (the runner's Clang), each its own
+  Release build, each passing the C++ tests first.
+- Page size: macOS on the M1 maps memory in 16 KB pages; Linux uses 4 KB
+  pages unless asked for 2 MB transparent huge pages. `OrderBook` trades
+  memory for speed (dense price-level windows) and touches more pages than
+  `MapOrderBook`, so it may depend more on how many pages the CPU's address
+  cache (TLB) covers. A `-thp` configuration runs the same binary with
+  `GLIBC_TUNABLES=glibc.malloc.hugetlb=1`, so glibc's malloc asks the kernel
+  for huge pages; nothing in the code changes. The run records the kernel's
+  huge-page setting and samples `AnonHugePages` during every `-thp` run, as
+  evidence that the memory was in fact backed by huge pages.
+- Every round runs every configuration and both books in turn, so all
+  share the same machine and the same moments of its load; ratios are
+  compared within the job.
+

@@ -4,19 +4,27 @@ name: Linux benchmark
 # platform beside the Apple M1 of docs/cpp/BENCHMARKS.md. Started by hand
 # only (Actions > Linux benchmark > Run workflow); it never runs on a push.
 #
-#  1. Records the machine: lscpu, memory, kernel, compiler.
-#  2. Builds Release with GCC and runs the C++ tests.
-#  3. Generated flow: engine_bench --impl all --runs 5, in several rounds.
+#  1. Records the machine: lscpu, memory, kernel, transparent huge pages,
+#     compilers.
+#  2. Builds Release with each compiler the configurations need and runs the
+#     C++ tests with each build.
+#  3. Generated flow: engine_bench --impl all --runs 5, per configuration.
 #  4. A real day: downloads one NASDAQ TotalView-ITCH 5.0 file from NASDAQ's
 #     public directory onto the runner (it is never stored in the repository),
-#     then runs itch_bench with OrderBook and MapOrderBook, alternating, and
-#     one --latency run of each.
-#  5. scripts/linux_bench.py checks every run and writes the summary; the raw
-#     JSON and text go up as a workflow artifact.
+#     then runs itch_bench with OrderBook and MapOrderBook. Every round runs
+#     every configuration and both books in turn, so all of them share the
+#     same machine and the same moments of its load. Optionally one --latency
+#     run of each book in the first configuration.
+#  5. scripts/linux_bench.py checks every run and writes a summary per
+#     configuration; the raw JSON and text go up as a workflow artifact.
+#
+# Configurations (D-024): gcc, clang, and either with "-thp", which runs the
+# benchmark with glibc's malloc asking the kernel for transparent huge pages
+# (GLIBC_TUNABLES=glibc.malloc.hugetlb=1): 2 MB pages instead of 4 KB.
 #
 # A hosted runner is a shared virtual machine, so absolute times move between
-# runs; the ratio of the two books, measured alternately on the same machine,
-# is the figure to compare.
+# runs; ratios measured alternately on the same machine are the figures to
+# compare.
 
 on:
   workflow_dispatch:
@@ -30,6 +38,13 @@ on:
       rounds:
         description: "Alternating rounds per book"
         default: "3"
+      configs:
+        description: "Configurations, space-separated: gcc, clang, gcc-thp, clang-thp"
+        default: "gcc"
+      latency:
+        description: "One --latency run of each book, first configuration"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -38,17 +53,23 @@ concurrency:
   group: bench-linux
   cancel-in-progress: false
 
+defaults:
+  run:
+    # -eo pipefail: a benchmark that fails inside "| tee" fails the step.
+    shell: bash
+
 jobs:
   bench:
-    name: Benchmark (Linux x86-64, GCC, Release)
+    name: Benchmark (Linux x86-64, Release)
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 300
     env:
       DAY: ${{ inputs.day }}
       EXPECT_EVENTS: ${{ inputs.expect_events }}
       ROUNDS: ${{ inputs.rounds }}
+      CONFIGS: ${{ inputs.configs }}
+      LATENCY: ${{ inputs.latency }}
       OUT: ${{ github.workspace }}/bench-results
-      CXX: g++
     steps:
       - uses: actions/checkout@v4
 
@@ -57,7 +78,37 @@ jobs:
           [[ "$DAY" =~ ^[0-9]{8}$ ]] || { echo "day must be MMDDYYYY"; exit 1; }
           [[ "$ROUNDS" =~ ^[1-9]$ ]] || { echo "rounds must be 1-9"; exit 1; }
           [[ -z "$EXPECT_EVENTS" || "$EXPECT_EVENTS" =~ ^[0-9]+$ ]] || { echo "expect_events must be a number"; exit 1; }
-          mkdir -p "$OUT"
+          [[ -n "$CONFIGS" ]] || { echo "configs is empty"; exit 1; }
+          for c in $CONFIGS; do
+            [[ "$c" =~ ^(gcc|clang)(-thp)?$ ]] || { echo "unknown configuration: $c"; exit 1; }
+            mkdir -p "$OUT/$c"
+          done
+          # bench CONFIG BINARY ARGS...: runs one benchmark binary of the
+          # configuration's build, with huge pages for a -thp configuration.
+          # In a -thp run, AnonHugePages is sampled every 5 s, so the summary
+          # can show the kernel actually backed the memory with huge pages.
+          cat > "$RUNNER_TEMP/bench.sh" <<'SH'
+          bench() {
+            local c=$1 bin=$2; shift 2
+            local build="cpp/build-${c%-thp}"
+            if [[ "$c" == *-thp ]]; then
+              local base kb peak=0
+              base=$(awk '/^AnonHugePages:/{print $2}' "${MEMINFO:-/proc/meminfo}" 2>/dev/null || true)
+              GLIBC_TUNABLES=glibc.malloc.hugetlb=1 "./$build/$bin" "$@" &
+              local pid=$!
+              while kill -0 "$pid" 2>/dev/null; do
+                kb=$(awk '/^AnonHugePages:/{print $2}' "${MEMINFO:-/proc/meminfo}" 2>/dev/null || true)
+                if (( ${kb:-0} > peak )); then peak=${kb:-0}; fi
+                sleep 5
+              done
+              local rc=0
+              wait "$pid" || rc=$?
+              echo "$bin ${*: -1} : AnonHugePages ${base:-0} kB before, peak ${peak} kB" >> "$OUT/$c/hugepages.txt"
+              return $rc
+            fi
+            "./$build/$bin" "$@"
+          }
+          SH
 
       - name: Record the machine
         run: |
@@ -66,21 +117,35 @@ jobs:
             echo; echo "## memory"; free -m
             echo; echo "## disk"; df -h "$RUNNER_TEMP"
             echo; echo "## kernel"; uname -a
-            echo; echo "## compiler"; $CXX --version
-            echo; echo "## cmake"; cmake --version
+            echo; echo "## transparent huge pages"
+            echo "enabled: $(cat /sys/kernel/mm/transparent_hugepage/enabled)"
+            echo "defrag: $(cat /sys/kernel/mm/transparent_hugepage/defrag)"
+            echo "glibc: $(ldd --version | head -1)"
+            echo; echo "## compilers"; g++ --version | head -1; clang++ --version | head -1
+            echo; echo "## cmake"; cmake --version | head -1
           } | tee "$OUT/machine.txt"
+          for c in $CONFIGS; do cp "$OUT/machine.txt" "$OUT/$c/machine.txt"; done
 
-      - name: Configure
-        run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release
-      - name: Build
-        run: cmake --build cpp/build -j
-      - name: Test
-        run: ctest --test-dir cpp/build --output-on-failure
+      - name: Build and test
+        run: |
+          for cc in gcc clang; do
+            [[ " $CONFIGS " =~ " $cc"(-thp)?" " ]] || continue
+            cxx=$([[ $cc == gcc ]] && echo g++ || echo clang++)
+            echo "::group::$cc"
+            CXX=$cxx cmake -S cpp -B "cpp/build-$cc" -DCMAKE_BUILD_TYPE=Release
+            cmake --build "cpp/build-$cc" -j
+            ctest --test-dir "cpp/build-$cc" --output-on-failure
+            echo "::endgroup::"
+          done
 
       - name: Generated flow (engine_bench)
         run: |
+          source "$RUNNER_TEMP/bench.sh"
           for r in $(seq 1 "$ROUNDS"); do
-            ./cpp/build/engine_bench --impl all --runs 5 | tee "$OUT/engine_r$r.txt"
+            for c in $CONFIGS; do
+              echo "== round $r, $c"
+              bench "$c" engine_bench --impl all --runs 5 | tee "$OUT/$c/engine_r$r.txt"
+            done
           done
 
       - name: Download the NASDAQ day
@@ -93,30 +158,45 @@ jobs:
           got=$(stat -c %s "$RUNNER_TEMP/$f")
           echo "downloaded: $got bytes"
           [[ "$got" == "$size" ]] || { echo "size mismatch"; exit 1; }
-          echo "$f $got bytes" > "$OUT/day.txt"
+          for c in $CONFIGS; do echo "$f $got bytes" > "$OUT/$c/day.txt"; done
           echo "ITCH_FILE=$RUNNER_TEMP/$f" >> "$GITHUB_ENV"
 
       - name: The day, throughput (itch_bench, alternating)
         run: |
+          source "$RUNNER_TEMP/bench.sh"
           for r in $(seq 1 "$ROUNDS"); do
-            for book in opt map; do
-              echo "::group::round $r, $book"
-              ./cpp/build/itch_bench "$ITCH_FILE" --book "$book" --json "$OUT/itch_${book}_r$r.json"
-              echo "::endgroup::"
+            for c in $CONFIGS; do
+              for book in opt map; do
+                echo "::group::round $r, $c, $book"
+                bench "$c" itch_bench "$ITCH_FILE" --book "$book" --json "$OUT/$c/itch_${book}_r$r.json"
+                echo "::endgroup::"
+              done
             done
           done
 
       - name: The day, latency (itch_bench --latency)
+        if: inputs.latency
         run: |
+          source "$RUNNER_TEMP/bench.sh"
+          c=${CONFIGS%% *}
           for book in opt map; do
-            ./cpp/build/itch_bench "$ITCH_FILE" --book "$book" --latency --json "$OUT/itch_${book}_latency.json"
+            bench "$c" itch_bench "$ITCH_FILE" --book "$book" --latency --json "$OUT/$c/itch_${book}_latency.json"
           done
 
       - name: Check and summarize
         run: |
-          args=("$OUT" --json "$OUT/summary.json")
-          [[ -n "$EXPECT_EVENTS" ]] && args+=(--expect-events "$EXPECT_EVENTS")
-          python3 -m scripts.linux_bench "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          status=0
+          for c in $CONFIGS; do
+            args=("$OUT/$c" --json "$OUT/$c/summary.json")
+            if [[ -n "$EXPECT_EVENTS" ]]; then args+=(--expect-events "$EXPECT_EVENTS"); fi
+            echo "# $c" > "$RUNNER_TEMP/part.md"
+            python3 -m scripts.linux_bench "${args[@]}" >> "$RUNNER_TEMP/part.md" || status=1
+            if [[ -f "$OUT/$c/hugepages.txt" ]]; then
+              { echo; echo '```'; cat "$OUT/$c/hugepages.txt"; echo '```'; } >> "$RUNNER_TEMP/part.md"
+            fi
+            tee -a "$GITHUB_STEP_SUMMARY" < "$RUNNER_TEMP/part.md"
+          done
+          exit $status
 
       - name: Upload the results
         if: always()

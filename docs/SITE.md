@@ -319,6 +319,9 @@ One colour, as the rest of the page uses one accent hue.
 
 ## Log
 
+**2026-12-23 — Test count** (branch `feat/linux-bench-configs`)
+- Python test count on the page updated to 306 unit; no other change to the site.
+
 **2026-12-22 — Test count** (branch `feat/linux-bench`)
 - Python test count on the page updated to 303 unit (the Linux benchmark summary's tests); no other change to the site.
 
