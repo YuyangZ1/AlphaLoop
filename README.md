@@ -96,6 +96,8 @@ One day in detail, 30 January 2019:
 
 <sub>NASDAQ TotalView-ITCH 5.0: every public day file that fits on the disk, chosen by rule before any was run ([D-023](docs/cpp/DECISIONS.md)) · books alone, with reading and decoding left out · single thread, Apple M1, Clang `-O3` · median of 3 alternating runs per book and day. The price-level window (1,024 levels per side) was sized on 30 January 2019 and kept for every day. Per-day results in [docs/cpp/BENCHMARKS.md](docs/cpp/BENCHMARKS.md#across-twenty-nasdaq-days); the audit in [docs/cpp/DECISIONS.md](docs/cpp/DECISIONS.md) (D-020 to D-023). Executions at a stated price, mostly the opening, closing and halt crosses, are counted apart. The raw feed is not redistributed.</sub>
 
+On Linux x86-64 servers (AMD EPYC and Intel Xeon, GCC and Clang) the day replays to the same results, and the optimized book is **3.1–3.4×** faster ([details](docs/cpp/BENCHMARKS.md#on-linux-x86-64)).
+
 ### Backtest kernel
 
 | Implementation | Per parameter set | 96-set sweep |

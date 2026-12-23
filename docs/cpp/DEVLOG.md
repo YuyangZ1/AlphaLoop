@@ -19,6 +19,26 @@ Entry template:
 
 ---
 
+## 2026-12-23 — Linux x86-64 results
+**Stage:** roadmap   **Branch:** feat/linux-bench-results
+
+### Done
+- Two runs of `bench-linux.yml` on GitHub-hosted runners: run 1 (AMD EPYC 7763, GCC), run 2 (Intel Xeon Platinum 8370C, GCC and Clang, each with and without huge pages). BENCHMARKS.md "On Linux x86-64"; D-024 results; one line in the README under the NASDAQ results.
+
+### Verified
+- Every run of every configuration consistent, 363,118,215 messages applied; C++ tests pass with GCC 13.3 and Clang 18.1; one trade checksum per run across implementations. Summaries recomputed locally from the downloaded artifacts with `scripts/linux_bench.py`.
+
+### Issues / learnings
+- **The ratio depends on the machine.** 3.1–3.4× on the x86 servers against 4.4–4.6× on the M1; the baseline is about as fast on both, `OrderBook` gains less. Compiler and page size were tested and ruled out as the cause.
+- **Huge pages: 16–20% for both books** on a full day, without a code change.
+- **The generated flow is not identical across platforms.** libc++ and libstdc++ implement the random distributions differently, so the same seed gives a different flow and checksum. Compare ratios across platforms, not checksums; the real day is the same input everywhere.
+- **The runner's CPU is not fixed** (AMD in run 1, Intel in run 2), so each run records it and ratios are compared within a run.
+
+### Next
+- A generator that draws without the standard distributions would make the generated flow identical on every platform.
+
+---
+
 ## 2026-12-23 — Linux benchmark: compiler and page-size configurations
 **Stage:** roadmap   **Branch:** feat/linux-bench-configs
 
