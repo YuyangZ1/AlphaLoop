@@ -19,6 +19,24 @@ Entry template:
 
 ---
 
+## 2026-12-22 — A Linux benchmark workflow
+**Stage:** roadmap   **Branch:** feat/linux-bench
+
+### Done
+- D-024: a second platform, Linux x86-64 on a GitHub-hosted runner; Docker on the M1 rejected (arm64 or emulated).
+- `.github/workflows/bench-linux.yml`, manual only: machine record, Release build with GCC and the C++ tests, `engine_bench` in three rounds, 30 January 2019 downloaded onto the runner, `itch_bench` with both books in three alternating rounds and one `--latency` run each, results uploaded as an artifact.
+- `scripts/linux_bench.py` checks the runs and writes the summary (medians, ratio of medians, the same rule as BENCHMARKS.md).
+
+### Verified
+- `tests/test_linux_bench.py` 8/8; 8 mutants of the script, all caught (two survived the first tests: the fixtures had mean equal to median, and a bad latency run was not tested; fixtures and a test added).
+- On the M1's own 30 January 2019 results (`itch_bench`, 2026-12-22 run) the script gives 4.37×, the figure in BENCHMARKS.md.
+- The workflow parses; its shell steps pass `bash -n`; the server reports 4,764,426,091 bytes for the day, the size of the file processed in D-023.
+
+### Next
+- Merge, start the workflow, compare the runner's ratios with the M1's.
+
+---
+
 ## 2026-12-22 — Twenty NASDAQ days
 **Stage:** roadmap   **Branch:** feat/itch-more-days
 

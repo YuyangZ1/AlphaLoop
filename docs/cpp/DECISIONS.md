@@ -846,3 +846,43 @@ what misclassifies them. The six crossed touches in market hours, all on
   `scripts/itch_days.py` now deletes a failed day's file and retries the
   server. The affected days (2025-12-17, 2025-12-18, 2026-05-15) were rerun
   from the start.
+
+## D-024 · A second platform: Linux x86-64 on a GitHub-hosted runner
+**Date:** 2026-12-22 · **Status:** method decided before the first run
+
+**Context.** Every figure in [BENCHMARKS.md](BENCHMARKS.md) comes from one
+machine, an Apple M1 (arm64, Apple Clang). Exchange systems run on Linux
+x86-64 servers with GCC or Clang. One machine leaves open whether the
+speed-up of `OrderBook` over `MapOrderBook` is a property of the code or of
+the M1's caches and memory system.
+
+**Options.**
+- Docker on the M1: runs arm64 Linux, or x86-64 under emulation; neither
+  measures x86-64 hardware. Rejected.
+- A rented cloud server: real hardware, but costs money and needs an account
+  and keys outside the repository.
+- A GitHub-hosted runner (`ubuntu-24.04`, x86-64): free for a public
+  repository, defined in the repository, repeatable by anyone. It is a shared
+  virtual machine, so absolute times move between runs. Chosen.
+
+**Method.** `.github/workflows/bench-linux.yml`, started by hand only
+(`workflow_dispatch`); it never runs on a push.
+- Records the machine (`lscpu`, memory, kernel, compiler) with the results.
+- Release build with GCC, default flags as on the M1 (`-O3 -DNDEBUG`, no
+  `-march`); the C++ tests run first.
+- Generated flow: `engine_bench --impl all --runs 5`, three rounds.
+- A real day: 30 January 2019, the day of steps 2–6, downloaded from NASDAQ's
+  public directory onto the runner, never into the repository. Its size must
+  equal the server's; every run must apply its 363,118,215 book messages and
+  pass the replay's checks. `itch_bench` with `OrderBook` and `MapOrderBook`,
+  three rounds alternating, medians; then one `--latency` run of each.
+- `scripts/linux_bench.py` checks every run (consistent, same message count
+  in every run, the day's known count, one trade checksum across
+  implementations) and writes the summary; the job fails otherwise. The raw
+  JSON and text are kept as a workflow artifact.
+
+**What is compared.** The ratio of the two books, measured alternately on
+the same runner, against the M1's ratio for the same day and the same
+generated flow. Absolute throughput is reported with the CPU model and is
+not compared across machines.
+
