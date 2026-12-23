@@ -13,8 +13,9 @@ Prints a Markdown summary (the workflow appends it to the job summary) and,
 with --json, writes the figures the docs quote. Every figure is a median
 across rounds; the speed-up is the ratio of the medians, the same rule as
 docs/cpp/BENCHMARKS.md. Exits 1 if any run was inconsistent, if the
-implementations disagree on the trade checksum, or if a day's runs did not
-all apply the same messages, or (with --expect-events) if they applied
+implementations disagree on the trade checksum, if a book or an
+implementation is missing, if the two books ran a different number of
+rounds, or if a day's runs did not all apply the same messages, or (with --expect-events) if they applied
 another number of book messages than the day is known to hold.
 """
 
@@ -97,6 +98,12 @@ def summarize(d: Path, expect_events: int | None = None) -> tuple[dict, list[str
             problems.append(f"itch_bench {book}: a run was not consistent")
         if len({r["events"] for r in runs}) > 1:
             problems.append(f"itch_bench {book}: runs applied different message counts")
+    if itch and set(itch) != {"opt", "map"}:
+        problems.append(f"itch_bench: results for {', '.join(sorted(itch))} only; both books are needed")
+    elif len({len(b["runs"]) for b in itch.values()}) > 1:
+        problems.append("itch_bench: the two books ran a different number of rounds")
+    if engine and set(engine) != {"map", "opt", "opt-buf"}:
+        problems.append(f"engine_bench: results for {', '.join(sorted(engine))} only")
     if len({b["events"] for b in itch.values()}) > 1:
         problems.append("itch_bench: the two books applied different message counts")
     if expect_events is not None:

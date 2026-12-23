@@ -19,6 +19,22 @@ Entry template:
 
 ---
 
+## 2026-12-23 — Linux benchmark: compiler and page-size configurations
+**Stage:** roadmap   **Branch:** feat/linux-bench-configs
+
+### Done
+- `.github/workflows/bench-linux.yml`: new inputs `configs` (`gcc`, `clang`, `gcc-thp`, `clang-thp`) and `latency`. One build per compiler, tests on each; every round runs every configuration and both books in turn; a `-thp` run uses glibc's transparent huge pages and records `AnonHugePages` before and at peak. Results per configuration in their own folder. Steps run with `bash -eo pipefail`, so a benchmark that fails inside `| tee` fails the step. Method: D-024, Configurations.
+- `scripts/linux_bench.py` also fails a run when a book or an implementation is missing, or when the two books ran a different number of rounds.
+
+### Verified
+- `tests/test_linux_bench.py` 11/11 (3 new); the 3 new checks each caught by a mutant.
+- The workflow's shell steps run locally against stub binaries: configurations in their own folders, the huge-page variable reaching the `-thp` runs only, samples recorded; an inconsistent run, a crashing binary in a `-thp` run and one inside `| tee` each fail their step.
+
+### Issues / learnings
+- **The summary passed with a book missing.** The first local simulation, with one configuration's `MapOrderBook` runs absent, still printed "all runs consistent". The summary now requires both books, equal rounds and all three generated-flow implementations.
+
+---
+
 ## 2026-12-22 — A Linux benchmark workflow
 **Stage:** roadmap   **Branch:** feat/linux-bench
 

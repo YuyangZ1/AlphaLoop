@@ -83,6 +83,28 @@ def test_wrong_day_size_is_a_problem(results):
                         "itch_bench map: 363,118,215 book messages, expected 5"]
 
 
+def test_a_missing_book_is_a_problem(results):
+    for f in results.glob("itch_map_*.json"):
+        f.unlink()
+    _, problems = linux_bench.summarize(results)
+    assert problems == ["itch_bench: results for opt only; both books are needed"]
+
+
+def test_unequal_rounds_are_a_problem(results):
+    (results / "itch_map_r3.json").unlink()
+    _, problems = linux_bench.summarize(results)
+    assert problems == ["itch_bench: the two books ran a different number of rounds"]
+
+
+def test_a_missing_implementation_is_a_problem(results):
+    (results / "engine_r2.txt").write_text("\n".join(
+        l for l in ENGINE.format(map=12.0, buf=48.0, c=25677870).splitlines() if not l.startswith("OrderBook ")))
+    for n in (1, 3):
+        (results / f"engine_r{n}.txt").write_text((results / "engine_r2.txt").read_text())
+    _, problems = linux_bench.summarize(results)
+    assert problems == ["engine_bench: results for map, opt-buf only"]
+
+
 def test_checksum_disagreement_is_a_problem(results):
     (results / "engine_r2.txt").write_text(ENGINE.format(map=12.0, buf=48.0, c=1))
     s, problems = linux_bench.summarize(results)
