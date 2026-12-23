@@ -6,6 +6,9 @@ newer rows go on top.
 
 ## Environment
 
+Linux x86-64 results have their own section, [On Linux x86-64](#on-linux-x86-64).
+Everything else:
+
 Apple M1 (8 cores), 8 GB RAM, macOS 14.5, on AC power · Apple Clang 16 ·
 CMake Release: `-O3 -DNDEBUG -std=c++17 -arch arm64` (no `-march`/LTO).
 
@@ -234,6 +237,94 @@ audit ran with the shadow book.
 - Why the recent days gain less was not measured separately. They carry
   more books and more resting orders, which raises both books' cost per
   message.
+
+## On Linux x86-64
+
+Every figure above is from the Apple M1. To see whether the result holds on
+the kind of machine exchange systems run on, the same benchmarks ran on
+GitHub-hosted Linux x86-64 runners (D-024), through
+`.github/workflows/bench-linux.yml`. A run downloads 30 January 2019 onto
+the runner and checks every run applied its 363,118,215 book messages
+consistently; the raw results are workflow artifacts.
+
+**Machines.** A hosted runner is a shared virtual machine (Microsoft Azure,
+4 vCPUs on 2 cores, 16 GB, Ubuntu 24.04, glibc 2.39); the CPU model is not
+fixed, and the two runs got different ones. Both build Release with the
+project's default flags (`-O3 -DNDEBUG`, no `-march`).
+
+| Run | Date | CPU | L1d · L2 per core, L3 | Compilers |
+|---|---|---|---|---|
+| 1 | 2026-12-23 | AMD EPYC 7763 | 32 KB · 512 KB, 32 MB | GCC 13.3 |
+| 2 | 2026-12-23 | Intel Xeon Platinum 8370C, 2.8 GHz | 48 KB · 1.25 MB, 48 MB | GCC 13.3, Clang 18.1 |
+| M1 (above) | — | Apple M1, performance cores | 128 KB · 12 MB shared | Apple Clang 16 |
+
+**Method.** As on the M1: books alone, three rounds, `OrderBook` and
+`MapOrderBook` alternating, medians; `engine_bench --impl all --runs 5` in
+three rounds. In run 2 every round runs four configurations and both books
+in turn: GCC and Clang, each with and without transparent huge pages
+(`-thp`: glibc's malloc asks for 2 MB pages instead of 4 KB; no code
+change). Every run of every configuration was consistent and applied
+363,118,215 messages; within each run, every implementation produced the
+same generated-flow trade checksum (25,628,604).
+
+**The real day, 30 January 2019.**
+
+| Run | Configuration | `OrderBook` | Runs | `MapOrderBook` | Runs | Speed-up |
+|---|---|---:|---|---:|---|---:|
+| 1 | GCC | 55.22 s | 54.75 · 55.22 · 56.17 | 170.70 s | 170.70 · 168.39 · 171.00 | **3.09×** |
+| 2 | GCC | 48.25 s | 49.62 · 48.25 · 48.20 | 162.24 s | 166.32 · 162.24 · 161.67 | **3.36×** |
+| 2 | GCC, huge pages | 40.71 s | 41.38 · 40.71 · 39.99 | 130.03 s | 131.72 · 130.03 · 129.54 | **3.19×** |
+| 2 | Clang | 54.67 s | 54.75 · 53.89 · 54.67 | 169.19 s | 174.08 · 169.19 · 169.05 | **3.09×** |
+| 2 | Clang, huge pages | 44.49 s | 44.49 · 44.50 · 44.42 | 136.88 s | 136.30 · 140.21 · 136.88 | **3.08×** |
+| M1 | Apple Clang | 31.0–31.2 s | (above) | 135.4–142.9 s | (above) | 4.37–4.58× |
+
+Peak memory: `OrderBook` 711 MB (725 MB with huge pages), `MapOrderBook`
+372 MB (375 MB). With huge pages the kernel backed about 670 MB of
+`OrderBook`'s memory and 356 MB of `MapOrderBook`'s with 2 MB pages
+(`AnonHugePages`, 0 before each run).
+
+**Generated flow.** The workload draws from the standard library's random
+distributions, whose algorithms differ between libc++ (macOS) and libstdc++
+(Linux), so the same seed gives a slightly different order flow (resting
+orders mean 2,574 against 2,555); compare ratios, not checksums, with the M1.
+
+| Run | Configuration | `MapOrderBook` (M ops/s) | `OrderBook`, returning | `OrderBook`, buffered | Buffered over baseline |
+|---|---|---:|---:|---:|---:|
+| 1 | GCC | 13.00 | 26.47 | 32.86 | 2.53× |
+| 2 | GCC | 13.36 | 25.95 | 31.55 | 2.36× |
+| 2 | GCC, huge pages | 13.63 | 27.28 | 33.42 | 2.45× |
+| 2 | Clang | 14.75 | 27.76 | 32.40 | 2.20× |
+| 2 | Clang, huge pages | 14.98 | 29.08 | 33.96 | 2.27× |
+| M1 | Apple Clang | 11.5 | 28.0 | 47.4 | 4.1× |
+
+**Latency on the day, run 1 (GCC), ns.** One `--latency` run per book;
+`steady_clock` here reads in about 20–30 ns, finer than the M1's 41.67 ns step.
+
+| Message | `OrderBook` p50 · p99 · p99.9 | `MapOrderBook` p50 · p99 · p99.9 |
+|---|---:|---:|
+| Add | 160 · 551 · 1,102 | 431 · 1,483 · 2,455 |
+| Delete | 210 · 872 · 1,473 | 521 · 1,853 · 2,775 |
+| Replace | 250 · 1,403 · 2,455 | 721 · 2,114 · 4,058 |
+| Execute | 200 · 852 · 1,202 | 491 · 1,854 · 2,705 |
+
+**What it shows.**
+- On two x86-64 server CPUs, with two compilers, with and without huge
+  pages, the rebuilt books give identical results to the message, and
+  `OrderBook` is **3.1–3.4×** faster than the baseline on the real day.
+- The ratio is lower than on the M1 (4.4–4.6×) because `OrderBook` gains
+  less from these machines, not because the baseline is faster: the
+  baseline takes about as long as on the M1 (130–171 s against 135–143 s),
+  `OrderBook` takes 41–55 s against 31 s. The same holds on generated flow,
+  where the book fits in the caches.
+- Neither the compiler nor the page size explains the gap. GCC is somewhat
+  faster than Clang for `OrderBook` (3.36× against 3.09×). Huge pages make
+  **both** books 16–20% faster on the day, the baseline slightly more, so
+  the ratio does not rise. What remains is the hardware: the M1 core is
+  wider and its L1 data cache is 2.7–4× larger, which favours the dense,
+  sequential layout of `OrderBook` more than the pointer-linked tree of the
+  baseline. This last step is an explanation, not a measurement: cache
+  misses were not counted.
+- Huge pages are a free 16–20% for both books on a full day on Linux.
 
 ## In the browser (WebAssembly)
 

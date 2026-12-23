@@ -904,3 +904,22 @@ configurations in one job, to tell the differences apart:
   share the same machine and the same moments of its load; ratios are
   compared within the job.
 
+**Results (2026-12-23).** Two runs; numbers in
+[BENCHMARKS.md](BENCHMARKS.md#on-linux-x86-64). Run 1 got an AMD EPYC
+7763, run 2 an Intel Xeon Platinum 8370C; run 2 measured all four
+configurations.
+- Every run of every configuration was consistent and applied the day's
+  363,118,215 book messages; the C++ tests passed with both compilers.
+- On the real day `OrderBook` is 3.1–3.4× faster than `MapOrderBook`
+  (3.09× run 1; 3.36×, 3.19×, 3.09×, 3.08× in run 2), against 4.4–4.6× on
+  the M1. The baseline runs about as fast as on the M1; `OrderBook` gains
+  less.
+- Huge pages were in effect (about 670 MB of `OrderBook`'s memory) and made
+  both books 16–20% faster, so the page size does not explain the gap; nor
+  does the compiler. The difference is attributed to the hardware (core
+  width, L1 size), without a cache-miss count.
+- The generated flow differs slightly between macOS and Linux for the same
+  seed (the standard library's distributions are implementation-defined),
+  so its checksum differs from the M1's; within each platform every
+  implementation agrees.
+
