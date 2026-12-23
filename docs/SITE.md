@@ -319,6 +319,9 @@ One colour, as the rest of the page uses one accent hue.
 
 ## Log
 
+**2026-12-22 — Test count** (branch `feat/linux-bench`)
+- Python test count on the page updated to 303 unit (the Linux benchmark summary's tests); no other change to the site.
+
 **2026-12-22 — A smaller first view of the twenty days** (branch `feat/itch-compact`)
 - Section 06: the speed-up by day is a dot strip; the twenty bars move behind "Show details" (S-019). New chart helper `dotStrip`.
 
