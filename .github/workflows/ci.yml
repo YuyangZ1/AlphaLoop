@@ -35,7 +35,7 @@ jobs:
     env:
       CXX: ${{ matrix.cxx }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Release -DALPHALOOP_WERROR=ON
       - name: Build
@@ -54,7 +54,7 @@ jobs:
       CXX: clang++
       ALPHALOOP_FUZZ_OPS: "200000"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Debug -DALPHALOOP_SANITIZE=ON -DALPHALOOP_WERROR=ON -DALPHALOOP_BUILD_BENCH=OFF
       - name: Build
@@ -88,8 +88,8 @@ jobs:
       ALPHALOOP_REQUIRE_SERVICES: "1"
       ALPHALOOP_REQUIRE_KERNEL: "1"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"   # matches the Dockerfile
           cache: pip
@@ -106,8 +106,8 @@ jobs:
     name: Site (JS tests, build)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
       - name: Build the order book for WebAssembly
@@ -130,9 +130,12 @@ jobs:
         run: python3 -m scripts.build_site
       - name: Upload the site for deployment
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
+          # Since v4 dotfiles are left out unless asked for; keeps
+          # site/.nojekyll in the published site as before.
+          include-hidden-files: true
 
   deploy:
     name: Deploy site (GitHub Pages)
@@ -151,4 +154,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

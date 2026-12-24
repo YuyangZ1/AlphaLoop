@@ -36,6 +36,7 @@ Design notes:
 - **Neither can the kernel tests.** Without a built kernel, `tests/test_kernel.py` skips locally; `ALPHALOOP_REQUIRE_KERNEL=1` in CI turns that into a failure.
 - **Deployment waits for every test.** Until 2026-12-06 a separate Pages workflow deployed the site in parallel with CI. Branch protection already required the checks before a merge, but the deploy itself did not wait for them on `main`. It is now a job in `ci.yml` that needs all five.
 - **Runs on `main` are never cancelled.** A new push to a pull request cancels that pull request's older run; on `main`, each merge's run finishes, so each is tested and deployed in order.
+- **Actions on Node.js 24 (2026-12-23).** GitHub is retiring Node.js 20 for actions, and every run warned about it. All workflows now use the current major versions: `checkout` v7, `setup-python` v7, `setup-node` v7, `upload-artifact` v7, `upload-pages-artifact` v5, `deploy-pages` v5. Read before the change: no input used here was removed; `checkout` keeps the token for `git push` in a separate file, which covers worktrees since v6.0.1, so `paper.yml` still pushes the ledger from its `_ledger` worktree; `upload-pages-artifact` leaves out dotfiles since v4, so `include-hidden-files: true` keeps `site/.nojekyll` in the published site as before.
 - **CI runs pandas 3.** `requirements.txt` asks for `pandas>=2.0`, and pip installs the newest. The reference now spells out `pct_change(fill_method=None)`, whose default changed between pandas 2 and 3 (cpp/DECISIONS.md, D-015).
 
 ## Python test suites
