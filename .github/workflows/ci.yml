@@ -105,9 +105,11 @@ jobs:
         run: scripts/build_kernel.sh
       - name: Test, with coverage
         # Coverage of the packages in pyproject.toml, as a report in the job
-        # summary; no threshold.
+        # summary. Below 78% the job fails: CI runs the database and Redis
+        # tests too, so the floor is set here rather than in pyproject.toml,
+        # where a local run without the services would trip it.
         run: |
-          pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
+          pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY" --cov-fail-under=78
 
   site:
     name: Site (JS tests, build)
