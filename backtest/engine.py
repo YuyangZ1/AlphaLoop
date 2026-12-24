@@ -81,7 +81,7 @@ def run_backtest(
     nav = 1.0
     records: list[dict] = []
 
-    for i, date in enumerate(backtest_dates):
+    for date in backtest_dates:
         # 1. Mark to market with today's returns (drift current weights).
         ret_today = daily_ret.loc[date]
         gross_ret = float((weights * ret_today).sum())

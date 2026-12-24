@@ -93,6 +93,7 @@ def remote_size(name: str) -> int:
             if attempt == 4:
                 raise
             time.sleep(30)
+    raise AssertionError("unreachable: the last attempt returns or raises")
 
 
 def download(name: str, size: int, tmp: Path, day: str) -> Path:
@@ -185,7 +186,7 @@ def summarize(out: Path, name: str, size: int, shadow: bool, timing: dict) -> di
 
 def summary() -> None:
     rows = []
-    for date, name, size in DAYS:
+    for date, _name, _size in DAYS:
         f = OUT / date / "summary.json"
         if f.exists():
             rows.append((date, json.loads(f.read_text())))

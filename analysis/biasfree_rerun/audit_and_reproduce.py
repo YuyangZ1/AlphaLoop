@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from backtest.engine import compute_metrics, equal_weight_benchmark
-from strategy.portfolio import monthly_rebalance_dates
+from backtest.engine import compute_metrics, equal_weight_benchmark  # noqa: E402  (after the sys.path line)
+from strategy.portfolio import monthly_rebalance_dates  # noqa: E402
 
 
 CLEAN_DIR = ROOT / "data" / "clean"
@@ -329,7 +329,6 @@ def write_report(
 ) -> None:
     DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
-    oos_cov = coverage[coverage["sample"] == "OOS"]
     is_cov = coverage[coverage["sample"] == "IS"]
 
     def pct(x: float) -> str:

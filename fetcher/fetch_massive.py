@@ -60,7 +60,7 @@ def _fetch_one(
     url = (
         f"{BASE_URL}/v2/aggs/ticker/{ticker}/range/1/day/{start}/{end}"
     )
-    params = {"adjusted": "true", "sort": "asc", "limit": 50000, "apiKey": api_key}
+    params: dict[str, str | int] = {"adjusted": "true", "sort": "asc", "limit": 50000, "apiKey": api_key}
 
     for attempt in range(max_retries):
         try:

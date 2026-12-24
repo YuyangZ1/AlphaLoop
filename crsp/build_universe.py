@@ -166,7 +166,7 @@ def main() -> None:
     #    Rule: prefer Massive for a (ticker, date) if it exists (this is
     #    what our existing pipeline was validated on); backfill from CRSP
     #    for PERMNOs Massive doesn't have.
-    massive_keys = set(zip(massive["ticker"], massive["date"]))
+    massive_keys = set(zip(massive["ticker"], massive["date"], strict=True))
     crsp_only = crsp_all[
         ~crsp_all.apply(
             lambda r: (r["ticker"], pd.Timestamp(r["date"])) in massive_keys,

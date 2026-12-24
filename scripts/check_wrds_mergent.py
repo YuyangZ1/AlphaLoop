@@ -23,7 +23,7 @@ def main() -> None:
     print(f"[check]   total libraries: {len(libs)}")
 
     matches = sorted(
-        [l for l in libs if any(k in l.lower() for k in BOND_KEYWORDS)]
+        [lib for lib in libs if any(k in lib.lower() for k in BOND_KEYWORDS)]
     )
 
     print("\n=== Bond-related libraries found in your subscription ===")

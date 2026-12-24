@@ -113,8 +113,8 @@ def _worst_offenders(joined: pd.DataFrame, field: str, top_n: int = 10) -> pd.Da
 
 def _coverage_diff(massive: pd.DataFrame, crsp: pd.DataFrame) -> dict:
     """Which (ticker, date) rows exist in one but not the other?"""
-    mass_keys = set(zip(massive["ticker"], massive["date"]))
-    crsp_keys = set(zip(crsp["ticker"], crsp["date"]))
+    mass_keys = set(zip(massive["ticker"], massive["date"], strict=True))
+    crsp_keys = set(zip(crsp["ticker"], crsp["date"], strict=True))
     only_mass = mass_keys - crsp_keys
     only_crsp = crsp_keys - mass_keys
     return {

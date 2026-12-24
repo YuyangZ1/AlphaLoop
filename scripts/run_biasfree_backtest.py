@@ -261,7 +261,7 @@ def write_report(biased: dict, biasfree: dict) -> None:
         "",
         "## Bottom line",
         "",
-        f"On this 2-year window (2024-06 → 2026-06), survivorship bias moved:",
+        "On this 2-year window (2024-06 → 2026-06), survivorship bias moved:",
         "",
         f"- OOS **Sharpe** by "
         f"**{biasfree['oos_strategy']['sharpe'] - biased['oos_strategy']['sharpe']:+.3f}**",

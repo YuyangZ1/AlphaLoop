@@ -117,6 +117,8 @@ def _params(params: Mapping | None) -> dict:
 def _prefix_windows(panel: NumpyPanel, last: np.ndarray, length: int):
     """Window sums over returns into days last-length+1 .. last, one row per
     entry of `last` (all >= length). Returns (log, ret, sq, complete)."""
+    if panel.run_log is None or panel.run_ret is None or panel.run_sq is None or panel.run_missing is None:
+        raise ValueError("the panel was built without running sums, which prefix windows need")
     lo, hi = last - length + 1, last + 1
     complete = panel.run_missing[hi] == panel.run_missing[lo]
     return (panel.run_log[hi] - panel.run_log[lo], panel.run_ret[hi] - panel.run_ret[lo],
@@ -142,6 +144,7 @@ def _direct_windows(series: np.ndarray, last: np.ndarray, length: int, *, two_pa
         s = win.sum(axis=2)
         sums[start:start + len(rows)] = s
         if two_pass:
+            assert stds is not None  # allocated above whenever two_pass
             dev = win - (s / length)[:, :, None]
             stds[start:start + len(rows)] = np.sqrt((dev * dev).sum(axis=2) / (length - 1))
     return sums, stds

@@ -1,3 +1,8 @@
 # Test-only dependencies (CI installs these on top of requirements.txt).
 pytest>=8.0
 pybind11>=2.13,<3   # builds the C++ backtest kernel (scripts/build_kernel.sh)
+# Code checks (pyproject.toml). Pinned so a new release's rules cannot turn
+# a passing commit red; bump them on purpose.
+ruff==0.17.8
+mypy==2.5.0
+pytest-cov>=7,<8

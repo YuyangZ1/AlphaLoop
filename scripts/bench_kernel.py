@@ -82,7 +82,7 @@ def main() -> None:
         sweeps.append(time.perf_counter() - t)
     k_sweep = min(sweeps)
 
-    mismatch = max(abs(a - b) for a, b in zip(py_sharpe, table["sharpe"][: len(py_grid)]))
+    mismatch = max(abs(a - b) for a, b in zip(py_sharpe, table["sharpe"][: len(py_grid)], strict=True))
     py_per = statistics.median(py_times)
     k_per = k_sweep / len(grid)
     machine = f"{cpu_name()}, Python {platform.python_version()}"

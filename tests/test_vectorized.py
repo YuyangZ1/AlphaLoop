@@ -68,7 +68,7 @@ def _reference(close: pd.DataFrame, p: dict, cost: float = 5.0):
 
 
 def _picks(pos: pd.DataFrame) -> list:
-    return list(zip(pd.to_datetime(pos["date"]), pos["ticker"], pos["weight"]))
+    return list(zip(pd.to_datetime(pos["date"]), pos["ticker"], pos["weight"], strict=True))
 
 
 def _assert_same_backtest(got: pd.DataFrame, ref: pd.DataFrame) -> None:

@@ -23,12 +23,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 import pandas as pd
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import StockLatestTradeRequest
 from alpaca.trading.client import TradingClient
 from alpaca.trading.enums import OrderSide, TimeInForce
+from alpaca.trading.models import Order, Position, TradeAccount
 from alpaca.trading.requests import MarketOrderRequest
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -76,22 +78,32 @@ def load_latest_target_positions() -> pd.DataFrame:
     return latest
 
 
+def _number(value: str | float | None, what: str) -> float:
+    """An Alpaca amount, sent as a string. The SDK declares some optional; a
+    missing one is an error, as float(None) always made it, now with a name."""
+    if value is None:
+        raise ValueError(f"Alpaca returned no {what}")
+    return float(value)
+
+
 def get_current_account(trading: TradingClient) -> dict:
     """Pull cash, equity, and the current position list as a dict."""
-    account = trading.get_account()
-    raw_positions = trading.get_all_positions()
+    # The SDK declares raw dicts as possible returns; they come only from a
+    # client made with raw_data=True, which client.py never does.
+    account = cast(TradeAccount, trading.get_account())
+    raw_positions = cast(list[Position], trading.get_all_positions())
     current = {
         p.symbol: {
             "qty": float(p.qty),
-            "market_value": float(p.market_value),
+            "market_value": _number(p.market_value, f"market value for {p.symbol}"),
             "avg_entry_price": float(p.avg_entry_price),
         }
         for p in raw_positions
     }
     return {
-        "equity": float(account.equity),
-        "cash": float(account.cash),
-        "buying_power": float(account.buying_power),
+        "equity": _number(account.equity, "equity"),
+        "cash": _number(account.cash, "cash"),
+        "buying_power": _number(account.buying_power, "buying power"),
         "positions": current,
     }
 
@@ -121,7 +133,7 @@ def plan_orders(
     equity = account["equity"]
     current = account["positions"]
 
-    target_lookup = dict(zip(targets["ticker"], targets["weight"]))
+    target_lookup = dict(zip(targets["ticker"], targets["weight"], strict=True))
 
     # Build the union of (current holdings) + (target names)
     all_names = set(target_lookup) | set(current)
@@ -208,7 +220,7 @@ def submit_orders(
                     side=OrderSide.SELL,
                     time_in_force=TimeInForce.DAY,
                 )
-            resp = trading.submit_order(req)
+            resp = cast(Order, trading.submit_order(req))  # an Order unless raw_data=True
             record["status"] = "submitted"
             record["order_id"] = str(resp.id)
         except Exception as e:  # noqa: BLE001 (we want to log + continue)
@@ -272,7 +284,7 @@ def replay_run(run_id: str, trading: TradingClient) -> list[dict]:
         order_id = row.get("order_id")
         if order_id:
             try:
-                existing = trading.get_order_by_id(order_id)
+                existing = cast(Order, trading.get_order_by_id(order_id))
             except Exception:
                 # can't confirm what happened to this order -> do NOT
                 # guess and resubmit; that's the exact double-submission
@@ -320,7 +332,7 @@ def replay_run(run_id: str, trading: TradingClient) -> list[dict]:
                     side=OrderSide.SELL,
                     time_in_force=TimeInForce.DAY,
                 )
-            resp = trading.submit_order(req)
+            resp = cast(Order, trading.submit_order(req))  # an Order unless raw_data=True
             record["status"] = "submitted"
             record["order_id"] = str(resp.id)
         except Exception as e:  # noqa: BLE001

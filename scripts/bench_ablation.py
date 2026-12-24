@@ -55,6 +55,7 @@ import statistics  # noqa: E402
 import sys  # noqa: E402
 import time  # noqa: E402
 from fractions import Fraction  # noqa: E402
+from typing import Any  # noqa: E402
 
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
@@ -124,18 +125,18 @@ def check_agreement(close: pd.DataFrame, grid: list[dict]) -> dict:
            "position_rows": 0, "pick_mismatches": 0, "max_nav_rel_diff": 0.0}
     for p in grid:
         rpos, rbt, _, _ = reference_run(close, p)
-        ref = list(zip(pd.to_datetime(rpos["date"]), rpos["ticker"], rpos["weight"]))
+        ref = list(zip(pd.to_datetime(rpos["date"]), rpos["ticker"], rpos["weight"], strict=True))
         out["rebalances"] += rpos["date"].nunique()
         out["position_rows"] += len(rpos)
         for key, lang, window, every_day in VARIANTS[1:]:
             if lang == "pandas":
                 pos, bt, _, _ = reference_run(close, p, pd_running)
-                got = list(zip(pd.to_datetime(pos["date"]), pos["ticker"], pos["weight"]))
+                got = list(zip(pd.to_datetime(pos["date"]), pos["ticker"], pos["weight"], strict=True))
                 nav = bt["nav"].to_numpy()
             elif lang == "numpy":
                 pos, bt = V.run_pipeline(close, p, COST_BPS, window=window, every_day=every_day,
                                          panel=np_panel)
-                got = list(zip(pos["date"], pos["ticker"], pos["weight"]))
+                got = list(zip(pos["date"], pos["ticker"], pos["weight"], strict=True))
                 nav = bt["nav"].to_numpy()
             else:
                 r = k.run_variant(k_panel, kernel.make_params(p), COST_BPS, window, every_day)
@@ -208,8 +209,8 @@ def run_grid(rounds: int) -> dict:
                  "pandas": V.prepare_pandas(close)}
     k_panel = kernel.make_panel(close)
     k_params = [kernel.make_params(p) for p in grid]
-    walls = {v[0]: [] for v in VARIANTS}
-    stage_runs = {v[0]: [] for v in VARIANTS}
+    walls: dict[str, list[float]] = {v[0]: [] for v in VARIANTS}
+    stage_runs: dict[str, list] = {v[0]: [] for v in VARIANTS}
     for rnd in range(rounds + 1):  # round 0 is the warm-up
         order = VARIANTS[rnd % len(VARIANTS):] + VARIANTS[:rnd % len(VARIANTS)]
         for v in order:
@@ -230,7 +231,7 @@ def run_grid(rounds: int) -> dict:
             "grid_ms": round(statistics.median(w) * 1e3, 2),
             "grid_ms_range": [round(min(w) * 1e3, 2), round(max(w) * 1e3, 2)],
             "ms_per_set": round(statistics.median(w) * 1e3 / n, 4),
-            "stage_ms_per_set": {s: round(float(x) * 1e3, 4) for s, x in zip(STAGES, st)},
+            "stage_ms_per_set": {s: round(float(x) * 1e3, 4) for s, x in zip(STAGES, st, strict=True)},
         }
     return {
         "panel": {"days": int(close.shape[0]), "tickers": int(close.shape[1]), "sets": n},
@@ -270,7 +271,7 @@ def run_scaling(rounds: int, days: int = 2520, assets: int = 500) -> dict:
     k_panel = kernel.make_panel(close)
     months = [1, 2, 3, 6, 9, 12, 18, 24]
     pd_running = V.prepare_pandas(close)
-    out = {"panel": {"days": days, "assets": assets,
+    out: dict[str, Any] = {"panel": {"days": days, "assets": assets,
                      "month_ends": int(np_panels["prefix"].month_end.sum())},
            "lookback_months": months, "signal_ms": {}}
     for key in ("pandas-rolling", "pandas-prefix"):
@@ -281,7 +282,7 @@ def run_scaling(rounds: int, days: int = 2520, assets: int = 500) -> dict:
             for r in range(rounds + 1):
                 t = time.perf_counter()
                 if key == "pandas-rolling":
-                    compute_risk_adjusted_momentum(close, m, p["skip_months"])
+                    compute_risk_adjusted_momentum(close, m, int(p["skip_months"]))
                     compute_filter_volatility(close, m)
                 else:
                     V.pandas_prefix_signals(pd_running, p)
@@ -320,8 +321,8 @@ def run_scaling(rounds: int, days: int = 2520, assets: int = 500) -> dict:
 def _exact_var(x: np.ndarray) -> Fraction:
     xs = [Fraction(float(v)) for v in x]
     n = len(xs)
-    mean = sum(xs) / n
-    return sum((v - mean) ** 2 for v in xs) / (n - 1)
+    mean = sum(xs, Fraction(0)) / n
+    return sum(((v - mean) ** 2 for v in xs), Fraction(0)) / (n - 1)
 
 
 def run_precision(window: int = 252) -> dict:
@@ -343,7 +344,7 @@ def run_precision(window: int = 252) -> dict:
             w = r[position:]
             exact = _exact_var(w)
 
-            def rel(v):
+            def rel(v, exact=exact):  # bound now; called within this iteration
                 return float(abs(Fraction(float(v)) - exact) / exact)
 
             cs = np.concatenate([[0.0], np.cumsum(r)])
