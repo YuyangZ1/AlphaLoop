@@ -66,10 +66,11 @@ def fetch(end: str) -> None:
     BENCH_DIR.mkdir(parents=True, exist_ok=True)
     bars.to_parquet(BENCH_DIR / "spy.parquet", index=False)
 
+    dividend_params: dict[str, str | int] = {"ticker": "SPY", "ex_dividend_date.gte": SPY_FETCH_START,
+                                             "ex_dividend_date.lte": end, "limit": 1000, "apiKey": key}
     r = session.get(
         f"{BASE_URL}/v3/reference/dividends",
-        params={"ticker": "SPY", "ex_dividend_date.gte": SPY_FETCH_START,
-                "ex_dividend_date.lte": end, "limit": 1000, "apiKey": key},
+        params=dividend_params,
         timeout=30,
     )
     r.raise_for_status()
@@ -199,7 +200,9 @@ def in_sample_variants(factors: pd.DataFrame, frozen: pd.Series) -> list[dict]:
 
 
 def print_report(res: dict) -> None:
-    pct = lambda v: f"{100 * v:+.2f}%"
+    def pct(v: float) -> str:
+        return f"{100 * v:+.2f}%"
+
     print(f"Factor data: French Data Library, CRSP vintage {res['vintage']}, through {res['factor_end'].date()}")
     blocks = [(w["label"], w) for w in res["windows"].values()] + [("Both windows, pooled", None)]
     for label, w in blocks:

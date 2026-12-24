@@ -37,7 +37,7 @@ Every stage is built so that future data cannot leak into past decisions.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
 - **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares Alpaca's 200 req/min budget across API workers; 1.69M bars upserted in chunked, idempotent batches.
-- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, checks the C++ backtest kernel against the Python reference, and runs integration tests against live PostgreSQL and Redis.
+- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, checks the C++ backtest kernel against the Python reference, and runs integration tests against live PostgreSQL and Redis; ruff and mypy check the Python code first.
 - **One-command deployment** — Flask API, PostgreSQL and Redis run together via Docker Compose.
 
 ## Architecture
@@ -123,7 +123,7 @@ On Linux x86-64 servers (AMD EPYC and Intel Xeon, GCC and Clang) the day replays
 | **Languages** | C++17 · Python |
 | **Data** | pandas · NumPy · PyArrow |
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
-| **Build & test** | CMake · pybind11 · GoogleTest · pytest · ASan / UBSan · GitHub Actions |
+| **Build & test** | CMake · pybind11 · GoogleTest · pytest · ruff · mypy · ASan / UBSan · GitHub Actions |
 | **Infrastructure** | Docker Compose |
 | **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP · Kenneth R. French Data Library |
 

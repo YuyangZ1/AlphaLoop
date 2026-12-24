@@ -9,7 +9,7 @@ broker records every order and fills nothing until a test says so.
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 

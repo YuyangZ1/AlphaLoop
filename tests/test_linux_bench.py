@@ -98,7 +98,8 @@ def test_unequal_rounds_are_a_problem(results):
 
 def test_a_missing_implementation_is_a_problem(results):
     (results / "engine_r2.txt").write_text("\n".join(
-        l for l in ENGINE.format(map=12.0, buf=48.0, c=25677870).splitlines() if not l.startswith("OrderBook ")))
+        line for line in ENGINE.format(map=12.0, buf=48.0, c=25677870).splitlines()
+        if not line.startswith("OrderBook ")))
     for n in (1, 3):
         (results / f"engine_r{n}.txt").write_text((results / "engine_r2.txt").read_text())
     _, problems = linux_bench.summarize(results)

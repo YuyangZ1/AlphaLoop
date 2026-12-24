@@ -26,7 +26,7 @@ import numpy as np
 import pandas as pd
 
 try:
-    from backtest import _kernel
+    from backtest import _kernel  # type: ignore[attr-defined]  # compiled module, no type information
 except ImportError as exc:  # pragma: no cover - exercised only without a build
     _kernel = None
     _IMPORT_ERROR = exc

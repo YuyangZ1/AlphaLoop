@@ -7,7 +7,7 @@ const CI_JOBS = [
   { name: "C++ · GCC 13", detail: "Release build, warnings as errors, unit and differential tests, benchmark smoke run" },
   { name: "C++ · Clang 18", detail: "The same build and tests with a second compiler" },
   { name: "C++ · ASan + UBSan", detail: "Debug build under sanitizers; any report fails the run" },
-  { name: "Python 3.11", detail: "Builds the C++ backtest kernel, then pytest against PostgreSQL 16 and Redis 7 service containers" },
+  { name: "Python 3.11", detail: "ruff and mypy, then builds the C++ backtest kernel and runs pytest against PostgreSQL 16 and Redis 7 service containers" },
   { name: "Site · Node 22", detail: "Order book built for WebAssembly, JavaScript tests, site build" },
   { name: "Deploy · GitHub Pages", detail: "On main only, after all five jobs pass: publishes the site built and tested above" },
 ];

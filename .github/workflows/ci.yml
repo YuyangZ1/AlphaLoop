@@ -96,11 +96,18 @@ jobs:
           cache-dependency-path: requirements*.txt
       - name: Install dependencies
         run: pip install -r requirements.txt -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check .
+      - name: Types (mypy)
+        run: mypy
       - name: Build the C++ backtest kernel
         # tests/test_kernel.py checks it against the Python reference.
         run: scripts/build_kernel.sh
-      - name: Test
-        run: pytest
+      - name: Test, with coverage
+        # Coverage of the packages in pyproject.toml, as a report in the job
+        # summary; no threshold.
+        run: |
+          pytest --cov --cov-report=term --cov-report=markdown-append:"$GITHUB_STEP_SUMMARY"
 
   site:
     name: Site (JS tests, build)

@@ -271,7 +271,7 @@ def write_report(
         f"- Bond issuers with monthly return data: **{n_issuers_bonds}** "
         "(from `wrdsapps_bondret.bondret`, WRDS pre-computed from cleaned "
         "TRACE trades — Dickerson, Julliard, Todorov (2023) methodology).",
-        f"- Stock ↔ bond link: `wrdsapps_link_crsp_bond.bondcrsp_link` "
+        "- Stock ↔ bond link: `wrdsapps_link_crsp_bond.bondcrsp_link` "
         "(WRDS-official mapping, no manual name-matching required).",
         f"- Rows in merged monthly panel: **{n_merged_rows:,}**",
         f"- Issuers with ≥6 months of overlap (test sample): "
@@ -415,7 +415,7 @@ def main() -> None:
           f"median = {stats['median_bond_leads']:+.4f}")
     print(f"  Stock leads bond    mean corr = {stats['mean_stock_leads']:+.4f}  "
           f"median = {stats['median_stock_leads']:+.4f}")
-    print(f"\n=== Pooled (all issuer-months stacked) ===")
+    print("\n=== Pooled (all issuer-months stacked) ===")
     for k, v in stats["pooled"].items():
         print(f"  {k}: {v:+.4f}")
 

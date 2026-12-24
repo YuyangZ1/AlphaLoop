@@ -6,6 +6,10 @@
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+# Tool caches and coverage data (pyproject.toml)
+.ruff_cache/
+.mypy_cache/
+.coverage
 
 # Data (don't commit raw data files)
 data/raw/

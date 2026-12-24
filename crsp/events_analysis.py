@@ -198,7 +198,7 @@ def write_report(
         "",
         f"- Total corporate events in the CRSP-covered window: **{n_total:,}**",
         f"- Distinct tickers with ≥1 event: **{n_tick}**",
-        f"- Source: `crsp.dsedist` (daily distribution events file)",
+        "- Source: `crsp.dsedist` (daily distribution events file)",
         "",
         "## 1. Events by category",
         "",

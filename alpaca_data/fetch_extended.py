@@ -164,7 +164,7 @@ def main() -> None:
 
     print("\n=== Session breakdown (row counts) ===")
     print(bars["session"].value_counts().to_string())
-    print(f"\n=== Coverage ===")
+    print("\n=== Coverage ===")
     print(f"  distinct tickers with bars: {bars['ticker'].nunique()}")
     print(f"  distinct trading dates:     {bars['et_date'].nunique()}")
 

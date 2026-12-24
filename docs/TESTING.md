@@ -14,7 +14,7 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 | C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 200 GoogleTest cases, smoke-run the benchmark |
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
-| Python | ubuntu-24.04, Python 3.11 | Build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers |
+| Python | ubuntu-24.04, Python 3.11 | `ruff check` and `mypy` (settings in `pyproject.toml`), build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers and a coverage report in the job summary |
 | Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, build `paper.json` from the `paper-ledger` branch (with its content check), then a site build |
 | Deploy site | ubuntu-24.04 | On `main` only (push or manual run), after the five jobs above pass: publishes the site the Site job built to GitHub Pages |
 
@@ -36,6 +36,7 @@ Design notes:
 - **Neither can the kernel tests.** Without a built kernel, `tests/test_kernel.py` skips locally; `ALPHALOOP_REQUIRE_KERNEL=1` in CI turns that into a failure.
 - **Deployment waits for every test.** Until 2026-12-06 a separate Pages workflow deployed the site in parallel with CI. Branch protection already required the checks before a merge, but the deploy itself did not wait for them on `main`. It is now a job in `ci.yml` that needs all five.
 - **Runs on `main` are never cancelled.** A new push to a pull request cancels that pull request's older run; on `main`, each merge's run finishes, so each is tested and deployed in order.
+- **Python code checks (2026-12-24).** `ruff` runs pyflakes, the pycodestyle errors that are not about layout and flake8-bugbear; `mypy` checks the project's own Python packages and scripts (tests excluded: running them checks them). Both run before the tests, in the same required job. The tools are pinned in `requirements-dev.txt`, so a new release's rules cannot turn a passing commit red. Layout is not enforced: reformatting would rewrite most files for no change in behaviour. Coverage is reported, without a threshold, for the packages the tests are meant to cover (`[tool.coverage.run]`); one-off research and download scripts are left out.
 - **Actions on Node.js 24 (2026-12-23).** GitHub is retiring Node.js 20 for actions, and every run warned about it. All workflows now use the current major versions: `checkout` v7, `setup-python` v7, `setup-node` v7, `upload-artifact` v7, `upload-pages-artifact` v5, `deploy-pages` v5. Read before the change: no input used here was removed; `checkout` keeps the token for `git push` in a separate file, which covers worktrees since v6.0.1, so `paper.yml` still pushes the ledger from its `_ledger` worktree; `upload-pages-artifact` leaves out dotfiles since v4, so `include-hidden-files: true` keeps `site/.nojekyll` in the published site as before.
 - **CI runs pandas 3.** `requirements.txt` asks for `pandas>=2.0`, and pip installs the newest. The reference now spells out `pct_change(fill_method=None)`, whose default changed between pandas 2 and 3 (cpp/DECISIONS.md, D-015).
 
@@ -84,6 +85,35 @@ docker run -d --rm --name alphaloop-test-redis -p 56379:6379 redis:7
 pytest
 ```
 
+## Code checks: what the first run found (2026-12-24)
+
+The first `ruff` and `mypy` runs reported 37 findings each. None was a bug
+in behaviour; every fix keeps what the code does, checked by the full suite,
+the kernel tests and byte-identical site data.
+
+- **Paired lists.** 14 `zip()` calls paired columns of one table or lists
+  built to the same length. They now say `strict=True`, so a length mismatch
+  would raise instead of dropping rows silently.
+- **Alpaca's SDK types.** `TradingClient` methods are declared to return a
+  model or a raw dict, the latter only with `raw_data=True`, which
+  `paper_trading/client.py` never sets. The calls in
+  `paper_trading/rebalance.py` now state the model type. Account amounts the
+  SDK declares optional (equity, cash, buying power, a position's market
+  value) were passed to `float()`, which would fail on a missing one with an
+  unclear `TypeError`; they still fail, now with a `ValueError` naming the
+  field.
+- **A loop variable in a function.** In `scripts/bench_ablation.py` a
+  function defined inside a loop read the loop's `exact`; it was called
+  within the same iteration, so the value was right. It now binds it as a
+  default argument.
+- **Leftovers.** Unused imports and an unused variable (`oos_cov` in the
+  bias-free audit script; its table loops over every sample, OOS included).
+- **Types the checker could not infer.** A parameter reused for a pandas
+  `Timestamp` (`paper_trading/live.py`, now a new name), empty containers
+  without annotations, optional arrays used after a check mypy cannot follow
+  (`backtest/vectorized.py`: an explicit error if a panel lacks running sums,
+  and an assertion), the compiled kernel module.
+
 ## Bug found: replay outcomes rejected by the audit table
 
 **Found by** `test_audit_stores_every_status_the_executor_produces`, on its first
@@ -111,6 +141,7 @@ mocked database calls. The column limit exists only in a real database.
 
 | Date | Change | Environment | Result |
 |---|---|---|---|
+| 2026-12-24 | Python code checks (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, kernel built, `ALPHALOOP_REQUIRE_KERNEL=1`, research data present; mypy also run with pandas 3.1.2 and numpy 2.5.5 | ruff (37 findings) and mypy (37 errors in 10 files) clean after the fixes; full suite 305 pass, 16 skipped (services not running), including the kernel and vectorized tests 98/98; `site/data/*.json` regenerated byte for byte the same, and `paper.json` built from the live ledger by the old and the new `scripts/paper_site.py` identical; coverage of the core packages 72% (database and Redis code untested here: their integration tests need the services) |
 | 2026-12-23 | Linux benchmark configurations (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, fresh environment without the kernel, research data present | `tests/test_linux_bench.py` 11/11 (3 new: a missing book, unequal rounds, a missing implementation); full suite 305 pass, 16 skipped (services not running, kernel not built); mutants of the new checks 3/3; workflow steps simulated with stub binaries, including three failure cases |
 | 2026-12-22 | Linux benchmark summary (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, fresh environment without the kernel, research data present | `tests/test_linux_bench.py` 8/8; full suite 302 pass, 16 skipped (services not running, kernel not built); mutants 8/8 (two survived the first tests; fixtures and a test added) |
 | 2026-12-22 | Twenty NASDAQ days on the site (uncommitted) | macOS, Python 3.13.9, pandas 2.2.3, fresh environment without the kernel, research data present | `tests/test_site_export.py` 54/54 (3 new: the twenty-day totals, a day-share range check, an extra day field rejected); full suite 294 pass, 16 skipped (services not running, kernel not built); site 31/31; page checked in headless Chrome ([SITE.md](SITE.md), Verification) |

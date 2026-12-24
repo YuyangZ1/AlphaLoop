@@ -106,8 +106,8 @@ def check_against_reference(close: pd.DataFrame, grid: list[dict], cost_bps: flo
         ref_bt = run_backtest(ref_pos, close, cost_bps)
         k_pos, k_bt = kernel.run_pipeline(close, p, cost_bps, panel=panel)
 
-        ref_picks = list(zip(pd.to_datetime(ref_pos["date"]), ref_pos["ticker"], ref_pos["weight"]))
-        k_picks = list(zip(k_pos["date"], k_pos["ticker"], k_pos["weight"]))
+        ref_picks = list(zip(pd.to_datetime(ref_pos["date"]), ref_pos["ticker"], ref_pos["weight"], strict=True))
+        k_picks = list(zip(k_pos["date"], k_pos["ticker"], k_pos["weight"], strict=True))
         # Count rebalance dates whose picks or weights differ in any way.
         dates = sorted(set(d for d, _, _ in ref_picks) | set(d for d, _, _ in k_picks))
         for d in dates:

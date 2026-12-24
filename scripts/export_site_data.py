@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE_DATA = ROOT / "site" / "data"
@@ -91,7 +92,8 @@ def build_strategy() -> dict:
     params_is = json.loads((STRAT_DIR / "params_is.json").read_text())
     meta = split_metadata()
 
-    periods, holdings = [], []
+    periods: list[dict] = []
+    holdings: list[dict] = []
     loaders = {
         "is": ("In-sample", load_in_sample),
         # The OOS result is final (run once); reading it here changes nothing.
@@ -127,7 +129,7 @@ def build_strategy() -> dict:
         previous: set[str] = set(holdings[-1]["weights"]) if holdings else set()
         for date, group in positions.groupby("date", sort=True):
             group = group.sort_values(["weight", "ticker"], ascending=[False, True])
-            weights = {t: round(float(w), WEIGHT_DECIMALS) for t, w in zip(group["ticker"], group["weight"])}
+            weights = {t: round(float(w), WEIGHT_DECIMALS) for t, w in zip(group["ticker"], group["weight"], strict=True)}
             current = set(weights)
             holdings.append({
                 "date": str(date.date()),
@@ -351,7 +353,7 @@ def build_itch() -> dict:
     if len(head) != 1:
         raise ValueError("BENCHMARKS.md: latency table header not found")
     columns = [re.sub(r"\s+p50.*$", "", h).replace("`", "") for h in head[0][1:]]
-    rows = []
+    rows: list[dict[str, Any]] = []
     for c in _table_rows(lat, "| ")[1:]:
         mm = re.match(r"(.+) \(([\d.]+) M\)", c[0])
         if not mm:

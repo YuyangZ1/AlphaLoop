@@ -63,13 +63,13 @@ def last_completed_session(now: datetime) -> pd.Timestamp:
     Early closes (13:00 ET) come from the calendar, so the day after
     Thanksgiving counts from 13:45 ET.
     """
-    now = pd.Timestamp(now)
-    if now.tzinfo is None:
+    ts = pd.Timestamp(now)
+    if ts.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    sched = nyse_schedule(now.normalize() - pd.Timedelta(days=14), now.normalize())
-    closed = sched[sched["market_close"] + SETTLE <= now.tz_convert("UTC")]
+    sched = nyse_schedule(ts.normalize() - pd.Timedelta(days=14), ts.normalize())
+    closed = sched[sched["market_close"] + SETTLE <= ts.tz_convert("UTC")]
     if closed.empty:
-        raise RuntimeError(f"no completed NYSE session in the two weeks before {now}")
+        raise RuntimeError(f"no completed NYSE session in the two weeks before {ts}")
     return pd.Timestamp(closed.index[-1])
 
 
@@ -80,14 +80,14 @@ def session_open(now: datetime) -> bool:
     open or after the close, they fill at the next open, as the strategy
     assumes. Early closes come from the calendar.
     """
-    now = pd.Timestamp(now)
-    if now.tzinfo is None:
+    ts = pd.Timestamp(now)
+    if ts.tzinfo is None:
         raise ValueError("now must be timezone-aware")
-    day = now.tz_convert(EXCHANGE_TZ).normalize().tz_localize(None)
+    day = ts.tz_convert(EXCHANGE_TZ).normalize().tz_localize(None)
     sched = nyse_schedule(day, day)
     if sched.empty:
         return False
-    utc = now.tz_convert("UTC")
+    utc = ts.tz_convert("UTC")
     return bool(sched["market_open"].iloc[0] <= utc < sched["market_close"].iloc[0])
 
 

@@ -180,7 +180,7 @@ def equity_rows(trading, data, start: str, session: pd.Timestamp) -> list[dict]:
     hist = trading.get_portfolio_history(GetPortfolioHistoryRequest(
         start=start_ts.tz_localize(live.EXCHANGE_TZ).to_pydatetime(), timeframe="1D"))
     points = {}
-    for ts, eq in zip(hist.timestamp, hist.equity):
+    for ts, eq in zip(hist.timestamp, hist.equity, strict=True):
         if eq is None or not eq > 0:
             continue
         day = pd.Timestamp(ts, unit="s", tz="UTC").tz_convert(live.EXCHANGE_TZ).normalize().tz_localize(None)

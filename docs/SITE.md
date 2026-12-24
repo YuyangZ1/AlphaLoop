@@ -319,6 +319,9 @@ One colour, as the rest of the page uses one accent hue.
 
 ## Log
 
+**2026-12-24 — CI job text** (branch `chore/python-lint`)
+- Engineering section: the Python job's line now names ruff and mypy. No other change.
+
 **2026-12-23 — Test count** (branch `feat/linux-bench-configs`)
 - Python test count on the page updated to 306 unit; no other change to the site.
 

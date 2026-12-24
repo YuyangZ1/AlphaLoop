@@ -7,7 +7,8 @@ All frames share one palette, so colours do not flicker between frames. The
 palette is seeded with the site's accent colours: they cover few pixels, and
 a palette built from the frames alone would merge them into gray.
 """
-import json, sys
+import json
+import sys
 from PIL import Image
 src, out, width, colors = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4])
 meta = json.load(open(f"{src}/frames.json"))
@@ -26,7 +27,8 @@ def mix(hexc, a):
 sw = [mix(k, a) for k in KEY for a in (1.0, 0.6, 0.26)]
 swh = 40
 strip = Image.new("RGB", (width, h * len(picks) + swh * 4))
-for i, im in enumerate(picks): strip.paste(im, (0, i * h))
+for i, im in enumerate(picks):
+    strip.paste(im, (0, i * h))
 bw = width // len(sw)
 for j, c in enumerate(sw):
     strip.paste(Image.new("RGB", (bw, swh * 4), c), (j * bw, h * len(picks)))

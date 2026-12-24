@@ -20,6 +20,7 @@ import csv
 import json
 import math
 from pathlib import Path
+from typing import Any
 
 from paper_trading.ledger import sent_orders   # standard library only
 
@@ -39,7 +40,7 @@ def _read_json(path: Path):
 
 
 def build_payload(ledger: Path | None) -> dict:
-    empty = {
+    empty: dict[str, Any] = {
         "status": "not_started", "start": None, "as_of": None, "next_rebalance": None,
         "ledger_url": LEDGER_URL, "dates": [], "strategy": [], "spy": [],
         "summary": None, "rebalances": [], "holdings": None,
@@ -67,7 +68,8 @@ def build_payload(ledger: Path | None) -> dict:
 
     records = [_read_json(p) for p in sorted((ledger / "rebalances").glob("*.json"))]
     executed = [r for r in records if r["mode"] == "executed"]
-    rebalances, held = [], set()
+    rebalances: list[dict] = []
+    held: set[str] = set()
     for r in executed:
         # Targets the broker could not trade were held as cash.
         names = {t["ticker"] for t in r["targets"]} - set(r.get("not_tradable", []))

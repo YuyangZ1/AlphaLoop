@@ -36,7 +36,7 @@ def inspect(ticker: str) -> None:
     print(f"  date range: {df['date'].min()} → {df['date'].max()}")
     print(f"  first close: ${df['close'].iloc[0]:.2f}")
     print(f"  last close:  ${df['close'].iloc[-1]:.2f}")
-    print(f"  preview:")
+    print("  preview:")
     print(df.head(3).to_string(index=False))
 
 

@@ -139,7 +139,7 @@ def main() -> None:
     ret.to_parquet(BONDS_DIR / "bond_returns.parquet", index=False)
 
     # 4. Pull issue-level metadata (amount outstanding for weighting).
-    print(f"\n[bonds] pulling fisd_issue metadata for those cusips...")
+    print("\n[bonds] pulling fisd_issue metadata for those cusips...")
     issue_frames = []
     for i in range(0, len(cusips), cusip_batch_size):
         batch = cusips[i:i + cusip_batch_size]
