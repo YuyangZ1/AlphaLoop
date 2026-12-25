@@ -299,7 +299,9 @@ DECISIONS_MD = ROOT / "docs" / "cpp" / "DECISIONS.md"
 # Every key itch.json may contain. The raw feed is kept local (D-017); the
 # site carries whole-day aggregates only, nothing per instrument or per order.
 ITCH_KEYS = {"day", "messages", "instruments", "peak_orders", "default_window",
-             "books", "latency", "queue", "checks", "days"}
+             "books", "latency", "queue", "checks", "days", "cores"}
+ITCH_CORES_KEYS = {"books_alone", "verified_instruments"}
+ITCH_CORE_ROW_KEYS = {"threads", "seconds", "speedup"}
 ITCH_BOOK_KEYS = {"book", "window", "seconds", "mops", "ns"}
 ITCH_LATENCY_KEYS = {"columns", "percentiles", "rows"}
 ITCH_LATENCY_ROW_KEYS = {"message", "count_m", "values"}
@@ -387,6 +389,19 @@ def build_itch() -> dict:
     if len(days) < 2 or days[0]["day"] != "2019-01-30" or days[0]["messages"] != messages:
         raise ValueError("BENCHMARKS.md: twenty-day table not found or does not match the real day")
 
+    cores_md = _between(BENCHMARKS_MD.read_text(), "## On several cores", "\n## ")
+    cores = []
+    for c in _table_rows(_between(cores_md, "**Books alone**", "**Whole day**"), "| "):
+        if not re.fullmatch(r"\d+", c[0]):
+            continue
+        cores.append({"threads": int(c[0]), "seconds": float(c[1]),
+                      "speedup": float(c[3].replace("*", "").rstrip("×"))})
+    if [r["threads"] for r in cores] != [1, 2, 4, 8] or cores[0]["speedup"] != 1.0:
+        raise ValueError("BENCHMARKS.md: books-alone table on several cores not found")
+    ver = re.search(r"matched the single-threaded replay on every one\s+of the day's ([\d,]+) instruments", cores_md)
+    if not ver or _int(ver.group(1)) != instruments:
+        raise ValueError("BENCHMARKS.md: the several-cores check against one thread not found")
+
     payload = {
         "day": "2019-01-30",
         "messages": messages,
@@ -398,6 +413,7 @@ def build_itch() -> dict:
         "queue": queue,
         "checks": {"checkpoints": int(chk.group(1)), "comparisons": _int(chk.group(2)), "differences": 0},
         "days": days,
+        "cores": {"books_alone": cores, "verified_instruments": _int(ver.group(1))},
     }
     check_itch_payload(payload)
     return payload
@@ -425,6 +441,10 @@ def check_itch_payload(payload: dict) -> None:
         keys_ok(d, ITCH_DAY_KEYS, "days")
         if not 0 <= d["first_pct"] <= 100:
             raise ValueError("itch.json: a day's queue share is not a percentage")
+    if "cores" in payload:
+        keys_ok(payload["cores"], ITCH_CORES_KEYS, "cores")
+        for r in payload["cores"]["books_alone"]:
+            keys_ok(r, ITCH_CORE_ROW_KEYS, "cores rows")
     if payload["default_window"] not in [b["window"] for b in payload["books"]]:
         raise ValueError("itch.json: the default window has no timing")
 
