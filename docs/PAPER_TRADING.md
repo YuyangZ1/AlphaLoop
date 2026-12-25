@@ -51,7 +51,7 @@ Each run (`paper_trading.daily.run`):
 
 The workflow then commits the ledger to the `paper-ledger` branch and starts
 CI on `main`. CI builds `paper.json` from the ledger and deploys the site
-only after all five checks pass, as for any change.
+only after all six checks pass, as for any change.
 
 ## Ledger
 

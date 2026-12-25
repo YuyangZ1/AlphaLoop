@@ -238,6 +238,80 @@ audit ran with the shadow book.
   more books and more resting orders, which raises both books' cost per
   message.
 
+## On several cores
+
+The replay of a day with the books split across threads by instrument
+(D-025, `cpp/include/alphaloop/itch_sharded.hpp`), on 30 January 2019.
+Tool: `cpp/bench/itch_parallel.cpp`; runs by `scripts/itch_parallel_bench.py`,
+per-run JSON kept local under `data/itch/derived/parallel/`.
+
+```bash
+itch_parallel DAY.gz --write-counts counts.txt     # messages per instrument, for the plan
+python -m scripts.itch_parallel_bench --file DAY.gz --counts counts.txt
+```
+
+**Method.**
+- Apple M1 (4 performance and 4 efficiency cores), 8 GB, on AC power, low-power
+  mode off, Release build as above. Docker and the heavy browser tabs closed;
+  a macOS background indexing process (`knowledgeconstructiond`) was using
+  about one core during the second session.
+- Plan: instruments by message count, largest first, each to the least-loaded
+  shard. The day's largest instrument has 3,448,973 of its 363,118,215 book
+  messages (0.95%), so 8 shards can be even.
+- *Books alone*: as `itch_bench`, chunks of 2,000,000 messages decoded
+  untimed and routed to their shards; only the parallel apply is timed. One
+  thread runs the same code without starting a thread.
+- *Whole day*: `serial` reads, decodes and applies on one thread with no
+  queues; `pipeline` decodes on one thread and applies on N worker threads
+  (batches of 65,536 messages, queues of 8 batches, emptied batches handed
+  back for reuse).
+- Each round runs every configuration once in turn, 15 s apart; three rounds;
+  medians. A speed-up compares runs of the same session.
+- Every run consistent: every message lands, every book empty at the end.
+  Separate `--verify` runs (2, 4 and 8 shards; both plans; both books;
+  books alone and pipeline) matched the single-threaded replay on every one
+  of the day's 8,695 instruments (D-025).
+
+**Books alone** (session 1, 2026-12-25):
+
+| Threads | Median (s) | Runs (s) | Speed-up | Busiest shard / mean |
+|---:|---:|---|---:|---:|
+| 1 | 32.14 | 31.28 · 32.14 · 32.18 | 1.00× | 1.000 |
+| 2 | 17.20 | 17.20 · 17.12 · 18.47 | 1.87× | 1.004 |
+| 4 | 9.81 | 9.59 · 9.81 · 11.01 | **3.28×** | 1.013 |
+| 8 | 6.94 | 6.64 · 7.02 · 6.94 | **4.63×** | 1.083 |
+
+**Whole day** (session 2, 2026-12-25, after batches were reused):
+
+| Configuration | Median (s) | Runs (s) | Speed-up |
+|---|---:|---|---:|
+| serial, one thread | 48.83 | 49.79 · 48.77 · 48.83 | 1.00× |
+| pipeline, 1 book thread | 32.80 | 34.45 · 32.64 · 32.80 | 1.49× |
+| pipeline, 2 book threads | 21.10 | 21.10 · 21.14 · 21.09 | 2.31× |
+| pipeline, 4 book threads | 20.81 | 20.78 · 20.97 · 20.81 | **2.35×** |
+| pipeline, 8 book threads | 20.74 | 20.62 · 20.74 · 20.96 | 2.35× |
+
+Session 1 measured the pipeline before batches were reused: 22.0–22.9 s
+against a serial median of 52.23 s (2.29–2.37×). Reuse made the pipeline
+about 6% faster; the serial run was also faster in session 2, so the ratio
+barely moved.
+
+**What it shows.**
+- **The books scale.** 3.28× on the four performance cores (82% of linear),
+  4.63× with the efficiency cores added. One thread through the sharded code
+  takes 32.1 s, as `itch_bench` does (31.0–31.2 s): splitting costs nothing
+  on one thread. The plan keeps the shards within 1–8% of each other.
+- **The whole day is held by decoding.** Reading, decompressing and decoding
+  alone take 16.3 s (three runs: 16.44, 16.27, 16.22 s); routing the messages
+  into batches brings the decoding thread to about 19 s, and running it next
+  to the book threads, which share the memory system, to about 21 s. Two book
+  threads already keep up with it, so more do not help: 2.35× is about 90% of
+  what this design allows. Going further needs decoding on several threads
+  (D-025, alternatives).
+- Times on this fanless machine drift with heat (serial 50.2, 52.2, 54.9 s in
+  session 1's three rounds), which the alternating order spreads over all
+  configurations.
+
 ## On Linux x86-64
 
 Every figure above is from the Apple M1. To see whether the result holds on

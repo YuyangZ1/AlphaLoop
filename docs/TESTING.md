@@ -11,22 +11,23 @@ Workflow: [`.github/workflows/ci.yml`](../.github/workflows/ci.yml). It runs on 
 
 | Job | Runner | What it does |
 |---|---|---|
-| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 200 GoogleTest cases, smoke-run the benchmark |
+| C++ (gcc, Release) | ubuntu-24.04, GCC 13 | Build with `-Werror`, run 216 GoogleTest cases, smoke-run the benchmark |
 | C++ (clang, Release) | ubuntu-24.04, Clang 18 | Same as above with Clang |
 | C++ (clang, ASan + UBSan) | ubuntu-24.04, Clang 18 | Debug build with sanitizers; any report aborts the run; differential tests at 200,000 ops/seed |
+| C++ (clang, ThreadSanitizer) | ubuntu-24.04, Clang 18 | Debug build with ThreadSanitizer; runs the multi-threaded replay's tests (`ItchSharded`, `ShardPlan`, `BatchQueue`); any data race fails the run |
 | Python | ubuntu-24.04, Python 3.11 | `ruff check` and `mypy` (settings in `pyproject.toml`), build the C++ backtest kernel (`scripts/build_kernel.sh`), then `pytest` with PostgreSQL 16 and Redis 7 service containers, a coverage report in the job summary and a 78% coverage floor |
 | Site | ubuntu-24.04, Node 22 | Compile the order book to WebAssembly (pinned Emscripten image, `-Werror`), run the site's unit tests and the tests against the compiled module, build `paper.json` from the `paper-ledger` branch (with its content check), then a site build |
-| Deploy site | ubuntu-24.04 | On `main` only (push or manual run), after the five jobs above pass: publishes the site the Site job built to GitHub Pages |
+| Deploy site | ubuntu-24.04 | On `main` only (push or manual run), after the six jobs above pass: publishes the site the Site job built to GitHub Pages |
 
 A second workflow, [`.github/workflows/paper.yml`](../.github/workflows/paper.yml),
 runs the scheduled paper trading on weekdays after the US close
 ([PAPER_TRADING.md](PAPER_TRADING.md)). It commits its ledger to the
 `paper-ledger` branch and then starts `ci.yml` on `main`, so the site picks
-up the new day through the same five checks.
+up the new day through the same six checks.
 
 Continuous deployment is the last job of the same workflow, so a commit whose
 tests fail is never published. On a pull request the deploy job is skipped;
-the five required checks are unchanged. See [SITE.md](SITE.md), S-012.
+the required checks are unchanged. See [SITE.md](SITE.md), S-012.
 
 Design notes:
 - **Warnings are errors in CI only** (`-DALPHALOOP_WERROR=ON`). Local builds keep warnings non-fatal, so a new compiler version cannot block someone building the project.
@@ -34,9 +35,10 @@ Design notes:
 - **The benchmark smoke run fails if implementations disagree.** `engine_bench` exits with an error when the trade checksums differ. CI machines are too noisy for the timing numbers to mean anything, so only agreement is checked.
 - **Integration tests cannot be skipped silently in CI.** With `ALPHALOOP_REQUIRE_SERVICES=1`, an unreachable database or Redis fails the run instead of skipping the tests.
 - **Neither can the kernel tests.** Without a built kernel, `tests/test_kernel.py` skips locally; `ALPHALOOP_REQUIRE_KERNEL=1` in CI turns that into a failure.
-- **Deployment waits for every test.** Until 2026-12-06 a separate Pages workflow deployed the site in parallel with CI. Branch protection already required the checks before a merge, but the deploy itself did not wait for them on `main`. It is now a job in `ci.yml` that needs all five.
+- **Deployment waits for every test.** Until 2026-12-06 a separate Pages workflow deployed the site in parallel with CI. Branch protection already required the checks before a merge, but the deploy itself did not wait for them on `main`. It is now a job in `ci.yml` that needs all of them.
 - **Runs on `main` are never cancelled.** A new push to a pull request cancels that pull request's older run; on `main`, each merge's run finishes, so each is tested and deployed in order.
 - **Python code checks (2026-12-24).** `ruff` runs pyflakes, the pycodestyle errors that are not about layout and flake8-bugbear; `mypy` checks the project's own Python packages and scripts (tests excluded: running them checks them). Both run before the tests, in the same required job. The tools are pinned in `requirements-dev.txt`, so a new release's rules cannot turn a passing commit red. Layout is not enforced: reformatting would rewrite most files for no change in behaviour. Coverage is reported for the packages the tests are meant to cover (`[tool.coverage.run]`); one-off research and download scripts are left out. Below 78% the job fails (`--cov-fail-under` in `ci.yml`, not in `pyproject.toml`: CI runs the database and Redis tests, a local run without the services covers less and should not fail for it).
+- **ThreadSanitizer in its own job (2026-12-25).** It cannot share a build with ASan, so the multi-threaded replay (D-025 in [cpp/DECISIONS.md](cpp/DECISIONS.md)) gets a separate Debug build that runs only its tests; `halt_on_error=1` turns any report into a failure. Ubuntu 24.04 randomizes more address bits than ThreadSanitizer supports, so the job first sets `vm.mmap_rnd_bits=28`. The deploy job waits for it as for the others.
 - **Actions on Node.js 24 (2026-12-23).** GitHub is retiring Node.js 20 for actions, and every run warned about it. All workflows now use the current major versions: `checkout` v7, `setup-python` v7, `setup-node` v7, `upload-artifact` v7, `upload-pages-artifact` v5, `deploy-pages` v5. Read before the change: no input used here was removed; `checkout` keeps the token for `git push` in a separate file, which covers worktrees since v6.0.1, so `paper.yml` still pushes the ledger from its `_ledger` worktree; `upload-pages-artifact` leaves out dotfiles since v4, so `include-hidden-files: true` keeps `site/.nojekyll` in the published site as before.
 - **CI runs pandas 3.** `requirements.txt` asks for `pandas>=2.0`, and pip installs the newest. The reference now spells out `pct_change(fill_method=None)`, whose default changed between pandas 2 and 3 (cpp/DECISIONS.md, D-015).
 

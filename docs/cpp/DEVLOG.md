@@ -19,6 +19,30 @@ Entry template:
 
 ---
 
+## 2026-12-25 — Several cores: the books split by instrument
+**Stage:** roadmap   **Branch:** feat/parallel-replay
+
+### Done
+- `cpp/include/alphaloop/itch_sharded.hpp`: shard plans (balanced by message count, or locate % shards), `ShardedReplay` (one `itch::Replay` per shard, applied one thread per shard), `ShardPipeline` (decoding on the caller's thread, books on worker threads through bounded queues, emptied batches handed back for reuse), and `BookTrace`, a per-instrument hash of the top of the book after every message. D-025.
+- `cpp/bench/itch_parallel.cpp`: counts per instrument, the whole day on one thread, books alone and the pipeline, each with `--verify` against the single-threaded replay. `scripts/itch_parallel_bench.py` runs the configurations in alternating rounds and summarizes.
+- 16 tests (`ItchSharded/*`, `ShardPlan.*`, `BatchQueue.*`); a CMake option `ALPHALOOP_TSAN` and a new CI job that runs them under ThreadSanitizer.
+- BENCHMARKS.md "On several cores".
+
+### Verified
+- C++ 216/216 (Apple Clang, Release); the new tests also under ThreadSanitizer, ASan + UBSan, and with GCC 13.3 on Ubuntu 24.04 (`-Werror`), in Docker.
+- Planted bugs, each caught: a counter shared by the shard threads (ThreadSanitizer reports the race); messages routed to the wrong shard in the pipeline (the traces differ).
+- On the real day: ten `--verify` runs matched the single-threaded replay on all 8,695 instruments. Every timed run consistent.
+
+### Issues / learnings
+- **An estimate that did not hold.** Before measuring, decoding was put at about 22 s of the 52 s day, from the pipeline's plateau. Measured alone it takes 16.3 s; the rest of the decoding thread's time went to routing and to batch memory allocated once per batch (5,500 batches of 3 MB). Reusing the batches made the pipeline about 6% faster; routing remains.
+- **The peak of live orders cannot be split.** It depends on the interleaving between instruments, so the sharded replay leaves it out.
+- **Background load on a laptop.** A browser tab and a macOS indexing process were using CPU before the second session; the tab was closed, the system process left running and recorded.
+
+### Next
+- Decoding on several threads (find message boundaries first, decode pieces in parallel) would lift the whole-day ceiling; not planned.
+
+---
+
 ## 2026-12-23 — Linux x86-64 results
 **Stage:** roadmap   **Branch:** feat/linux-bench-results
 

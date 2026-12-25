@@ -923,3 +923,66 @@ configurations.
   so its checksum differs from the M1's; within each platform every
   implementation agrees.
 
+
+## D-025 · Several cores: the books split by instrument
+**Date:** 2026-12-25 · **Status:** accepted
+
+**Context.** The replay of a NASDAQ day (D-020) runs on one thread: about
+52 s for the whole day on the M1, of which about 32 s are the books and the
+rest reading, decompressing and decoding the file. Every book message names
+its instrument's locate code and changes only that instrument's book, so the
+books are independent of each other.
+
+**Decision.** Split the books into shards by locate code, one
+`itch::Replay` per shard, each applied on its own thread with nothing shared
+(`cpp/include/alphaloop/itch_sharded.hpp`). Inside a shard the messages keep
+the feed's order, so every book goes through exactly the states it goes
+through on one thread.
+- **Plan.** Instruments sorted by message count, largest first, each to the
+  shard with the fewest messages so far. The counts come from a counting pass
+  over the day (`itch_parallel --write-counts`); a live system would use the
+  previous day's. `locate % shards` is kept as the simple alternative.
+- **Two ways to run it.**
+  - *Books alone*: as `itch_bench`, the day is decoded in chunks of 2,000,000
+    book messages, untimed, routed to their shards as they are decoded; only
+    the parallel apply is timed. This measures how the books scale.
+  - *Pipeline*: the whole day. The calling thread reads and decodes; one
+    worker per shard applies, fed in batches of 65,536 messages through
+    bounded queues (8 batches), so decoding and the books run at the same
+    time.
+- **Correct means identical.** A sharded run counts only if every
+  instrument matches the single-threaded replay. `BookTrace` hashes, per
+  instrument, the best bid and ask with their sizes and the order count after
+  every message; with `--verify`, `itch_parallel` replays the day on one
+  thread alongside and compares every instrument's hash, message count and
+  final depth, and the summed counts.
+- **Not merged.** The peak of live orders over all books at one instant
+  depends on the interleaving between instruments; a sum of the shards'
+  peaks is not the day's peak, so sharded results leave it out. The
+  single-threaded replay still reports it.
+
+**Alternatives.**
+- One shared set of books with locks: every message would take a lock, and
+  the work splits by instrument anyway. Rejected.
+- Decoding in parallel too (find the message boundaries first, then decode
+  pieces of the file on several threads): would lift the whole-day ceiling
+  set by decoding, at the cost of a second pass and more code. Not done; the
+  results below show where that ceiling is.
+
+**Checks.** Unit tests (`ItchSharded/*`, `ShardPlan.*`, `BatchQueue.*`):
+random days with every message type and every kind of message that does not
+land, against the single-threaded replay, for 1, 2, 3, 4 and 8 shards, both
+plans and both books, applied routed on one thread, in parallel chunks and
+through the pipeline (batches of 1, 7 and 4,096). A new CI job runs them under
+ThreadSanitizer. On the real day, eight configurations matched the
+single-threaded replay on every one of its 8,695 instruments.
+
+**Results (2026-12-25).** 30 January 2019, M1 on AC power, three rounds;
+numbers in [BENCHMARKS.md](BENCHMARKS.md#on-several-cores).
+- Books alone: 32.1 s on one thread; **3.28× on 4 threads**, 4.63× on 8 (the
+  M1's other four cores are efficiency cores).
+- Whole day: 48.8 s on one thread; **2.35× with the pipeline** (20.7 s), the
+  same with 2, 4 or 8 book threads. The decoding thread is the limit: reading
+  and decoding alone take 16.3 s, about 19 s with routing into batches.
+- Reusing the emptied batches instead of allocating one per batch made the
+  pipeline about 6% faster (22.0 s to 20.7 s, two sessions).
