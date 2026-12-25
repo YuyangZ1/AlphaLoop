@@ -11,13 +11,14 @@ export default {
     sectionHeader(el, {
       index: "09",
       eyebrow: "Architecture",
-      title: "Data, research and execution",
+      title: "Data, research, execution and order books",
       lede:
         "Market data is cleaned and cross-checked against CRSP. Research runs behind the in-sample / " +
-        "out-of-sample lock. Execution plans orders, submits them to the broker and records every one in a " +
-        "PostgreSQL audit trail.",
+        "out-of-sample lock. Every weekday after the close, the frozen strategy rebuilds its targets from " +
+        "fresh bars, orders go to the paper account, and orders and fills are kept in a ledger. Apart from the " +
+        "strategy, the C++ order books rebuild NASDAQ trading days from the exchange's own feed.",
     });
     el.append(h("figure", { class: "diagram" },
-      h("img", { src: "assets/architecture.svg", alt: "AlphaLoop architecture: data, leakage-proof research, and execution", loading: "lazy", width: "1280", height: "800" })));
+      h("img", { src: "assets/architecture.svg", alt: "AlphaLoop architecture: data, leakage-proof research, execution, and NASDAQ order books rebuilt in C++", loading: "lazy", width: "1280", height: "932" })));
   },
 };
