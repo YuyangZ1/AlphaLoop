@@ -319,6 +319,12 @@ One colour, as the rest of the page uses one accent hue.
 
 ## Log
 
+**2026-12-24 — Architecture: simpler, larger, with NASDAQ order books** (branch `docs/architecture-itch`)
+- The architecture diagram (`docs/architecture.svg`, shared with the README) is redrawn to show the main path only: data, research behind the in-sample / out-of-sample lock, the daily execution, and a new fourth band for the exchange data (NASDAQ ITCH days, decoder, order books, audit), noting that the same engine runs the live book. Each box has a title and one short line; arrow labels are dropped except the out-of-sample lock; research has three boxes instead of four. Details stay in the sections and docs.
+- Type is larger (box titles 15 → 24 px, box text 12.5 → 17.5 px). The README shows the diagram about 880 px wide, at roughly 0.7 of its size, where the old box text came out near 8 px; it is now about 12 px. The canvas is 1280 × 932; the image's size attributes, alt text, the section title and lede follow.
+- Checked rendered alone at 1280 px and at the README's width (880 px).
+- Every arrow checked against the code. The execution band follows the daily job (`paper_trading/daily.py`, `live.py`): fresh Alpaca bars, targets rebuilt by the frozen strategy, orders as target minus holdings, the paper account, the ledger of orders and fills. Research passes the frozen parameters (`params_oos.json`) to execution, not stored positions. The CRSP comparison reads the cleaned panel. The order-book audit is stated as checked against the exchange's trades, since 99.6% or more, not all, of executions hit the first order in the rebuilt queue. The section's lede describes the daily job the same way.
+
 **2026-12-24 — Test count** (branch `test/api-coverage`)
 - Python test count on the page updated to 322 unit and 18 integration (the HTTP service and quote cache tests); no other change to the site.
 

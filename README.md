@@ -43,7 +43,7 @@ Every stage is built so that future data cannot leak into past decisions.
 ## Architecture
 
 <p align="center">
-  <img src="docs/architecture.svg" alt="AlphaLoop architecture: data, leakage-proof research, and execution" width="100%">
+  <img src="docs/architecture.svg" alt="AlphaLoop architecture: data, leakage-proof research, execution, and NASDAQ order books rebuilt in C++" width="100%">
 </p>
 
 ## Results
