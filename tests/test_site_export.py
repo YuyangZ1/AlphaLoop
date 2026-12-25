@@ -158,6 +158,24 @@ def test_itch_days_match_the_twenty_day_run():
                        "first_pct": 99.912, "comparisons": 120_364, "differences": 0, "speedup": 4.37}
 
 
+def test_itch_cores_match_the_several_cores_run():
+    cores = ex.build_itch()["cores"]
+    assert cores["verified_instruments"] == 8_695
+    assert cores["books_alone"] == [
+        {"threads": 1, "seconds": 32.14, "speedup": 1.0},
+        {"threads": 2, "seconds": 17.2, "speedup": 1.87},
+        {"threads": 4, "seconds": 9.81, "speedup": 3.28},
+        {"threads": 8, "seconds": 6.94, "speedup": 4.63},
+    ]
+
+
+def test_itch_content_check_rejects_extra_fields_in_cores():
+    bad = ex.build_itch()
+    bad["cores"]["books_alone"][0]["shard_events"] = [1, 2]
+    with pytest.raises(ValueError, match="unexpected keys"):
+        ex.check_itch_payload(bad)
+
+
 def test_itch_content_check_rejects_a_day_share_out_of_range():
     bad = ex.build_itch()
     bad["days"][3]["first_pct"] = 101.0

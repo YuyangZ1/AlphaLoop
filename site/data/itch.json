@@ -429,5 +429,30 @@
    "differences": 0,
    "speedup": 3.88
   }
- ]
+ ],
+ "cores": {
+  "books_alone": [
+   {
+    "threads": 1,
+    "seconds": 32.14,
+    "speedup": 1.0
+   },
+   {
+    "threads": 2,
+    "seconds": 17.2,
+    "speedup": 1.87
+   },
+   {
+    "threads": 4,
+    "seconds": 9.81,
+    "speedup": 3.28
+   },
+   {
+    "threads": 8,
+    "seconds": 6.94,
+    "speedup": 4.63
+   }
+  ],
+  "verified_instruments": 8695
+ }
 }

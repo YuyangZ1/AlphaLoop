@@ -1,5 +1,6 @@
 // Real exchange data: NASDAQ TotalView-ITCH days replayed through the
-// engine's books, twenty days (D-023) and one in detail. Data: data/itch.json,
+// engine's books, twenty days (D-023), one in detail, and one on several
+// cores (D-025). Data: data/itch.json,
 // parsed from docs/cpp/BENCHMARKS.md and docs/cpp/DECISIONS.md (D-021, D-022).
 // Whole-day aggregates only.
 
@@ -81,7 +82,26 @@ export default {
     strip.append(h("p", { class: "card-note", text:
       "Books alone, median of three alternating runs per book and day. The recent days carry more instruments and " +
       "resting orders, and gain a little less." }));
-    el.append(h("div", { class: "grid grid--charts" }, strip));
+    const cores = itch.cores.books_alone;
+    const four = cores.find((c) => c.threads === 4);
+    const multi = card("On several cores, books split by instrument");
+    barChart(multi, {
+      items: cores.map((c) => ({ label: `${c.threads} ${c.threads === 1 ? "thread" : "threads"}`, sub: `${num(c.seconds, 1)} s`, value: c.speedup })),
+      format: (v) => `${num(v, 2)}×`,
+      color: "var(--series-1)",
+      accent: cores.indexOf(four),
+      valueHeader: "Speed-up",
+      labelHeader: "Threads",
+      seriesName: "Speed-up",
+      narrowLabelWidth: 132,
+      label: `Speed-up of the books on ${dayLabel(itch.day)} with the instruments split across threads: ${cores.map((c) => `${c.threads} threads ${num(c.speedup, 2)}×`).join(", ")}`,
+      tableCaption: "Show values",
+    });
+    multi.append(h("p", { class: "card-note", text:
+      `Each instrument's book changes only with its own messages, so the books run on separate threads. ` +
+      `Every one of the day's ${int(itch.cores.verified_instruments)} instruments ends identical to the single-threaded replay. ` +
+      "Books alone, median of three rounds; Apple M1, four performance and four efficiency cores." }));
+    el.append(h("div", { class: "grid grid--charts" }, strip, multi));
 
     const byDay = card("Speed-up by day");
     barChart(byDay, {

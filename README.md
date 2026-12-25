@@ -37,7 +37,7 @@ Every stage is built so that future data cannot leak into past decisions.
 - **Verified data** — S&P 500 daily bars cross-checked against CRSP (WRDS), with a point-in-time survivorship-bias audit of the trading universe.
 - **Idempotent execution** — the rebalance planner runs dry by default and records every order in a PostgreSQL audit trail; replaying a run resubmits only failed orders and never double-fills partial fills.
 - **Rate-limited ingestion** — a Redis token bucket (atomic Lua script) shares Alpaca's 200 req/min budget across API workers; 1.69M bars upserted in chunked, idempotent batches.
-- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan; pytest checks the leakage guards, backtest accounting and order replay, checks the C++ backtest kernel against the Python reference, and runs integration tests against live PostgreSQL and Redis; ruff and mypy check the Python code first.
+- **Continuous integration** — every pull request builds the engine with GCC and Clang (warnings as errors) and runs it under ASan/UBSan and ThreadSanitizer; pytest checks the leakage guards, backtest accounting and order replay, checks the C++ backtest kernel against the Python reference, and runs integration tests against live PostgreSQL and Redis; ruff and mypy check the Python code first.
 - **One-command deployment** — Flask API, PostgreSQL and Redis run together via Docker Compose.
 
 ## Architecture
@@ -98,6 +98,8 @@ One day in detail, 30 January 2019:
 
 On Linux x86-64 servers (AMD EPYC and Intel Xeon, GCC and Clang) the day replays to the same results, and the optimized book is **3.1–3.4×** faster ([details](docs/cpp/BENCHMARKS.md#on-linux-x86-64)).
 
+Split across cores by instrument, the books replay the day **3.3× faster on 4 cores** and 4.6× on 8, and every one of its 8,695 instruments ends identical to the single-threaded replay ([details](docs/cpp/BENCHMARKS.md#on-several-cores)).
+
 ### Backtest kernel
 
 | Implementation | Per parameter set | 96-set sweep |
@@ -123,7 +125,7 @@ On Linux x86-64 servers (AMD EPYC and Intel Xeon, GCC and Clang) the day replays
 | **Languages** | C++17 · Python |
 | **Data** | pandas · NumPy · PyArrow |
 | **Services** | Flask · PostgreSQL · SQLAlchemy · Redis |
-| **Build & test** | CMake · pybind11 · GoogleTest · pytest · ruff · mypy · ASan / UBSan · GitHub Actions |
+| **Build & test** | CMake · pybind11 · GoogleTest · pytest · ruff · mypy · ASan / UBSan / TSan · GitHub Actions |
 | **Infrastructure** | Docker Compose |
 | **Market data & brokerage** | Massive · Alpaca · WRDS / CRSP · Kenneth R. French Data Library |
 
@@ -153,6 +155,7 @@ Replay a NASDAQ ITCH day (the sample files are on NASDAQ's site; keep them under
 ./build/itch_replay data/itch/01302019.NASDAQ_ITCH50.gz   # rebuild every book, with hourly checks
 ./build/itch_audit  data/itch/01302019.NASDAQ_ITCH50.gz   # queue order against the exchange's trades
 ./build/itch_bench  data/itch/01302019.NASDAQ_ITCH50.gz   # books alone; --book map for the baseline
+./build/itch_parallel data/itch/01302019.NASDAQ_ITCH50.gz --mode books --threads 4 --plan rr --verify   # books on 4 threads, checked against one
 ```
 
 Run all three on every public day (from the repository root; each file is downloaded to a directory you name, outside the repository, and deleted once its day is done):
@@ -206,6 +209,7 @@ pytest
 - [x] **Tested and published** — CI/CD and a live showcase site
 - [x] **Beyond the backtest** — factor attribution and scheduled paper trading
 - [x] **Real exchange data** — a full NASDAQ ITCH day, replayed and audited
+- [x] **Exchange data at scale** — 20 NASDAQ days, Linux x86-64 servers, several cores
 
 ## License
 
