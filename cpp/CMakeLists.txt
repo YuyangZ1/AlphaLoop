@@ -12,13 +12,25 @@ endif()
 
 option(ALPHALOOP_BUILD_TESTS "Build unit tests" ON)
 option(ALPHALOOP_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+option(ALPHALOOP_TSAN "Build with ThreadSanitizer (not with ALPHALOOP_SANITIZE)" OFF)
 option(ALPHALOOP_WERROR "Treat warnings in engine and benchmark code as errors" OFF)
+
+if(ALPHALOOP_SANITIZE AND ALPHALOOP_TSAN)
+  message(FATAL_ERROR "ThreadSanitizer cannot be combined with AddressSanitizer")
+endif()
 
 if(ALPHALOOP_SANITIZE)
   # -fno-sanitize-recover makes any undefined behaviour abort the test run
   # instead of printing a report and continuing.
   add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
   add_link_options(-fsanitize=address,undefined -fno-sanitize-recover=all)
+endif()
+
+if(ALPHALOOP_TSAN)
+  # Data races between the replay's threads (itch_sharded.hpp); any report
+  # fails the test run (TSAN_OPTIONS=halt_on_error=1 in CI).
+  add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=thread)
 endif()
 
 set(ALPHALOOP_WARNINGS -Wall -Wextra -Wpedantic)
@@ -89,10 +101,12 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_feed_events.cpp
     tests/test_itch_replay.cpp
     tests/test_itch_audit.cpp
+    tests/test_itch_sharded.cpp
   )
   # The browser demo's session layer (cpp/wasm/) is tested natively here.
   target_include_directories(engine_tests PRIVATE wasm bench)
-  target_link_libraries(engine_tests PRIVATE alphaloop_engine alphaloop_itch GTest::gtest_main)
+  find_package(Threads REQUIRED)
+  target_link_libraries(engine_tests PRIVATE alphaloop_engine alphaloop_itch GTest::gtest_main Threads::Threads)
   include(GoogleTest)
   gtest_discover_tests(engine_tests)
 endif()
@@ -109,6 +123,12 @@ if(ALPHALOOP_BUILD_BENCH)
   add_executable(itch_bench bench/itch_bench.cpp)
   target_link_libraries(itch_bench PRIVATE alphaloop_itch alphaloop_engine)
   target_compile_options(itch_bench PRIVATE ${ALPHALOOP_WARNINGS})
+
+  # The same day with the books split across threads (itch_sharded.hpp).
+  find_package(Threads REQUIRED)
+  add_executable(itch_parallel bench/itch_parallel.cpp)
+  target_link_libraries(itch_parallel PRIVATE alphaloop_itch alphaloop_engine Threads::Threads)
+  target_compile_options(itch_parallel PRIVATE ${ALPHALOOP_WARNINGS})
 endif()
 
 # ---- Python module (backtest kernel) ----------------------------------------

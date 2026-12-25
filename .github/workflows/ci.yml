@@ -1,7 +1,7 @@
 name: CI
 
 # Tests every pull request and every push to main. On main, the showcase site
-# is deployed to GitHub Pages only after all five test jobs pass. The paper
+# is deployed to GitHub Pages only after all six test jobs pass. The paper
 # trading workflow (paper.yml) starts this one after each daily run, so the
 # site picks up the new ledger through the same checks.
 
@@ -61,6 +61,27 @@ jobs:
         run: cmake --build cpp/build -j
       - name: Test
         run: ctest --test-dir cpp/build --output-on-failure
+
+  cpp-tsan:
+    name: C++ (clang, ThreadSanitizer)
+    # The multi-threaded ITCH replay (itch_sharded.hpp) and its tests; any
+    # data race fails the run.
+    runs-on: ubuntu-24.04
+    env:
+      CXX: clang++
+      TSAN_OPTIONS: halt_on_error=1 second_deadlock_stack=1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Allow ThreadSanitizer's memory layout
+        # Ubuntu 24.04 randomizes more address bits than ThreadSanitizer's
+        # shadow memory allows; without this it aborts at start.
+        run: sudo sysctl vm.mmap_rnd_bits=28
+      - name: Configure
+        run: cmake -S cpp -B cpp/build -DCMAKE_BUILD_TYPE=Debug -DALPHALOOP_TSAN=ON -DALPHALOOP_WERROR=ON -DALPHALOOP_BUILD_BENCH=OFF
+      - name: Build
+        run: cmake --build cpp/build -j --target engine_tests
+      - name: Test
+        run: ./cpp/build/engine_tests --gtest_filter='ItchSharded*:ShardPlan*:BatchQueue*'
 
   python:
     name: Python (pytest, PostgreSQL + Redis)
@@ -150,7 +171,7 @@ jobs:
     name: Deploy site (GitHub Pages)
     # The site built and tested above, published only when every job passed.
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: [cpp, cpp-sanitizers, python, site]
+    needs: [cpp, cpp-sanitizers, cpp-tsan, python, site]
     runs-on: ubuntu-24.04
     permissions:
       pages: write
