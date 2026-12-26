@@ -1,0 +1,49 @@
+name: Paper trading watchdog
+
+# Checks once a day that the paper-trading ledger holds the latest session
+# (python -m paper_trading.watchdog). It reads only the paper-ledger branch,
+# so it needs no keys. A run GitHub dropped, one that did nothing because the
+# Alpaca keys were missing, or one that failed all leave the ledger behind;
+# this run then fails, and GitHub notifies the maintainer, as it does for any
+# failed scheduled workflow. Weekends and holidays come from the NYSE
+# calendar, so they never count as missed. When orders are on
+# (PAPER_TRADING_EXECUTE is "true"), the latest month-end rebalance must also
+# have been executed.
+
+on:
+  schedule:
+    # 16:23 UTC, after the 13:17 UTC run that records the previous session's
+    # equity, at a minute apart from the trading runs.
+    - cron: "23 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Ledger is up to date
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: paper_trading/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r paper_trading/requirements.txt
+
+      - name: Check out the ledger
+        run: |
+          git fetch --depth=1 origin paper-ledger
+          git worktree add --detach _ledger FETCH_HEAD
+
+      - name: Check
+        env:
+          REQUIRE: ${{ vars.PAPER_TRADING_EXECUTE == 'true' && '--require-executed' || '' }}
+        run: python -m paper_trading.watchdog --ledger _ledger $REQUIRE

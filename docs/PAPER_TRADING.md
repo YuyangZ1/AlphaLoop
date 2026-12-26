@@ -20,10 +20,12 @@ paper_trading/live.py       NYSE calendar, Alpaca bars, target weights from the 
 paper_trading/daily.py      one daily run: fills, month-end rebalance, equity
 paper_trading/ledger.py     the ledger files (meta, equity, one record per rebalance)
 paper_trading/rebalance.py  order planner and submission (shared with the Flask API)
+paper_trading/watchdog.py   daily check that the ledger holds the latest session
 paper_trading/requirements.txt   what the workflow installs
 scripts/paper_site.py       site/data/paper.json from the ledger, with a content check
 .github/workflows/paper.yml the schedule
-tests/test_paper_live.py, tests/test_paper_site.py
+.github/workflows/paper-watchdog.yml   the daily check
+tests/test_paper_live.py, tests/test_paper_site.py, tests/test_paper_watchdog.py
 ```
 
 ## Turning it on
@@ -31,6 +33,7 @@ tests/test_paper_live.py, tests/test_paper_site.py
 1. Repository secrets `ALPACA_API_KEY` and `ALPACA_SECRET`: the paper account's keys. Without them each run does nothing.
 2. Run the workflow once by hand (Actions → Paper trading → Run workflow). It is a dry run: it creates the `paper-ledger` branch with a dry-run record of the orders it would send, and starts CI on `main` to rebuild the site.
 3. Repository variable `PAPER_TRADING_EXECUTE` = `true`. From the next run on, orders are sent. Removing the variable, or setting it to anything else, stops trading.
+4. Notifications: GitHub's failed-workflow notice by email (Settings → Notifications → Actions, failed workflows only), so the watchdog below reaches the maintainer.
 
 ## How a run works
 
@@ -52,6 +55,15 @@ Each run (`paper_trading.daily.run`):
 The workflow then commits the ledger to the `paper-ledger` branch and starts
 CI on `main`. CI builds `paper.json` from the ledger and deploys the site
 only after all six checks pass, as for any change.
+
+## Monitoring
+
+A failed run, a missed run, or a ledger that was not updated notifies the
+maintainer automatically. A failed run triggers GitHub's own notice. A
+second workflow, `paper-watchdog.yml`, checks the outcome once a day: the
+ledger must hold the latest session and its equity, and, when orders are
+on, the latest month-end rebalance must be executed. If not, it fails and
+the same notice follows (P-014).
 
 ## Ledger
 
@@ -266,6 +278,19 @@ on its last day returns the same bars. Runs start at least 45 minutes after
 the close (P-004), so noon is always hours before them. The same bound
 serves the month-end panel, which would have failed the same way.
 
+### P-014: A daily check of the ledger, not of the runs
+
+A notice for failed runs misses the cases where nothing fails: GitHub drops
+a scheduled run (P-010), or a run without the Alpaca keys does nothing and
+succeeds. So the watchdog looks at the result instead. At 16:23 UTC it finds
+the newest session whose next day has reached 14:30 UTC, an hour after the
+13:17 run that records its equity, and fails if the ledger's `as_of` or
+last equity row is older, or, with `PAPER_TRADING_EXECUTE` on, if the
+month-end on or before it is not `executed`. Sessions come from the NYSE
+calendar, so weekends and holidays are never reported. It reads only the
+`paper-ledger` branch and needs no secrets. Alerts stay private: GitHub
+notifies the maintainer, and nothing is posted to the repository.
+
 ## Verification
 
 | Date | Check | Result |
@@ -289,6 +314,7 @@ serves the month-end panel, which would have failed the same way.
 | 2026-12-08 | First scheduled run (run 48068250853; the 02:17 UTC run, started 13:15 UTC) | Success. `equity.csv` written: 2026-12-07, equity $94,127.81, the start. The 89 orders still before the open (88 accepted, 1 new). The site shows 1 trading day, 180 of 269 filled |
 | 2026-12-10 | Run 8 (run 48470143403, scheduled, started 04:12 UTC) | Failed fetching SPY's bars: the data plan refuses SIP queries into the last 15 minutes, and the query ended at 23:00 New York time (P-013). Nothing written; runs 9–13 succeeded and recorded every session |
 | 2026-12-11 | Ledger after run 13 | `equity.csv` 2026-12-07 to 12-10; all 269 orders filled; the site shows four sessions |
+| 2026-12-25 | Watchdog (P-014) | `tests/test_paper_watchdog.py` 23/23; 7 of 7 planted bugs caught (due time, next-day shift, each of the three checks, a dry run counted as executed, exit code). On the live ledger at 03:17 UTC on 12-26: up to date through 2026-12-24; the same ledger checked as of 2026-12-28 16:23 UTC passes (Christmas), as of 12-29 reports 12-28 missing |
 | 2026-12-07 | P-009 rules on Alpaca data for 2026-11-30 (read only) | No trade on the date: AVB, EA, EQR, KVUE, WBD. 99 targets (EA, WBD out; CSX in). 13,544 tradable US symbols; targets not tradable: AES, TECH; universe names not tradable: AES, AVB, EA, EQR, KVUE, PSKY, TECH, WBD |
 | 2026-12-07 | P-009 tests | 4 new tests (`test_paper_live.py` 45, `test_paper_site.py` 21); full suite 184 pass, 15 skipped; site 31/31; mutants P19–P23 killed ([TESTING.md](TESTING.md), run 5). The Linux run was skipped (Docker not running); CI runs pandas 3 |
 | 2026-12-07 | Site section with a synthetic ledger (scratch only, not committed), headless Chrome at 1400 px and 420 px | Both states render with no errors; nine sections numbered 01–09. Fixed: at 420 px the rebalance table was wider than its card, and the holdings card touched the chart above |
@@ -320,3 +346,7 @@ serves the month-end panel, which would have failed the same way.
 **2026-12-11 — Bar queries end at noon** (branch `fix/paper-recent-data`)
 - Run 8 failed: a bar query ending at 23:00 reached into the data plan's last 15 minutes (P-013). Queries now end at noon of the last day.
 - 2 new tests (`test_paper_live.py` 60); the fake data client now refuses queries into the last 15 minutes. Full suite 200 pass, 15 skipped; mutant P31 killed ([TESTING.md](TESTING.md), run 5).
+
+**2026-12-25 — Watchdog** (branch `chore/paper-watchdog`)
+- `paper_trading/watchdog.py` and `.github/workflows/paper-watchdog.yml`: a daily check that the ledger holds the latest session; a failure notifies the maintainer through GitHub (P-014).
+- 23 new tests (`test_paper_watchdog.py`); 7 planted bugs caught.
