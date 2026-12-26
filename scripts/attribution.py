@@ -40,6 +40,9 @@ BENCH_DIR = ROOT / "data" / "benchmark"
 SITE_FILE = ROOT / "site" / "data" / "attribution.json"
 
 WINDOWS = {"is": "In-sample", "oos": "Out-of-sample"}
+# The second out-of-sample window (docs/ROBUSTNESS.md, R-001), once it has run.
+if (STRAT_DIR / "backtest_oos2.parquet").exists():
+    WINDOWS["oos2"] = "Second out-of-sample"
 SPY_FETCH_START = "2025-01-01"   # Massive's free tier serves the last two years
 NAV_DECIMALS = 5
 DECIMALS = 6
@@ -127,7 +130,9 @@ def run() -> dict:
     factors, vintage = load_factors()
     windows = {}
     for wid, label in WINDOWS.items():
-        s = strategy[wid]
+        # The French library is published with a lag of a month or two: a
+        # window that runs past its last day is attributed up to that day.
+        s = strategy[wid].loc[:factors.index[-1]]
         windows[wid] = {
             "label": label,
             "start": s.index[0],
@@ -136,7 +141,7 @@ def run() -> dict:
             "spy_nav": analysis.spy_nav(s, spy),
             "dates": s.index,
         }
-    pooled = analysis.attribute_pooled([strategy[w] for w in WINDOWS], factors)
+    pooled = analysis.attribute_pooled([strategy[w].loc[:factors.index[-1]] for w in WINDOWS], factors)
     return {"windows": windows, "pooled": pooled, "vintage": vintage,
             "factor_end": factors.index[-1],
             "is_variants": in_sample_variants(factors, strategy["is"])}
@@ -204,7 +209,7 @@ def print_report(res: dict) -> None:
         return f"{100 * v:+.2f}%"
 
     print(f"Factor data: French Data Library, CRSP vintage {res['vintage']}, through {res['factor_end'].date()}")
-    blocks = [(w["label"], w) for w in res["windows"].values()] + [("Both windows, pooled", None)]
+    blocks = [(w["label"], w) for w in res["windows"].values()] + [("All windows, pooled", None)]
     for label, w in blocks:
         print(f"\n== {label}")
         if w is not None:
@@ -373,7 +378,7 @@ def check_attribution_payload(payload: dict) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--fetch", action="store_true", help="download factors and SPY first")
-    ap.add_argument("--fetch-end", default="2026-06-30", help="last day of SPY data to fetch")
+    ap.add_argument("--fetch-end", default="2026-11-30", help="last day of SPY data to fetch")
     ap.add_argument("--export", action="store_true", help=f"write {SITE_FILE.relative_to(ROOT)}")
     args = ap.parse_args()
 

@@ -6,7 +6,7 @@
 import { h, lineChart, divergingBars } from "../lib/chart.js";
 import { pct, num } from "../lib/format.js";
 import { rank } from "../lib/ramp.js";
-import { sectionHeader, statTiles, card, segmented, more } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, segmented, more, windowOrder } from "../lib/ui.js";
 
 const STRATEGY_COLOR = "var(--series-1)";
 const SPY_COLOR = "var(--series-ref)";
@@ -28,7 +28,7 @@ export default {
     });
 
     const body = h("div", { class: "period-body" });
-    const windows = [...a.windows].reverse();               // out-of-sample first
+    const windows = windowOrder(a.windows);                  // out-of-sample first
     el.append(
       h("div", { class: "toolbar" },
         segmented("Backtest window", windows.map((w) => ({ value: w.id, label: w.label })), "oos",
@@ -60,7 +60,8 @@ function renderWindow(body, a, strategy, sweep, id) {
 
   // Cumulative return, both from the close of the first backtest day.
   const period = strategy.periods.find((p) => p.id === id);
-  const nav = period.series.strategy;
+  // On the attribution's days: it can end before the backtest does.
+  const nav = period.series.strategy.slice(0, w.dates.length);
   const growth = card("Cumulative return against SPY");
   lineChart(growth, {
     dates: w.dates,
@@ -103,6 +104,7 @@ function renderWindow(body, a, strategy, sweep, id) {
   ], wasOpen));
   body.append(h("p", { class: "footnote", text:
     `Daily returns over ${w.start} – ${w.end} (${s.n_days} days, from the close of the first backtest day). ` +
+    (w.end < period.end ? `The factor data is published with a lag and ends on ${w.end}; the backtest itself runs to ${period.end}. ` : "") +
     `Newey-West standard errors with ${full.lags} lags; |t| of about 2 or more is significant at 5%. ` +
     "SPY and the market factor include dividends; the strategy's returns are price returns only, which tilts every " +
     "comparison here slightly against it. Factors: Kenneth R. French Data Library, built from CRSP " +
@@ -167,15 +169,16 @@ function readings(a, w, strategy, sweep) {
   const full = fullModel(w.models);
   const capm = w.models.find((m) => m.id === "capm");
   const pooled = fullModel(a.pooled);
+  const poolName = a.windows.length > 2 ? "all windows" : "both windows";
   const mom = full.loadings.MOM;
   const momShare = full.contributions.MOM / full.excess_return_ann;
   const sig = (t) => Math.abs(t) >= 2;
   const load = (x) => `${num(x.beta, 2)} (${tval(x.t)})`;
 
   const first = sig(mom.t) && mom.beta > 0
-    ? `Momentum loading ${load(mom)} in this window and ${load(pooled.loadings.MOM)} across both windows pooled. ` +
+    ? `Momentum loading ${load(mom)} in this window and ${load(pooled.loadings.MOM)} across ${poolName} pooled. ` +
       "The strategy holds the exposure it was built to hold."
-    : `Momentum loading ${load(mom)} in this window, and ${load(pooled.loadings.MOM)} across both windows pooled.`;
+    : `Momentum loading ${load(mom)} in this window, and ${load(pooled.loadings.MOM)} across ${poolName} pooled.`;
 
   let second = momShare > 0.25
     ? `Momentum accounts for ${pct(full.contributions.MOM, 1, true)} of the ${pct(full.excess_return_ann, 1)} yearly excess return. ` +
@@ -184,7 +187,8 @@ function readings(a, w, strategy, sweep) {
     : `The momentum factor itself returned little in this window, so it contributes ${pct(full.contributions.MOM, 1, true)}. ` +
       `The market carries most of the ${pct(full.excess_return_ann, 1)} yearly excess return, and alpha is ` +
       `${pct(full.alpha_ann, 1, true)} (${tval(full.alpha_t)}).`;
-  if (w.vs_spy.excess_total_return < 0) {
+  // Only the in-sample window is where the parameters were set.
+  if (w.vs_spy.excess_total_return < 0 && w.id === "is") {
     const { axes, cells, chosen } = sweep;
     const grid = cells.map((row) => row.map((c) => c.sharpe));
     const cell = cells[axes.lookback_months.indexOf(chosen.lookback_months)][axes.top_pct.indexOf(chosen.top_pct)];

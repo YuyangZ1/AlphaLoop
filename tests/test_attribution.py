@@ -299,6 +299,8 @@ def test_real_backtests_cover_the_factor_and_spy_days():
     res = script.run()
     for wid, w in res["windows"].items():
         bt = pd.read_parquet(ROOT / "data" / "strategy" / f"backtest_{wid}.parquet")
+        # A window past the factor data's end is attributed up to that end.
+        bt = bt.loc[:res["factor_end"]]
         assert w["vs_spy"]["total_return"] == pytest.approx(bt["nav"].iloc[-1] / bt["nav"].iloc[0] - 1, abs=1e-12)
         assert w["vs_spy"]["n_days"] == len(bt) - 1
         for m in w["models"]:

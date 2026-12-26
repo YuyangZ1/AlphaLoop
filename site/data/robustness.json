@@ -1,0 +1,132 @@
+{
+ "windows": [
+  {
+   "id": "is",
+   "label": "In-sample",
+   "days": 110,
+   "sharpe": 1.6555,
+   "ci": [
+    -1.4816,
+    4.7926
+   ],
+   "bootstrap_ci": [
+    -0.7235,
+    4.538
+   ],
+   "psr": 0.8495,
+   "min_track_record_years": 1.1
+  },
+  {
+   "id": "oos",
+   "label": "Out-of-sample",
+   "days": 107,
+   "sharpe": 1.8237,
+   "ci": [
+    -1.1954,
+    4.8427
+   ],
+   "bootstrap_ci": [
+    -0.6004,
+    4.2048
+   ],
+   "psr": 0.8818,
+   "min_track_record_years": 0.82
+  },
+  {
+   "id": "oos2",
+   "label": "Second out-of-sample",
+   "days": 106,
+   "sharpe": -0.4506,
+   "ci": [
+    -3.4753,
+    2.5741
+   ],
+   "bootstrap_ci": [
+    -2.5467,
+    1.7713
+   ],
+   "psr": 0.3851,
+   "min_track_record_years": null
+  },
+  {
+   "id": "oos_both",
+   "label": "Both out-of-sample windows",
+   "days": 213,
+   "sharpe": 0.6708,
+   "ci": [
+    -1.4737,
+    2.8152
+   ],
+   "bootstrap_ci": [
+    -1.068,
+    2.4961
+   ],
+   "psr": 0.7301,
+   "min_track_record_years": 6.06
+  }
+ ],
+ "deflated": {
+  "window": "is",
+  "sharpe": 1.6555,
+  "n_trials": 96,
+  "threshold": 0.7505,
+  "dsr": 0.7141
+ },
+ "costs": {
+  "bps": [
+   0,
+   5,
+   10,
+   20,
+   30,
+   50
+  ],
+  "assumed_bps": 5.0,
+  "total_return": {
+   "is": [
+    0.10677,
+    0.10475,
+    0.10273,
+    0.0987,
+    0.09469,
+    0.08669
+   ],
+   "oos": [
+    0.15003,
+    0.148,
+    0.14597,
+    0.14192,
+    0.13789,
+    0.12985
+   ],
+   "oos2": [
+    -0.04191,
+    -0.04392,
+    -0.04592,
+    -0.04991,
+    -0.05389,
+    -0.06181
+   ],
+   "oos_both": [
+    0.10183,
+    0.09759,
+    0.09335,
+    0.08493,
+    0.07656,
+    0.06001
+   ]
+  },
+  "breakeven_bps": {
+   "is": 274.9,
+   "oos": 390.6,
+   "oos2": null,
+   "oos_both": 125.0
+  }
+ },
+ "momentum": {
+  "start": "2026-07-01",
+  "end": "2026-10-30",
+  "factor_return": -0.16951,
+  "strategy_return": -0.0145
+ }
+}
