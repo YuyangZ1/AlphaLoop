@@ -165,6 +165,9 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .tl-split { width: 22px; flex: none; position: relative; display: flex; justify-content: center; }
 .tl-split::before { content: ""; position: absolute; top: -6px; bottom: -6px; width: 2px; left: 10px; background: var(--pearl); border-radius: 2px; }
 .tl-split span { position: absolute; bottom: -24px; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--pearl); white-space: nowrap; }
+/* Where the research data ends and the second out-of-sample data begins. */
+.tl-split--data::before { background: repeating-linear-gradient(180deg, var(--text-secondary) 0 4px, transparent 4px 8px); }
+.tl-split--data span { color: var(--text-secondary); }
 .timeline figcaption { font-size: 13px; color: var(--text-tertiary); margin-top: 30px; max-width: 820px; }
 @media (max-width: 640px) { .tl-sub { display: none; } .tl-label { font-size: 11px; } }
 
@@ -265,6 +268,10 @@ h2 { font-size: clamp(26px, 3.4vw, 36px); line-height: 1.2; font-weight: 600; le
 .removed { font-size: 12.5px; color: var(--text-tertiary); margin: 6px 0 0; font-family: var(--mono); line-height: 1.7; }
 
 .footnote { font-size: 13px; color: var(--text-tertiary); margin: 16px 0 0; max-width: 820px; }
+/* Strategy: a note under a window's tiles, and the robustness checks. */
+.period-note { font-size: 14px; color: var(--text-secondary); margin: 14px 0 0; }
+.robustness { margin-top: 56px; }
+.robustness .subhead { font-size: 20px; font-weight: 600; margin: 0 0 14px; }
 
 /* ---- attribution: model table ----------------------------------------------------------- */
 .metrics--models td, .metrics--models td:nth-child(2), .metrics--models td:nth-child(3) { color: var(--text-secondary); font-weight: 400; white-space: nowrap; }

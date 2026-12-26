@@ -70,6 +70,7 @@ section to the overview (`sections/overview.js`).
 | `engine.json` | `docs/cpp/BENCHMARKS.md` Results table | `--only engine`; the Python CI job fails if the committed file is stale |
 | `itch.json` | `docs/cpp/BENCHMARKS.md` ("On the real day", "Across twenty NASDAQ days", "On several cores") and D-021/D-022 in `docs/cpp/DECISIONS.md` | `--only itch`; the Python CI job fails if the committed file is stale |
 | `engineering.json` | `pytest --collect-only`, `engine_tests --gtest_list_tests`, mutation scores in the testing records | `--only engineering` after test changes |
+| `robustness.json` | The backtests' positions and prices (`data/strategy`, `data/clean`, `data/forward`), none in the repository | `python -m scripts.export_site_data --only robustness`; committed; allow-list check `check_robustness_payload` |
 | `attribution.json` | The backtests' NAV (`data/strategy`), Fama-French factors and SPY (`data/factors`, `data/benchmark`), none in the repository | `python -m scripts.attribution --export` (`--fetch` to download the inputs); committed |
 | `paper.json` | The ledger on the `paper-ledger` branch, written by the scheduled workflow ([PAPER_TRADING.md](PAPER_TRADING.md)) | `python -m scripts.paper_site --ledger <checkout>` in the Site job of every CI run; never committed. Without a ledger it says trading has not started |
 | `sweep.json` | The C++ kernel run on the in-sample panel (`data/clean`, not in the repository), the agreement check against the Python reference, and the speed-up ablation (`scripts/bench_ablation.py`) | `python -m scripts.bench_ablation grid --out grid.json`, `... scaling --out scaling.json`, then `python -m scripts.sweep_backtest --export --ablation grid.json --scaling scaling.json`; committed |
@@ -285,6 +286,7 @@ One colour, as the rest of the page uses one accent hue.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-26 | Robustness: headless Chrome at 1400 px and 420 px, strategy and attribution sections alone, each window | No errors. Strategy opens on the first out-of-sample window; the second shows −4.4% and the note "momentum factor −17.0%, strategy −1.5%"; the robustness block shows four keywords and the cost bars +10.2% / +9.8% / +8.5% / +6.0% with break-even 125 bps. Attribution's second window ends at the factor data's 2026-10-30 with the lag noted. Site tests 33/33; `tests/test_site_export.py` 67/67 |
 | 2026-12-25 | Several cores: headless Chrome at 1400 px and 420 px, section 06 and the engineering section shown alone | No errors. The new card reads 1.00× / 1.87× / 3.28× / 4.63× with 32.1 / 17.2 / 9.8 / 6.9 s and 4 threads highlighted; the note names 8,695 instruments. At 420 px it lays out like the strip above it (the right edge cut in both is headless Chrome's minimum width, as noted on 2026-12-15). Engineering tiles read 216 C++ tests. Site tests 31/31; `tests/test_site_export.py` 56/56 |
 | 2026-12-22 | Dot strip in place of the twenty bars: headless Chrome at 1440 px and 420 px, full-page screenshots | No errors. The strip reads 3.5× to 5.5×, 20 dots, the tallest stack four; section 06 is about 800 px shorter. At 420 px the strip fits the card with ticks 3.5×–5.0× legible. The bars by day draw inside "Show details". One run at 420 px showed "This section could not be loaded (Failed to fetch)": the local one-thread test server dropped a request; two reruns loaded every section |
 | 2026-12-22 | Twenty NASDAQ days: headless Chrome at 1440 px and 420 px, full-page screenshots | No errors. Title "20 NASDAQ trading days, rebuilt order by order"; tiles 11.1B, 3.8–5.0×, 99.6%+, 0 (3.3M comparisons); 20 bars 3.81–5.00× in date order; overview card 11.1B, "20 trading days … 3.8–5.0× … 0 differences". At 420 px the new section lays out like the others |
@@ -319,6 +321,9 @@ One colour, as the rest of the page uses one accent hue.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-26 — Robustness** (branch `feat/robustness-results`)
+- Strategy and attribution get a third window, the second out-of-sample; the timeline shows it after the research data. Strategy ends with a robustness block: keywords and the out-of-sample return by cost per side, from the new `robustness.json`.
 
 **2026-12-25 — Several cores** (branch `docs/parallel-showcase`)
 - Section 06 gets a second card next to the twenty-day strip: the books of 30 January 2019 split across 1, 2, 4 and 8 threads by instrument, speed-up per thread count with 4 threads highlighted (3.28×; 4.63× on 8), and a note that every one of the day's 8,695 instruments ends identical to the single-threaded replay. The whole-day figure (2.35×, held by decoding) stays in `docs/cpp/BENCHMARKS.md`.

@@ -2,9 +2,9 @@
 // each window the NAV against the equal-weight benchmark, drawdowns, metrics
 // and the holdings at every rebalance. Data: data/strategy.json.
 
-import { h, lineChart } from "../lib/chart.js";
+import { h, lineChart, barChart } from "../lib/chart.js";
 import { pct, num, date as fmtDate } from "../lib/format.js";
-import { sectionHeader, statTiles, card, chips, segmented, more } from "../lib/ui.js";
+import { sectionHeader, statTiles, card, chips, segmented, more, windowOrder } from "../lib/ui.js";
 
 const STRATEGY_COLOR = "var(--series-1)";
 const BENCH_COLOR = "var(--series-ref)";
@@ -12,8 +12,8 @@ const BENCH_COLOR = "var(--series-ref)";
 export default {
   id: "strategy",
   nav: "Strategy",
-  data: ["strategy", "attribution"],
-  render(el, { strategy, attribution }) {
+  data: ["strategy", "attribution", "robustness"],
+  render(el, { strategy, attribution, robustness }) {
     const p = strategy.params;
     sectionHeader(el, {
       index: "01",
@@ -37,17 +37,19 @@ export default {
 
     const body = h("div", { class: "period-body" });
     const control = h("div", { class: "toolbar" },
-      segmented("Backtest window", strategy.periods.map((q) => ({ value: q.id, label: q.label })).reverse(), "oos",
-        (id) => renderPeriod(body, strategy, attribution, id)),
+      segmented("Backtest window", windowOrder(strategy.periods).map((q) => ({ value: q.id, label: q.label })), "oos",
+        (id) => renderPeriod(body, strategy, attribution, robustness, id)),
     );
-    el.append(control, body);
+    el.append(control, body, robustnessBlock(robustness));
   },
 };
 
-// Proportional bar of the 500 trading days: in-sample (warm-up, backtest) then out-of-sample.
+// Proportional bar of the trading days: in-sample (warm-up, backtest), then
+// out-of-sample, then the second out-of-sample window when it has run.
 function timeline(strategy) {
   const s = strategy.split;
-  const total = s.is_days + s.oos_days;
+  const second = strategy.periods.find((q) => q.id === "oos2");
+  const total = s.is_days + s.oos_days + (second ? s.oos2_days : 0);
   const isBt = strategy.periods.find((q) => q.id === "is").series.dates.length;
   const oosBt = strategy.periods.find((q) => q.id === "oos").series.dates.length;
 
@@ -71,38 +73,63 @@ function timeline(strategy) {
   );
   oos.style.flexGrow = String(s.oos_days);
   bar.append(is, h("div", { class: "tl-split", "aria-hidden": "true" }, h("span", { text: "Lock" })), oos);
+  if (second) {
+    const bt2 = second.series.dates.length;
+    const oos2 = h("div", { class: "tl-group tl-group--oos" },
+      seg("tl-wait", s.oos2_days - bt2, "", ""),
+      seg("tl-bt tl-bt--oos", bt2, "Second out-of-sample", `${bt2} days · run once`),
+    );
+    oos2.style.flexGrow = String(s.oos2_days);
+    bar.setAttribute("aria-label", bar.getAttribute("aria-label") +
+      ` Second out-of-sample ${s.oos2_start} to ${s.oos2_end} (${s.oos2_days} days), after the research data ended.`);
+    bar.append(h("div", { class: "tl-split tl-split--data", "aria-hidden": "true" }, h("span", { text: "New data" })), oos2);
+  }
 
+  const research = s.is_days + s.oos_days;
   wrap.append(
     h("div", { class: "tl-axis" },
       h("span", { text: fmtDate(s.is_start) }),
       h("span", { class: "tl-axis-split", text: `Split · ${fmtDate(s.oos_start)}` }),
-      h("span", { text: fmtDate(s.oos_end) }),
+      h("span", { text: fmtDate(second ? s.oos2_end : s.oos_end) }),
     ),
     bar,
     h("figcaption", { text:
-      `${total} trading days, split by date: the first ${Math.round((100 * s.is_days) / total)}% for research, the last ` +
-      `${Math.round((100 * s.oos_days) / total)}% held back. Loading the held-back slice requires an explicit ` +
-      `acknowledge_lock=True, and the split is checked by tests for overlap and look-ahead.` }),
+      `${research} trading days of research data, split by date: the first ${Math.round((100 * s.is_days) / research)}% for research, the last ` +
+      `${Math.round((100 * s.oos_days) / research)}% held back. Loading the held-back slice requires an explicit ` +
+      `acknowledge_lock=True, and the split is checked by tests for overlap and look-ahead.` +
+      (second ? ` The second out-of-sample window, ${fmtDate(s.oos2_start, "short")} – ${fmtDate(s.oos2_end)}, is data that did not exist when the ` +
+        "parameters were frozen, tested once with them." : "") }),
   );
   return wrap;
 }
 
-function renderPeriod(body, strategy, attribution, id) {
+function renderPeriod(body, strategy, attribution, robustness, id) {
   const period = strategy.periods.find((q) => q.id === id);
   const { series, metrics } = period;
   const ms = metrics.strategy;
-  const spy = attribution.windows.find((x) => x.id === id).vs_spy;
+  // SPY figures only when the attribution covers the same days (the factor
+  // data can end before a recent window does).
+  const aw = attribution.windows.find((x) => x.id === id);
+  const spy = aw && aw.end === period.end ? aw.vs_spy : null;
+  const spyRet = spy ? ` · SPY ${pct(spy.spy_ann_return)}` : "";
+  const spySharpe = spy ? ` · SPY ${num(spy.spy_ann_return / spy.spy_ann_vol)}` : "";
   const mb = metrics.benchmark;
   const wasOpen = body.querySelector(":scope > details.more")?.open ?? false;
   body.replaceChildren();
 
   body.append(statTiles([
     { label: "Annualized return", value: pct(ms.ann_return),
-      note: `Equal-weight ${pct(mb.ann_return)} · SPY ${pct(spy.spy_ann_return)}` },
-    { label: "Sharpe ratio", value: num(ms.sharpe), note: `Equal-weight ${num(mb.sharpe)} · SPY ${num(spy.spy_ann_return / spy.spy_ann_vol)}` },
+      note: `Equal-weight ${pct(mb.ann_return)}${spyRet}` },
+    { label: "Sharpe ratio", value: num(ms.sharpe), note: `Equal-weight ${num(mb.sharpe)}${spySharpe}` },
     { label: "Max drawdown", value: pct(ms.max_drawdown), note: `Equal-weight ${pct(mb.max_drawdown)}` },
     { label: "Total return", value: pct(ms.total_return, 1, true), note: `${fmtDate(period.start, "short")} – ${fmtDate(period.end)}` },
   ]));
+  if (id === "oos2") {
+    const m = robustness.momentum;
+    body.append(h("p", { class: "period-note", text:
+      `${fmtDate(m.start, "short")} – ${fmtDate(m.end)}: momentum factor ${pct(m.factor_return, 1, true)}, ` +
+      `strategy ${pct(m.strategy_return, 1, true)}.` }));
+  }
 
   const cum = (v) => v.map((x) => x / v[0] - 1);
   const named = [
@@ -226,3 +253,40 @@ function holdings(strategy, id) {
   c.append(dates, detail);
   return c;
 }
+
+// Robustness checks: keywords, and how the out-of-sample return depends on
+// the cost per side. Data: data/robustness.json (docs/ROBUSTNESS.md).
+function robustnessBlock(r) {
+  const c = r.costs;
+  const both = c.total_return.oos_both;
+  const shown = [0, c.assumed_bps, 20, 50];
+  const chart = card("Out-of-sample return by cost per side");
+  barChart(chart, {
+    items: shown.map((b) => ({ label: `${b} bps`, sub: b === c.assumed_bps ? "assumed" : "", value: both[c.bps.indexOf(b)] })),
+    format: (v) => pct(v, 1, true),
+    color: "var(--series-1)",
+    accent: 1,
+    label: "Total return over both out-of-sample windows at each cost per side",
+    seriesName: "Both out-of-sample windows",
+    labelHeader: "Cost per side",
+    valueHeader: "Total return",
+    tableCaption: "Show values",
+    narrowLabelWidth: 72,
+  });
+  const be = c.breakeven_bps.oos_both;
+  const wrap = h("div", { class: "robustness" },
+    h("h3", { class: "subhead", text: "Robustness" }),
+    chips([
+      "Two out-of-sample windows",
+      `Deflated Sharpe over ${r.deflated.n_trials} parameter sets`,
+      "Bootstrap confidence intervals",
+      "Cost sensitivity",
+    ]),
+    h("div", { class: "grid grid--charts" }, chart),
+    h("p", { class: "footnote", text:
+      `Both out-of-sample windows, parameters frozen. Break-even at ${Math.round(be)} bps per side, ` +
+      `${Math.round(be / c.assumed_bps)}× the ${c.assumed_bps} bps assumed.` }),
+  );
+  return wrap;
+}
+

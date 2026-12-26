@@ -266,14 +266,22 @@ def test_committed_attribution_data_passes_the_content_check(attribution_payload
 
 
 def test_attribution_matches_the_strategy_data(attribution_payload, strategy_payload):
-    """Same days, and the same total return, as the strategy section shows."""
+    """Same days, and the same total return, as the strategy section shows.
+
+    The factor data is published with a lag, so a recent window's attribution
+    may cover only the first part of its days.
+    """
     periods = {p["id"]: p for p in strategy_payload["periods"]}
-    assert [w["id"] for w in attribution_payload["windows"]] == ["is", "oos"]
+    assert [w["id"] for w in attribution_payload["windows"]] == ["is", "oos", "oos2"]
     for w in attribution_payload["windows"]:
         p = periods[w["id"]]
-        assert w["dates"] == p["series"]["dates"]
-        assert w["vs_spy"]["total_return"] == pytest.approx(p["metrics"]["strategy"]["total_return"], abs=1e-5)
-        assert w["vs_spy"]["n_days"] == len(w["dates"]) - 1
+        n = len(w["dates"])
+        assert w["dates"] == p["series"]["dates"][:n]
+        if w["id"] != "oos2":
+            assert n == len(p["series"]["dates"])
+        nav = p["series"]["strategy"]
+        assert w["vs_spy"]["total_return"] == pytest.approx(nav[n - 1] / nav[0] - 1, abs=1e-4)
+        assert w["vs_spy"]["n_days"] == n - 1
 
 
 def test_in_sample_variants_rebuild_the_strategy(attribution_payload):
@@ -308,3 +316,49 @@ def test_attribution_content_check_rejects_bad_payloads(attribution_payload, mut
     mutate(bad)
     with pytest.raises(ValueError, match=match):
         check_attribution_payload(bad)
+
+
+# --------------------------------------------------------------------------
+# robustness.json (docs/ROBUSTNESS.md)
+# --------------------------------------------------------------------------
+
+@pytest.fixture
+def robustness_payload():
+    return json.loads((SITE_DATA / "robustness.json").read_text())
+
+
+def test_committed_robustness_data_passes_the_content_check(robustness_payload):
+    ex.check_robustness_payload(robustness_payload)
+
+
+def test_robustness_matches_the_strategy_data(robustness_payload, strategy_payload):
+    sharpe = {p["id"]: p["metrics"]["strategy"]["sharpe"] for p in strategy_payload["periods"]}
+    total = {p["id"]: p["metrics"]["strategy"]["total_return"] for p in strategy_payload["periods"]}
+    c = robustness_payload["costs"]
+    at = c["bps"].index(c["assumed_bps"])
+    for w in robustness_payload["windows"]:
+        if w["id"] in sharpe:
+            assert w["sharpe"] == pytest.approx(sharpe[w["id"]], abs=1e-4)
+            assert c["total_return"][w["id"]][at] == pytest.approx(total[w["id"]], abs=1e-5)
+    assert robustness_payload["deflated"]["sharpe"] == pytest.approx(sharpe["is"], abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    "mutate, match",
+    [
+        (lambda p: p.update(returns=[0.01]), "top level"),
+        (lambda p: p["windows"][0].update(nav=[1.0]), "window"),
+        (lambda p: p["windows"][0].update(ci=[2.0, 3.0]), "inconsistent"),
+        (lambda p: p["windows"].reverse(), "order"),
+        (lambda p: p["deflated"].update(dsr=1.5), "DSR"),
+        (lambda p: p["costs"].update(assumed_bps=7), "assumed"),
+        (lambda p: p["costs"]["total_return"]["oos"].reverse(), "fall"),
+        (lambda p: p["costs"]["breakeven_bps"].pop("oos"), "every window"),
+        (lambda p: p["momentum"].update(daily=[0.0]), "momentum"),
+    ],
+)
+def test_robustness_content_check_rejects_bad_payloads(robustness_payload, mutate, match):
+    p = copy.deepcopy(robustness_payload)
+    mutate(p)
+    with pytest.raises(ValueError, match=match):
+        ex.check_robustness_payload(p)

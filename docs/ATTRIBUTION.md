@@ -199,6 +199,7 @@ were not picked for the best in-sample result (rank 71 of 96 in the sweep).
 | 2026-12-07 | In-sample variants (A-008) | Rebuilt strategy reproduces the frozen in-sample NAV to 1e-12; return over volatility reproduces the signal to 1e-12 relative |
 | 2026-12-07 | Deployed (PR #13; CI run 47757234969 on the PR, 47757529965 on `main`) | All five checks pass on both; deploy job succeeded at 05:38:38 after the last test job finished at 05:38:19. Live: `attribution.json` identical to the repository, section renders in both windows with no errors |
 | 2026-12-07 | Review deployed (PR #14; CI run 47767362347 on the PR, 47768672451 on `main`) | All five checks pass on both; deploy job succeeded, started at 07:04:35 after the last test job finished at 07:04:31. Live: `attribution.json` identical to the repository; both windows show the variant comparison (0.66 / −0.38 against 0.56 / −0.37) and, in-sample, the sweep rank 71 of 96; no errors |
+| 2026-12-26 | Factor data CRSP 202610 (to 2026-10-30), second out-of-sample window added | The French library revises its history each release, so earlier figures move slightly: out-of-sample momentum loading 0.38 (t 10.3), alpha −14.2% (t −1.2), R² 0.83; in-sample 0.30 (t 4.8), +0.4% (t 0.0), R² 0.79. SPY comparisons unchanged. Second window, to 2026-10-30: momentum loading 0.31 (t 4.0), alpha +17.6% (t 1.2) |
 
 ## Log
 

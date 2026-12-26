@@ -60,6 +60,73 @@ python -m paper_trading.daily --ledger _ledger --execute   # send orders
 Downstream strategy code should load data via `splits.loader.load_in_sample()`.
 Only the final backtest step may call `load_out_of_sample(acknowledge_lock=True)`.
 
+## C++ engine, NASDAQ data, kernel, site
+
+Run from the repository root unless a step says otherwise.
+
+Build, test and benchmark the C++ engine:
+
+```bash
+cd cpp
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+ctest --test-dir build                 # GoogleTest cases
+./build/engine_bench --impl all        # baseline vs optimized
+```
+
+Replay a NASDAQ ITCH day (the sample files are on NASDAQ's site; keep them under `data/itch/`):
+
+```bash
+./build/itch_replay data/itch/01302019.NASDAQ_ITCH50.gz   # rebuild every book, with hourly checks
+./build/itch_audit  data/itch/01302019.NASDAQ_ITCH50.gz   # queue order against the exchange's trades
+./build/itch_bench  data/itch/01302019.NASDAQ_ITCH50.gz   # books alone; --book map for the baseline
+./build/itch_parallel data/itch/01302019.NASDAQ_ITCH50.gz --mode books --threads 4 --plan rr --verify   # books on 4 threads, checked against one
+```
+
+Run all three on every public day (from the repository root; each file is downloaded to a directory you name, outside the repository, and deleted once its day is done):
+
+```bash
+python -m scripts.itch_days --tmp /path/outside/the/repo
+python -m scripts.itch_days --summary
+```
+
+Build the C++ backtest kernel as a Python module, then run the in-sample parameter sweep and the speed comparison (the last two need the local research data):
+
+```bash
+pip install -r requirements-dev.txt    # includes pybind11
+scripts/build_kernel.sh                # -> backtest/_kernel*.so
+python -m scripts.sweep_backtest       # in-sample Sharpe for 96 parameter sets
+python -m scripts.bench_kernel         # pandas reference vs C++ kernel
+python -m scripts.bench_ablation grid  # every language x algorithm x schedule, checked then timed
+```
+
+Run the factor attribution (downloads the Fama-French factors and SPY into `data/`; the Massive key comes from `.env`):
+
+```bash
+python -m scripts.attribution --fetch    # strategy vs SPY, CAPM / FF3 / FF5 + momentum
+```
+
+Run the scheduled paper trading by hand (paper account only; without `--execute` it plans the month-end orders and sends nothing; see [docs/PAPER_TRADING.md](PAPER_TRADING.md)):
+
+```bash
+python -m paper_trading.daily --ledger _ledger             # dry run
+python -m paper_trading.daily --ledger _ledger --execute   # what the workflow runs once enabled
+```
+
+Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](SITE.md)):
+
+```bash
+python -m scripts.paper_site            # paper-trading data (from _ledger if present)
+scripts/build_wasm.sh && python -m scripts.build_site
+python -m http.server -d _site 8000   # http://localhost:8000
+```
+
+Run the Python tests (integration tests need PostgreSQL and Redis, otherwise they are skipped; see [docs/TESTING.md](TESTING.md)):
+
+```bash
+pip install -r requirements-dev.txt
+pytest
+```
+
 ## Data validation & side studies
 
 ```bash

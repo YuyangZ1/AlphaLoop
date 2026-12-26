@@ -1,9 +1,11 @@
 """
 Export the data files behind the showcase site (site/data/*.json).
 
-    python -m scripts.export_site_data              # all four files
+    python -m scripts.export_site_data              # all five files
     python -m scripts.export_site_data --only engine
 
+robustness.json   Significance and cost sensitivity of every backtest window
+                  (docs/ROBUSTNESS.md). Needs the same local outputs.
 strategy.json     Backtest results: daily NAV and drawdown of the strategy and
                   the equal-weight benchmark, metrics, and the holdings at each
                   rebalance. Needs the local research outputs (data/clean,
@@ -34,10 +36,15 @@ import json
 import re
 import subprocess
 import sys
+from functools import partial
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
+if __package__ in (None, ""):
+    # Run as a file: the project root first, so `attribution` is the package,
+    # not scripts/attribution.py next to this file.
+    sys.path.insert(0, str(ROOT))
 SITE_DATA = ROOT / "site" / "data"
 STRAT_DIR = ROOT / "data" / "strategy"
 BENCHMARKS_MD = ROOT / "docs" / "cpp" / "BENCHMARKS.md"
@@ -63,7 +70,8 @@ STRATEGY_KEYS = {
         "signal", "lookback_months", "skip_months", "vol_filter_months",
         "top_pct", "max_weight", "rebalance", "cost_bps_per_side",
     },
-    "split": {"is_start", "is_end", "is_days", "oos_start", "oos_end", "oos_days"},
+    "split": {"is_start", "is_end", "is_days", "oos_start", "oos_end", "oos_days",
+              "oos2_start", "oos2_end", "oos2_days"},
     "period": {"id", "label", "start", "end", "series", "metrics"},
     "series": {"dates", "strategy", "benchmark", "strategy_dd", "benchmark_dd"},
     "metrics": {"strategy", "benchmark"},
@@ -99,6 +107,12 @@ def build_strategy() -> dict:
         # The OOS result is final (run once); reading it here changes nothing.
         "oos": ("Out-of-sample", lambda: load_out_of_sample(acknowledge_lock=True)),
     }
+    # The second out-of-sample window (docs/ROBUSTNESS.md, R-001), once it has run.
+    second = (STRAT_DIR / "backtest_oos2.parquet").exists()
+    if second:
+        from splits.forward import load_second_window, window
+
+        loaders["oos2"] = ("Second out-of-sample", lambda: (None, load_second_window(acknowledge_lock=True)))
     for pid, (label, load) in loaders.items():
         result = pd.read_parquet(STRAT_DIR / f"backtest_{pid}.parquet")
         _, close_wide = load()
@@ -158,6 +172,8 @@ def build_strategy() -> dict:
             "oos_start": meta["out_of_sample"]["start"],
             "oos_end": meta["out_of_sample"]["end"],
             "oos_days": meta["out_of_sample"]["n_days"],
+            **({"oos2_start": window()["start"], "oos2_end": window()["end"],
+                "oos2_days": window()["n_days"]} if second else {}),
         },
         "periods": periods,
         "holdings": holdings,
@@ -207,6 +223,130 @@ def check_strategy_payload(payload: dict) -> None:
         total = sum(h["weights"].values())
         if not all(0 < w <= 1 for w in h["weights"].values()) or total > 1.0 + 1e-6:
             raise ValueError(f"strategy.json: holding {h['date']} weights are not portfolio weights")
+
+
+# --------------------------------------------------------------------------
+# Robustness (docs/ROBUSTNESS.md)
+# --------------------------------------------------------------------------
+
+ROBUSTNESS_COSTS = [0, 5, 10, 20, 30, 50]      # bps per side
+ROBUSTNESS_WINDOWS = {"is": "In-sample", "oos": "Out-of-sample",
+                      "oos2": "Second out-of-sample", "oos_both": "Both out-of-sample windows"}
+ROBUSTNESS_KEYS = {
+    "top": {"windows", "deflated", "costs", "momentum"},
+    "window": {"id", "label", "days", "sharpe", "ci", "bootstrap_ci", "psr", "min_track_record_years"},
+    "deflated": {"window", "sharpe", "n_trials", "threshold", "dsr"},
+    "costs": {"bps", "assumed_bps", "total_return", "breakeven_bps"},
+    "momentum": {"start", "end", "factor_return", "strategy_return"},
+}
+FACTOR_DIR = ROOT / "data" / "factors"
+
+
+def build_robustness() -> dict:
+    """Significance (R-002) and cost sensitivity (R-003) of every window."""
+    import pandas as pd
+
+    from attribution.factors import load_factors
+    from backtest import costs as bc
+    from backtest import significance as sg
+    from splits.forward import load_second_window
+    from splits.loader import load_in_sample, load_out_of_sample
+
+    panels = {
+        "is": load_in_sample()[1],
+        "oos": load_out_of_sample(acknowledge_lock=True)[1],
+        "oos2": load_second_window(acknowledge_lock=True),
+    }
+    positions = {}
+    for w in panels:
+        pos = pd.read_parquet(STRAT_DIR / f"positions_{w}.parquet")
+        pos["date"] = pd.to_datetime(pos["date"])
+        positions[w] = pos
+
+    cache: dict[tuple[str, float], pd.Series] = {}
+
+    def returns(w: str, bps: float) -> pd.Series:
+        if w == "oos_both":
+            return pd.concat([returns("oos", bps), returns("oos2", bps)])
+        if (w, bps) not in cache:
+            cache[(w, bps)] = bc.returns_at(positions[w], panels[w], bps)
+        return cache[(w, bps)]
+
+    assumed = 5.0
+    for w in panels:   # the stored backtests are reproduced at the assumed cost
+        stored = pd.read_parquet(STRAT_DIR / f"backtest_{w}.parquet")["nav"].pct_change().dropna()
+        if (returns(w, assumed) - stored).abs().max() > 1e-12:
+            raise ValueError(f"{w}: rerun at {assumed} bps does not match the stored backtest")
+
+    windows = []
+    for w, label in ROBUSTNESS_WINDOWS.items():
+        s = sg.summary(returns(w, assumed))
+        trl = s["min_track_record_days"]
+        windows.append({
+            "id": w, "label": label, "days": s["days"], "sharpe": round(s["sharpe"], 4),
+            "ci": [round(x, 4) for x in s["ci"]], "bootstrap_ci": [round(x, 4) for x in s["bootstrap_ci"]],
+            "psr": round(s["psr"], 4),
+            "min_track_record_years": None if trl == float("inf") else round(trl / 252, 2),
+        })
+
+    sweep = json.loads((SITE_DATA / "sweep.json").read_text())
+    trials = [c["sharpe"] for row in sweep["cells"] for c in row]
+    d = sg.deflated_sharpe(returns("is", assumed), trials)
+
+    curves = bc.sensitivity({w: partial(returns, w) for w in ROBUSTNESS_WINDOWS}, ROBUSTNESS_COSTS)
+    breakeven: dict[str, float | None] = {}
+    def total_at(w: str, bps: float) -> float:
+        return bc.total_return(returns(w, bps))
+
+    for w in ROBUSTNESS_WINDOWS:
+        b = bc.breakeven_cost(partial(total_at, w))
+        breakeven[w] = None if b is None else round(b, 1)
+
+    # The momentum factor over the second window, up to the factor data's end.
+    factors, _ = load_factors(FACTOR_DIR)
+    r2 = returns("oos2", assumed)
+    end = min(r2.index[-1], factors.index[-1])
+    mom = factors.loc[r2.index[0]:end, "MOM"]
+    return {
+        "windows": windows,
+        "deflated": {"window": "is", "sharpe": round(sg.moments(returns("is", assumed))["sr"] * sg.ANNUAL, 4),
+                     "n_trials": d["n_trials"], "threshold": round(d["threshold"], 4), "dsr": round(d["dsr"], 4)},
+        "costs": {"bps": ROBUSTNESS_COSTS, "assumed_bps": assumed,
+                  "total_return": {w: [round(x, 5) for x in v] for w, v in curves.items()},
+                  "breakeven_bps": breakeven},
+        "momentum": {"start": str(mom.index[0].date()), "end": str(end.date()),
+                     "factor_return": round(float((1 + mom).prod() - 1), 5),
+                     "strategy_return": round(bc.total_return(r2.loc[:end]), 5)},
+    }
+
+
+def check_robustness_payload(payload: dict) -> None:
+    """Raise ValueError unless the payload holds exactly the allowed fields."""
+
+    def exact(obj, block, where):
+        if set(obj) != ROBUSTNESS_KEYS[block]:
+            raise ValueError(f"robustness.json: {where} must have exactly {sorted(ROBUSTNESS_KEYS[block])}")
+
+    exact(payload, "top", "top level")
+    for w in payload["windows"]:
+        exact(w, "window", f"window {w.get('id')}")
+        if not w["ci"][0] <= w["sharpe"] <= w["ci"][1] or not 0 <= w["psr"] <= 1:
+            raise ValueError(f"robustness.json: window {w['id']} has an inconsistent interval or PSR")
+    if [w["id"] for w in payload["windows"]] != list(ROBUSTNESS_WINDOWS):
+        raise ValueError("robustness.json: windows out of order or missing")
+    exact(payload["deflated"], "deflated", "deflated")
+    if not 0 <= payload["deflated"]["dsr"] <= 1:
+        raise ValueError("robustness.json: DSR outside [0, 1]")
+    c = payload["costs"]
+    exact(c, "costs", "costs")
+    if c["assumed_bps"] not in c["bps"]:
+        raise ValueError("robustness.json: the assumed cost is not on the grid")
+    for w, v in c["total_return"].items():
+        if len(v) != len(c["bps"]) or any(b > a + 1e-12 for a, b in zip(v, v[1:], strict=False)):
+            raise ValueError(f"robustness.json: {w} returns must fall as the cost rises")
+    if set(c["total_return"]) != set(ROBUSTNESS_WINDOWS) or set(c["breakeven_bps"]) != set(ROBUSTNESS_WINDOWS):
+        raise ValueError("robustness.json: cost figures do not cover every window")
+    exact(payload["momentum"], "momentum", "momentum")
 
 
 # --------------------------------------------------------------------------
@@ -495,6 +635,11 @@ def build_engineering(gtest_bin: Path) -> dict:
 
 # --------------------------------------------------------------------------
 
+def _checked(payload: dict, check) -> dict:
+    check(payload)
+    return payload
+
+
 def write_json(name: str, payload: dict) -> Path:
     SITE_DATA.mkdir(parents=True, exist_ok=True)
     path = SITE_DATA / name
@@ -504,13 +649,14 @@ def write_json(name: str, payload: dict) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--only", choices=["strategy", "engine", "itch", "engineering"], action="append")
+    parser.add_argument("--only", choices=["strategy", "robustness", "engine", "itch", "engineering"], action="append")
     parser.add_argument("--gtest-bin", type=Path, default=GTEST_BIN)
     args = parser.parse_args()
-    targets = args.only or ["strategy", "engine", "itch", "engineering"]
+    targets = args.only or ["strategy", "robustness", "engine", "itch", "engineering"]
 
     builders = {
         "strategy": build_strategy,
+        "robustness": lambda: _checked(build_robustness(), check_robustness_payload),
         "engine": build_engine,
         "itch": build_itch,
         "engineering": lambda: build_engineering(args.gtest_bin),

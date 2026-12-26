@@ -82,3 +82,10 @@ export function more(what, children, open = false) {
   d.open = open;
   return d;
 }
+
+// Backtest windows in display order: out-of-sample, the second out-of-sample
+// window, in-sample. items: [{ id, ... }]
+export function windowOrder(items) {
+  const rank = { oos: 0, oos2: 1, is: 2 };
+  return [...items].sort((a, b) => (rank[a.id] ?? 9) - (rank[b.id] ?? 9));
+}
