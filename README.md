@@ -14,6 +14,12 @@
   <a href="https://yuyangz1.github.io/AlphaLoop/"><img src="https://img.shields.io/badge/Live_demo-yuyangz1.github.io%2FAlphaLoop-338ced?style=for-the-badge" alt="Live demo: yuyangz1.github.io/AlphaLoop"></a>
 </p>
 
+<p>
+  <a href="https://youtu.be/_Utw-cyH9Bs"><img src="https://img.youtube.com/vi/_Utw-cyH9Bs/maxresdefault.jpg" width="640" alt="AlphaLoop in one minute (video)"></a>
+  <br>
+  <sub>▶ AlphaLoop in one minute: click to watch on YouTube</sub>
+</p>
+
 AlphaLoop takes an equity strategy from raw market data to live orders in one closed loop:
 **ingest → clean → split → signal → backtest → execute → audit**.
 Every stage is built so that future data cannot leak into past decisions.
