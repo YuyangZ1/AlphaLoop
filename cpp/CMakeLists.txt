@@ -77,6 +77,10 @@ add_executable(itch_audit tools/itch_audit.cpp)
 target_link_libraries(itch_audit PRIVATE alphaloop_itch alphaloop_engine)
 target_compile_options(itch_audit PRIVATE ${ALPHALOOP_WARNINGS})
 
+add_executable(itch_queue tools/itch_queue.cpp)
+target_link_libraries(itch_queue PRIVATE alphaloop_itch alphaloop_engine)
+target_compile_options(itch_queue PRIVATE ${ALPHALOOP_WARNINGS})
+
 # ---- Tests ----------------------------------------------------------------
 if(ALPHALOOP_BUILD_TESTS)
   include(FetchContent)
@@ -102,6 +106,7 @@ if(ALPHALOOP_BUILD_TESTS)
     tests/test_itch_replay.cpp
     tests/test_itch_audit.cpp
     tests/test_itch_sharded.cpp
+    tests/test_itch_queue.cpp
   )
   # The browser demo's session layer (cpp/wasm/) is tested natively here.
   target_include_directories(engine_tests PRIVATE wasm bench)

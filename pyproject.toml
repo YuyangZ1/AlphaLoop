@@ -17,8 +17,8 @@ python_version = "3.11"
 # The project's own Python code; build folders hold third-party sources.
 files = [
     "alpaca_data", "analysis", "api", "attribution", "backtest", "cleaning",
-    "crsp", "currency", "db", "fetcher", "paper_trading", "ratelimit",
-    "scripts", "splits", "strategy", "universe",
+    "crsp", "currency", "db", "fetcher", "paper_trading", "queue_study",
+    "ratelimit", "scripts", "splits", "strategy", "universe",
 ]
 # Third-party packages without type information are treated as Any.
 ignore_missing_imports = true
@@ -31,7 +31,7 @@ warn_unused_ignores = true
 # fetcher/, universe/, scripts/), which have no tests by design.
 source = [
     "api", "attribution", "backtest", "cleaning", "db",
-    "paper_trading", "ratelimit", "splits", "strategy",
+    "paper_trading", "queue_study", "ratelimit", "splits", "strategy",
 ]
 
 [tool.coverage.report]

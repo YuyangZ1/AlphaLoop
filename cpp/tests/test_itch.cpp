@@ -44,10 +44,14 @@ struct Writer {
 };
 
 Bytes system_event(char code, std::uint64_t ts) { return Writer{}.header('S', 0, ts).ch(code).b; }
-Bytes stock_directory(std::uint16_t locate, const std::string& stock) {
+// Issue classification at byte 26 and the ETP flag at byte 33; the other
+// fields (market category, lot size ...) are not decoded.
+Bytes stock_directory(std::uint16_t locate, const std::string& stock, char issue = 'C', char etp = 'N') {
   Writer w;
   w.header('R', locate, 1).alpha(stock, 8);
-  while (w.b.size() < 39) w.ch(' ');  // market category, status, lot size ...: not decoded
+  while (w.b.size() < 39) w.ch(' ');
+  w.b[26] = static_cast<std::uint8_t>(issue);
+  w.b[33] = static_cast<std::uint8_t>(etp);
   return w.b;
 }
 Bytes trading_action(std::uint16_t locate, const std::string& stock, char state) {
@@ -302,6 +306,11 @@ TEST(ItchDecode, DayMessages) {
   const auto r = decode_one<itch::StockDirectory>(stock_directory(42, "ZVZZT"));
   EXPECT_EQ(r.h.locate, 42);
   EXPECT_EQ(r.stock.view(), "ZVZZT");
+  EXPECT_EQ(r.issue_classification, 'C');
+  EXPECT_EQ(r.etp, 'N');
+  const auto etf = decode_one<itch::StockDirectory>(stock_directory(43, "QQQ", 'Q', 'Y'));
+  EXPECT_EQ(etf.issue_classification, 'Q');
+  EXPECT_EQ(etf.etp, 'Y');
   const auto h = decode_one<itch::TradingAction>(trading_action(42, "ZVZZT", 'H'));
   EXPECT_EQ(h.stock.view(), "ZVZZT");
   EXPECT_EQ(h.state, 'H');

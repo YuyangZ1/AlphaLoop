@@ -332,6 +332,17 @@ std::optional<OrderInfo> OrderBook::order_info(OrderId id) const {
   return OrderInfo{node.side, node.price, node.remaining, ahead};
 }
 
+bool OrderBook::orders_ahead(OrderId id, std::vector<std::pair<OrderId, Quantity>>& out) const {
+  out.clear();
+  const NodeIndex* found = index_.find(id);
+  if (found == nullptr) return false;
+  for (NodeIndex n = nodes_[*found].prev; n != kNil; n = nodes_[n].prev) {
+    out.emplace_back(nodes_[n].id, nodes_[n].remaining);
+  }
+  std::reverse(out.begin(), out.end());
+  return true;
+}
+
 std::size_t OrderBook::far_levels(Side side) const { return side_of(side).far.size(); }
 
 }  // namespace alphaloop

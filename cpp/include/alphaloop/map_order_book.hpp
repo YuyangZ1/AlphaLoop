@@ -52,6 +52,10 @@ class MapOrderBook {
   // Side, price, shares left and place in the queue of a resting order;
   // walks its queue from the front, so it costs the orders ahead of it.
   std::optional<OrderInfo> order_info(OrderId id) const;
+  // The orders ahead of a resting order in its level's queue, front first, as
+  // (id, shares left), written into `out` (cleared first). False, and `out`
+  // left empty, if `id` is not resting. Walks the queue like order_info.
+  bool orders_ahead(OrderId id, std::vector<std::pair<OrderId, Quantity>>& out) const;
   // The order next to trade on one side: first in the queue at the best price.
   std::optional<OrderId> front(Side side) const;
 

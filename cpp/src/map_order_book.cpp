@@ -222,4 +222,14 @@ std::optional<OrderInfo> MapOrderBook::order_info(OrderId id) const {
   return OrderInfo{loc.side, loc.price, loc.it->remaining, ahead};
 }
 
+bool MapOrderBook::orders_ahead(OrderId id, std::vector<std::pair<OrderId, Quantity>>& out) const {
+  out.clear();
+  const auto found = index_.find(id);
+  if (found == index_.end()) return false;
+  const Locator& loc = found->second;
+  const Queue& queue = loc.side == Side::Buy ? bids_.at(loc.price).orders : asks_.at(loc.price).orders;
+  for (auto it = queue.begin(); it != Queue::const_iterator(loc.it); ++it) out.emplace_back(it->id, it->remaining);
+  return true;
+}
+
 }  // namespace alphaloop

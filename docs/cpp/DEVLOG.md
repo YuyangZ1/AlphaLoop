@@ -19,6 +19,31 @@ Entry template:
 
 ---
 
+## 2026-12-28 — Order records for a queue-position study
+**Stage:** roadmap   **Branch:** feat/queue-study
+
+### Done
+- `orders_ahead` on both books: the orders in front of a resting order, front first, with their shares.
+- `cpp/include/alphaloop/itch_queue.hpp`: `ExecutionCount` (pass 1: executions per instrument in market hours, the open and the close) and `QueueStudy<Book>` (pass 2: replays the day and writes one 104-byte `QueueRecord` per order that joins the best price on a chosen instrument inside the window). D-026.
+- `cpp/tools/itch_queue.cpp`: both passes on one day file; writes `orders.bin.gz`, `stocks.csv` and `summary.json`.
+- The stock directory (R) now decodes its issue classification and ETP flag, so `stocks.csv` tells exchange-traded products from common stocks.
+- `queue_study/records.py`: reads the records with a fixed numpy dtype, in chunks.
+- Tests: 2 for `orders_ahead`, 19 for the study, 9 in Python (layout, reader, end to end).
+
+### Verified
+- C++ 237/237 (Release, and ASan + UBSan with `-Werror`). Python 394 passed, 19 skipped (no local database). ruff and mypy clean.
+- End to end on a synthetic day: the records read back as built; both books write byte-identical files.
+
+### Issues / learnings
+- **A test expectation was wrong, not the code.** A record's midpoint at its fill was expected without the order itself, but the order is still the best bid until the execution is applied.
+- **A test environment wiped by the system.** The scratchpad virtual environment lost its packages to routine temp cleanup; rebuilt from `requirements*.txt`.
+- **`build_kernel.sh` builds every target.** So CI's Python job has `itch_queue` without a new step; the test looks in `cpp/build-py` too.
+
+### Next
+- The first real day: time, memory and output size.
+
+---
+
 ## 2026-12-25 — Several cores: the books split by instrument
 **Stage:** roadmap   **Branch:** feat/parallel-replay
 

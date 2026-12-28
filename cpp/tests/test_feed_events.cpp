@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "book_types.hpp"
@@ -193,6 +194,32 @@ TYPED_TEST(FeedEvents, OrderInfoFollowsReduceCancelAndReplace) {
   book.reduce(3, 10);  // to zero: gone
   EXPECT_FALSE(book.order_info(3).has_value());
   EXPECT_EQ(book.order_info(7)->ahead, 0u);
+}
+
+TYPED_TEST(FeedEvents, OrdersAheadListsTheQueueInFrontFrontFirst) {
+  TypeParam book;
+  using Q = std::vector<std::pair<OrderId, Quantity>>;
+  Q out{{99, 99}};
+  EXPECT_FALSE(book.orders_ahead(1, out));
+  EXPECT_TRUE(out.empty());
+  book.add(1, Side::Buy, 100, 10);
+  book.add(2, Side::Buy, 100, 20);
+  book.add(5, Side::Buy, 99, 50);  // another level: not ahead
+  book.add(3, Side::Buy, 100, 30);
+  book.add(4, Side::Sell, 1'000'000'000, 5);  // a far level, outside any window
+  EXPECT_TRUE(book.orders_ahead(3, out));
+  EXPECT_EQ(out, (Q{{1, 10}, {2, 20}}));
+  EXPECT_TRUE(book.orders_ahead(1, out));
+  EXPECT_TRUE(out.empty());
+  EXPECT_TRUE(book.orders_ahead(4, out));
+  EXPECT_TRUE(out.empty());
+  book.reduce(1, 4);           // keeps its place, fewer shares
+  book.replace(2, 7, 100, 20);  // to the back
+  EXPECT_TRUE(book.orders_ahead(3, out));
+  EXPECT_EQ(out, (Q{{1, 6}}));
+  EXPECT_TRUE(book.orders_ahead(7, out));
+  EXPECT_EQ(out, (Q{{1, 6}, {3, 30}}));
+  EXPECT_EQ(out.size(), book.order_info(7)->ahead);
 }
 
 TYPED_TEST(FeedEvents, FrontIsTheNextOrderToTrade) {
