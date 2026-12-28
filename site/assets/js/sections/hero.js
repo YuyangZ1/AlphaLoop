@@ -2,7 +2,7 @@
 // Numbers are read from the data files so they always match the sections below.
 
 import { h } from "../lib/chart.js";
-import { pct, num } from "../lib/format.js";
+import { num } from "../lib/format.js";
 import { statTiles } from "../lib/ui.js";
 import { AUTHOR, LINKS } from "../profile.js";
 
@@ -18,13 +18,14 @@ function byline() {
 
 export default {
   id: "top",
-  data: ["strategy", "engine", "attribution"],
-  render(el, { strategy, engine, attribution }) {
-    const oos = strategy.periods.find((p) => p.id === "oos").metrics;
-    const spy = attribution.windows.find((w) => w.id === "oos").vs_spy;
+  data: ["engine", "itch", "sweep"],
+  render(el, { engine, itch, sweep }) {
+    // Engineering numbers only; the strategy's returns, with both
+    // out-of-sample windows, are in the strategy section below.
     const f = engine.final;
-    // Annualized from a short window: the tiles say how long it is.
-    const days = oos.strategy.n_days;
+    const messages = itch.days.reduce((s, d) => s + d.messages, 0);
+    const speedup = sweep.speed.python_ms_per_set / sweep.speed.kernel_ms_per_set;
+    const same = sweep.parity.pick_mismatches === 0 ? "exact same picks as the pandas reference" : "against the pandas reference";
 
     const loop = h("ol", { class: "loop", "aria-label": "Pipeline stages" });
     STAGES.forEach((s, i) => loop.append(h("li", {}, h("span", { class: "loop-index", text: String(i + 1).padStart(2, "0") }), h("span", { text: s }))));
@@ -33,7 +34,7 @@ export default {
       h("div", { class: "hero" },
         h("p", { class: "eyebrow" }, h("span", { text: "Quant trading system · C++17 · Python" })),
         h("h1", {}, h("span", { class: "wordmark", text: "AlphaLoop" })),
-        h("p", { class: "hero-sub", text: "A leakage-proof quant trading system in C++." }),
+        h("p", { class: "hero-sub", text: "A leakage-tested quant trading system in C++ and Python." }),
         byline(),
         h("p", { class: "hero-body", text:
           "An equity strategy taken from raw market data to live orders in one closed loop. " +
@@ -41,10 +42,10 @@ export default {
           "slice is locked until the final test, and the matching engine is verified against a reference model." }),
         loop,
         statTiles([
-          { label: "Out-of-sample annualized return", value: pct(oos.strategy.ann_return), note: `${days} trading days · vs ${pct(oos.benchmark.ann_return)} equal-weight · ${pct(spy.spy_ann_return)} SPY` },
-          { label: "Out-of-sample Sharpe ratio", value: num(oos.strategy.sharpe), note: `${days} trading days · vs ${num(oos.benchmark.sharpe)} equal-weight · ${num(spy.spy_ann_return / spy.spy_ann_vol)} SPY` },
           { label: "Matching engine throughput", value: `${num(f.mops, 1)}M`, note: `orders/s · ${num(f.mops / f.baseline_mops, 1)}× the std::map baseline` },
           { label: "Matching engine p99.9 latency", value: `${f.p999} ns`, note: `from ${f.baseline_p999} ns baseline` },
+          { label: "NASDAQ messages replayed", value: `${num(messages / 1e9, 1)}B`, note: `${itch.days.length} trading days · ITCH 5.0` },
+          { label: "Backtest kernel speed-up", value: `${Math.round(speedup)}×`, note: same },
         ], "tiles--hero"),
         h("div", { class: "hero-links" },
           h("a", { class: "button button--primary", href: "#strategy", text: "See the results" }),
