@@ -34,7 +34,7 @@ export default {
       h("div", { class: "hero" },
         h("p", { class: "eyebrow" }, h("span", { text: "Quant trading system · C++17 · Python" })),
         h("h1", {}, h("span", { class: "wordmark", text: "AlphaLoop" })),
-        h("p", { class: "hero-sub", text: "A leakage-tested quant trading system in C++ and Python." }),
+        h("p", { class: "hero-sub", text: "A leakage-proof quant trading system in C++." }),
         byline(),
         h("p", { class: "hero-body", text:
           "An equity strategy taken from raw market data to live orders in one closed loop. " +

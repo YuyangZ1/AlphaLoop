@@ -19,6 +19,6 @@ export default {
         "strategy, the C++ order books rebuild NASDAQ trading days from the exchange's own feed.",
     });
     el.append(h("figure", { class: "diagram" },
-      h("img", { src: "assets/architecture.svg", alt: "AlphaLoop architecture: data, leakage-tested research, execution, and NASDAQ order books rebuilt in C++", loading: "lazy", width: "1280", height: "932" })));
+      h("img", { src: "assets/architecture.svg", alt: "AlphaLoop architecture: data, leakage-proof research, execution, and NASDAQ order books rebuilt in C++", loading: "lazy", width: "1280", height: "932" })));
   },
 };
