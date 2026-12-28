@@ -986,3 +986,46 @@ numbers in [BENCHMARKS.md](BENCHMARKS.md#on-several-cores).
   and decoding alone take 16.3 s, about 19 s with routing into batches.
 - Reusing the emptied batches instead of allocating one per batch made the
   pipeline about 6% faster (22.0 s to 20.7 s, two sessions).
+
+## D-026 · Order records for a queue-position study
+**Date:** 2026-12-28 · **Status:** accepted
+
+**Context.** The replay rebuilds every queue in the order NASDAQ keeps it
+(D-021: 99.6–99.9% of executions hit the first order at the best). A study of
+what a place in the queue is worth needs, for each order, where it joined and
+what happened to it, which the replay computes and then forgets.
+
+**Decision.** A second handler around `itch::Replay`, in two passes over the
+day (`cpp/include/alphaloop/itch_queue.hpp`, `cpp/tools/itch_queue.cpp`).
+- **Which orders.** Pass 1 ranks instruments by executions (E and C) in market
+  hours, between the system events Q and M. Pass 2 follows every order on the
+  N most active from its add, and writes a record for each displayed add (A
+  or F) at its side's best price or better, from 30 minutes after the open to
+  30 minutes before the close. Taking the window from the system events, not
+  the clock, keeps half days right. The chosen instruments are listed with
+  their issue classification and ETP flag from the stock directory, so a
+  later step can tell funds from common stocks without another pass.
+- **What a record holds.** Shares, price, the best on both sides when added;
+  orders and shares ahead, their mean age (per order and per share) and their
+  attributed shares; the outcome (filled, cancelled, replaced, open) and its
+  time; filled shares; the first fill's time and the midpoint just before it,
+  then 1, 10 and 60 seconds after it.
+- **Midpoints without a second pass.** A target time is resolved at the
+  instrument's first message after it, before that message is applied: the
+  book has not changed since. The close resolves the rest; a target after it
+  is left empty. A record is written when its order has left the book and its
+  midpoints are known, so memory holds only live records.
+- **Replace.** The exchange moves a replaced order to the back of the queue;
+  the new reference's age starts at the replace and keeps its attribution.
+- **Format.** Fixed 104-byte records behind a 16-byte header (magic, version,
+  size), gzip level 1, read by a fixed numpy dtype. The byte offsets are
+  tested on both sides.
+
+**Alternatives.**
+- Write every event and rebuild in Python: the replay already holds the
+  queues; Python would rebuild them, slower, from tens of gigabytes.
+- Midpoints from a stored quote series: one more file per day, larger than
+  the records.
+
+**Consequences.** The study's statistics run in Python on the records. The
+replay itself is unchanged; its counts are checked against a plain replay.

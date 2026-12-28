@@ -286,6 +286,7 @@ One colour, as the rest of the page uses one accent hue.
 
 | Date | Check | Result |
 |---|---|---|
+| 2026-12-28 | Test counts after the queue-study tool: `export_site_data --only engineering` | `engineering.json`: 237 C++ tests (216 before), 395 Python unit tests (386 before). Site tests 33/33; `tests/test_site_export.py` 67/67 |
 | 2026-12-26 | Robustness: headless Chrome at 1400 px and 420 px, strategy and attribution sections alone, each window | No errors. Strategy opens on the first out-of-sample window; the second shows −4.4% and the note "momentum factor −17.0%, strategy −1.5%"; the robustness block shows four keywords and the cost bars +10.2% / +9.8% / +8.5% / +6.0% with break-even 125 bps. Attribution's second window ends at the factor data's 2026-10-30 with the lag noted. Site tests 33/33; `tests/test_site_export.py` 67/67 |
 | 2026-12-25 | Several cores: headless Chrome at 1400 px and 420 px, section 06 and the engineering section shown alone | No errors. The new card reads 1.00× / 1.87× / 3.28× / 4.63× with 32.1 / 17.2 / 9.8 / 6.9 s and 4 threads highlighted; the note names 8,695 instruments. At 420 px it lays out like the strip above it (the right edge cut in both is headless Chrome's minimum width, as noted on 2026-12-15). Engineering tiles read 216 C++ tests. Site tests 31/31; `tests/test_site_export.py` 56/56 |
 | 2026-12-22 | Dot strip in place of the twenty bars: headless Chrome at 1440 px and 420 px, full-page screenshots | No errors. The strip reads 3.5× to 5.5×, 20 dots, the tallest stack four; section 06 is about 800 px shorter. At 420 px the strip fits the card with ticks 3.5×–5.0× legible. The bars by day draw inside "Show details". One run at 420 px showed "This section could not be loaded (Failed to fetch)": the local one-thread test server dropped a request; two reruns loaded every section |
@@ -321,6 +322,9 @@ One colour, as the rest of the page uses one accent hue.
 | 2026-12-05 | First deployment (PR #5; CI run 47572264974 on `main`, all five jobs pass; Pages run 47572265085) | Live: every section renders with no errors, the four charts draw, `strategy.json` served byte-identical to the repository, `site/tests` and `package.json` not deployed (404) |
 
 ## Log
+
+**2026-12-28 — Test counts** (branch `feat/queue-study`)
+- `engineering.json` regenerated for the new C++ and Python tests of the queue-study tool; no layout change.
 
 **2026-12-26 — Robustness** (branch `feat/robustness-results`)
 - Strategy and attribution get a third window, the second out-of-sample; the timeline shows it after the research data. Strategy ends with a robustness block: keywords and the out-of-sample return by cost per side, from the new `robustness.json`.

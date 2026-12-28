@@ -115,6 +115,8 @@ struct SystemEvent {  // S
 struct StockDirectory {  // R
   Header h;
   Symbol stock;
+  char issue_classification;  // e.g. C common stock, Q exchange-traded product
+  char etp;                   // Y an exchange-traded product, N not, space unknown
 };
 struct TradingAction {  // H
   Header h;
@@ -243,7 +245,9 @@ void decode(const std::uint8_t* m, std::size_t len, Handler& handler) {
   const Header h{type, be16(m + 1), be16(m + 3), be48(m + 5)};
   switch (type) {
     case 'S': handler.on(SystemEvent{h, static_cast<char>(m[11])}); return;
-    case 'R': handler.on(StockDirectory{h, symbol_at(m + 11)}); return;
+    case 'R':
+      handler.on(StockDirectory{h, symbol_at(m + 11), static_cast<char>(m[26]), static_cast<char>(m[33])});
+      return;
     case 'H': handler.on(TradingAction{h, symbol_at(m + 11), static_cast<char>(m[19])}); return;
     case 'A':
     case 'F':
