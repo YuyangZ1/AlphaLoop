@@ -20,8 +20,6 @@ export default {
   id: "top",
   data: ["engine", "itch", "sweep"],
   render(el, { engine, itch, sweep }) {
-    // Engineering numbers only; the strategy's returns, with both
-    // out-of-sample windows, are in the strategy section below.
     const f = engine.final;
     const messages = itch.days.reduce((s, d) => s + d.messages, 0);
     const speedup = sweep.speed.python_ms_per_set / sweep.speed.kernel_ms_per_set;
@@ -38,17 +36,17 @@ export default {
         byline(),
         h("p", { class: "hero-body", text:
           "An equity strategy taken from raw market data to live orders in one closed loop. " +
-          "Every stage is built so that future data cannot reach past decisions: the out-of-sample " +
-          "slice is locked until the final test, and the matching engine is verified against a reference model." }),
+          "The out-of-sample data is locked in code until the final test, signals are tested for look-ahead, " +
+          "and the matching engine is verified against a reference model." }),
         loop,
         statTiles([
-          { label: "Matching engine throughput", value: `${num(f.mops, 1)}M`, note: `orders/s · ${num(f.mops / f.baseline_mops, 1)}× the std::map baseline` },
+          { label: "Matching engine throughput", value: `${num(f.mops, 1)}M`, note: `order operations/s · ${num(f.mops / f.baseline_mops, 1)}× the std::map baseline` },
           { label: "Matching engine p99.9 latency", value: `${f.p999} ns`, note: `from ${f.baseline_p999} ns baseline` },
           { label: "NASDAQ messages replayed", value: `${num(messages / 1e9, 1)}B`, note: `${itch.days.length} trading days · ITCH 5.0` },
           { label: "Backtest kernel speed-up", value: `${Math.round(speedup)}×`, note: same },
         ], "tiles--hero"),
         h("div", { class: "hero-links" },
-          h("a", { class: "button button--primary", href: "#strategy", text: "See the results" }),
+          h("a", { class: "button button--primary", href: "#orderbook", text: "Try the live order book" }),
           h("a", { class: "button", href: "https://github.com/YuyangZ1/AlphaLoop", text: "View source on GitHub" }),
         ),
       ),

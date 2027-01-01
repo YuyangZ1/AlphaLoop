@@ -32,7 +32,7 @@ universe/sp500_constituents_biasfree.csv
     Historical S&P 500 membership: one row per PERMNO ever in the index during
     the window, with (ticker, company_name, is_still_in_sp500, delisting_date).
 
-docs/survivorship_bias_report.md
+reports/survivorship_bias_report.md
     Human-readable summary: how many delisted names we added, what fraction of
     the universe was hidden by survivorship bias, breakdown by delisting reason.
 """
@@ -49,7 +49,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CLEAN_DIR = ROOT / "data" / "clean"
 CRSP_DIR = ROOT / "data" / "crsp"
 UNIVERSE_DIR = ROOT / "universe"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 
 def _load_massive_panel() -> pd.DataFrame:
@@ -118,7 +118,7 @@ def _fetch_missing_permnos(missing_permnos: list[int], start, end) -> pd.DataFra
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[universe] loading current Massive panel...")
     massive = _load_massive_panel()
@@ -266,17 +266,8 @@ def main() -> None:
         "- `universe/sp500_constituents_biasfree.csv` replaces the "
         "Wikipedia-current CSV as the source of truth for who was ever in the index.",
         "",
-        "## Next steps",
-        "",
-        "1. Re-run the OOS backtest on the biasfree panel and compare to the "
-        "biased run — the drop (if any) is the survivorship bias.",
-        "2. **Blocked for now**: CRSP S&P 500 membership ends 2024-12-31, before "
-        "the OOS window, so OOS eligibility cannot be checked point-in-time. "
-        "See `docs/biasfree_strategy_rerun_report.md`.",
-        "3. Unblock by extending the window back into the CRSP-covered period "
-        "(e.g. 2000–2024) or sourcing post-2024 index membership.",
     ]
-    out_report = DOCS_DIR / "survivorship_bias_report.md"
+    out_report = REPORTS_DIR / "survivorship_bias_report.md"
     out_report.write_text("\n".join(report))
     print(f"[universe] wrote {out_report}")
 

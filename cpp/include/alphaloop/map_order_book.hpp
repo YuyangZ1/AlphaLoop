@@ -16,7 +16,7 @@ namespace alphaloop {
 // Baseline limit order book with price-time priority (stage-1 design).
 //
 // Kept unchanged as the performance baseline for benchmarks and as a second
-// implementation under test. See docs/cpp/DECISIONS.md D-005 and D-008.
+// implementation under test. See docs/DESIGN.md D-005 and D-008.
 class MapOrderBook {
  public:
   // Match an incoming order against the opposite side, then rest any

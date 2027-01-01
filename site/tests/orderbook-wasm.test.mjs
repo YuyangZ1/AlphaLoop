@@ -121,7 +121,7 @@ test("the speed test runs both books on the same flow and they agree", () => {
 
 test("the speed test checksum matches the native build", () => {
   // The native Apple Clang build of the same flow (engine_bench's workload,
-  // seed 42, 50,000 timed ops) gives 640,169; recorded in docs/cpp/TESTING.md. Emscripten
+  // seed 42, 50,000 timed ops) gives 640,169; recorded in docs/TESTING.md. Emscripten
   // and Apple Clang share libc++, so the generated flow is identical. GCC's
   // libstdc++ implements the std:: distributions differently and generates a
   // different flow, so this value is not checked in the native GCC job.

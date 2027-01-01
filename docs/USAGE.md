@@ -29,7 +29,6 @@ python -m splits.split
 python -m scripts.inspect_split      # confirm no leakage
 
 # Step 4: design strategy on IS only — risk-adjusted momentum
-# (the optional low-vol filter is OFF in the reported results: --vol-filter-pct 0)
 python -m strategy.run --vol-filter-pct 0
 python -m scripts.inspect_positions  # QA the monthly positions
 
@@ -45,7 +44,7 @@ python -m scripts.bench_kernel        # pandas reference vs C++ kernel
 
 # Step 7 (optional): factor attribution, strategy vs SPY and Fama-French
 python -m scripts.attribution --fetch     # downloads factors and SPY into data/, prints the report
-python -m scripts.attribution --export    # also writes site/data/attribution.json
+python -m scripts.attribution --export    # also writes reports/attribution.json
 
 # Step 8: Alpaca paper trading
 python -m paper_trading.run           # dry-run (default, safe): latest stored backtest positions
@@ -112,7 +111,7 @@ python -m paper_trading.daily --ledger _ledger             # dry run
 python -m paper_trading.daily --ledger _ledger --execute   # what the workflow runs once enabled
 ```
 
-Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image; see [docs/SITE.md](SITE.md)):
+Build the showcase site locally, including the engine compiled to WebAssembly (uses `em++`, or the pinned Emscripten Docker image):
 
 ```bash
 python -m scripts.paper_site            # paper-trading data (from _ledger if present)
@@ -127,33 +126,32 @@ pip install -r requirements-dev.txt
 pytest
 ```
 
-## Data validation & side studies
+## Data validation & studies
 
 ```bash
 # CRSP cross-validation (requires WRDS credentials on first run)
 python -m crsp.fetch_daily            # pull CRSP daily for our tickers + window
-python -m crsp.compare_to_massive     # writes docs/crsp_validation_report.md
+python -m crsp.compare_to_massive     # writes reports/crsp_validation_report.md
 
-# Survivorship-bias audit
+# Historical S&P 500 membership
 python -m crsp.fetch_delisting        # pull historical S&P 500 + delisting info
 python -m crsp.build_universe         # merge + emit panel_long_biasfree.parquet
-python analysis/biasfree_rerun/audit_and_reproduce.py  # writes docs/biasfree_strategy_rerun_report.md
 
 # Currency PCA
 python -m currency.fetch_fx           # pull 8 FX pairs + DXY via yfinance
-python -m currency.pca_analysis       # writes docs/currency_pca_report.md
+python -m currency.pca_analysis       # writes reports/currency_pca_report.md
 
 # CRSP corporate events (dividends, splits, spin-offs) + strategy overlay
 python -m crsp.fetch_events
-python -m crsp.events_analysis        # writes docs/crsp_events_report.md
+python -m crsp.events_analysis        # writes reports/crsp_events_report.md
 
 # Alpaca pre/after-market bars + overnight-gap / post-move signals
 python -m alpaca_data.fetch_extended
-python -m alpaca_data.session_analysis  # writes docs/extended_hours_report.md
+python -m alpaca_data.session_analysis  # writes reports/extended_hours_report.md
 
-# Corporate bonds + "do bonds lead stocks?" test
+# Corporate bonds and equity returns
 python -m crsp.fetch_bonds
-python -m crsp.bonds_analysis         # writes docs/bonds_lead_stocks_report.md
+python -m crsp.bonds_analysis         # writes reports/bonds_lead_stocks_report.md
 ```
 
 ## Service layer (Flask + PostgreSQL + Redis)
@@ -194,6 +192,8 @@ strategy/       signal, portfolio construction
 backtest/       NAV engine + metrics
 paper_trading/  order planner + Alpaca client; scheduled daily run and ledger
 api/ db/ ratelimit/   service layer
-crsp/ currency/ alpaca_data/   validation & side studies
-docs/           reports
+cpp/            matching engine, NASDAQ replay, backtest kernel
+crsp/ currency/ alpaca_data/   data validation & studies
+site/           showcase site
+docs/           documentation
 ```

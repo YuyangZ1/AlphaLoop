@@ -9,7 +9,7 @@ export default {
   nav: "Architecture",
   render(el) {
     sectionHeader(el, {
-      index: "09",
+      index: "08",
       eyebrow: "Architecture",
       title: "Data, research, execution and order books",
       lede:

@@ -24,7 +24,7 @@ Method
 Output
 ------
 data/currency/pca_loadings.parquet
-docs/currency_pca_report.md
+reports/currency_pca_report.md
 """
 
 from __future__ import annotations
@@ -36,7 +36,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 FX_DIR = ROOT / "data" / "currency"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 CURRENCIES = ["EUR", "GBP", "AUD", "JPY", "CNY", "CAD", "CHF", "KRW"]
 N_COMPONENTS = 4  # how many PCs to report
@@ -268,13 +268,13 @@ def write_report(
     scores.to_parquet(FX_DIR / "pca_scores.parquet")
     loadings.to_parquet(FX_DIR / "pca_loadings.parquet")
 
-    out = DOCS_DIR / "currency_pca_report.md"
+    out = REPORTS_DIR / "currency_pca_report.md"
     out.write_text("\n".join(lines))
     print(f"[report] wrote {out}")
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     FX_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[pca] loading FX panel...")

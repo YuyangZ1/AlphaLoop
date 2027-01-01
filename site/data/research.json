@@ -1,0 +1,51 @@
+{
+ "params": {
+  "signal": "risk-adjusted momentum",
+  "lookback_months": 6,
+  "skip_months": 1,
+  "vol_filter_months": 12,
+  "top_pct": 0.2,
+  "max_weight": 0.02,
+  "rebalance": "monthly",
+  "cost_bps_per_side": 5.0
+ },
+ "split": {
+  "is_start": "2024-06-07",
+  "is_end": "2025-12-04",
+  "is_days": 375,
+  "oos_start": "2025-12-05",
+  "oos_end": "2026-06-05",
+  "oos_days": 125
+ },
+ "exposure": {
+  "model": "Fama-French 5 + momentum",
+  "days": 303,
+  "loading": 0.32,
+  "t": 10.0,
+  "r2": 0.76,
+  "windows": [
+   {
+    "start": "2025-06-30",
+    "end": "2025-12-04",
+    "loading": 0.3,
+    "t": 4.8
+   },
+   {
+    "start": "2025-12-31",
+    "end": "2026-06-05",
+    "loading": 0.38,
+    "t": 10.3
+   },
+   {
+    "start": "2026-06-30",
+    "end": "2026-10-30",
+    "loading": 0.31,
+    "t": 4.0
+   }
+  ]
+ },
+ "live_match": {
+  "month_ends": 6,
+  "matched": 6
+ }
+}

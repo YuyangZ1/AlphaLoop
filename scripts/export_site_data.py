@@ -1,32 +1,24 @@
 """
 Export the data files behind the showcase site (site/data/*.json).
 
-    python -m scripts.export_site_data              # all five files
+    python -m scripts.export_site_data              # every site file
     python -m scripts.export_site_data --only engine
 
-robustness.json   Significance and cost sensitivity of every backtest window
-                  (docs/ROBUSTNESS.md). Needs the same local outputs.
-strategy.json     Backtest results: daily NAV and drawdown of the strategy and
-                  the equal-weight benchmark, metrics, and the holdings at each
-                  rebalance. Needs the local research outputs (data/clean,
-                  data/strategy), which are not in the repository, so the
-                  generated file is committed.
 engine.json       Matching-engine benchmark history, parsed from
                   docs/cpp/BENCHMARKS.md. CI regenerates it and fails if the
                   committed file is stale.
 itch.json         A full NASDAQ ITCH day: books-alone timings and latency from
-                  docs/cpp/BENCHMARKS.md, the queue audit and book comparison
-                  from D-021, the default window from D-022; one row per day
-                  of the twenty-day run (D-023). Whole-day
+                  docs/cpp/BENCHMARKS.md, with the queue audit, the book
+                  comparison and one row per day of the twenty-day run. Whole-day
                   aggregates only (`check_itch_payload`); checked like
                   engine.json.
 engineering.json  Test counts and mutation-testing scores. Counts come from
                   pytest and the GoogleTest binary; scores from docs.
 
-The site is public, so strategy.json carries derived results only: NAV,
-drawdown, metrics, tickers and portfolio weights. No price, volume or any
-per-ticker market data is written. `check_strategy_payload` enforces this and
-runs on every export and in the tests.
+`--only strategy` and `--only robustness` write backtest reports to reports/,
+which stays local. They need the local research outputs (data/clean,
+data/strategy) and carry derived results only: no price, volume or per-ticker
+market data (`check_strategy_payload`).
 """
 
 from __future__ import annotations
@@ -46,13 +38,13 @@ if __package__ in (None, ""):
     # not scripts/attribution.py next to this file.
     sys.path.insert(0, str(ROOT))
 SITE_DATA = ROOT / "site" / "data"
+REPORTS = ROOT / "reports"          # local, git-ignored
 STRAT_DIR = ROOT / "data" / "strategy"
 BENCHMARKS_MD = ROOT / "docs" / "cpp" / "BENCHMARKS.md"
-PY_TESTING_MD = ROOT / "docs" / "TESTING.md"
-CPP_TESTING_MD = ROOT / "docs" / "cpp" / "TESTING.md"
+TESTING_MD = ROOT / "docs" / "TESTING.md"
 GTEST_BIN = ROOT / "cpp" / "build" / "engine_tests"
-PY_MUTATION_RUN = "Run 1"          # research and execution pipeline
-CPP_MUTATION_RUN = "Run 3"         # optimized OrderBook
+PY_MUTATION_RUN = "Research and execution pipeline"
+CPP_MUTATION_RUN = "Optimized `OrderBook`"
 
 NAV_DECIMALS = 5
 WEIGHT_DECIMALS = 5
@@ -107,7 +99,7 @@ def build_strategy() -> dict:
         # The OOS result is final (run once); reading it here changes nothing.
         "oos": ("Out-of-sample", lambda: load_out_of_sample(acknowledge_lock=True)),
     }
-    # The second out-of-sample window (docs/ROBUSTNESS.md, R-001), once it has run.
+    # The second out-of-sample window, once it has run.
     second = (STRAT_DIR / "backtest_oos2.parquet").exists()
     if second:
         from splits.forward import load_second_window, window
@@ -226,7 +218,7 @@ def check_strategy_payload(payload: dict) -> None:
 
 
 # --------------------------------------------------------------------------
-# Robustness (docs/ROBUSTNESS.md)
+# Robustness
 # --------------------------------------------------------------------------
 
 ROBUSTNESS_COSTS = [0, 5, 10, 20, 30, 50]      # bps per side
@@ -243,7 +235,7 @@ FACTOR_DIR = ROOT / "data" / "factors"
 
 
 def build_robustness() -> dict:
-    """Significance (R-002) and cost sensitivity (R-003) of every window."""
+    """Significance and cost sensitivity of every window."""
     import pandas as pd
 
     from attribution.factors import load_factors
@@ -434,8 +426,6 @@ def build_engine() -> dict:
 # Real exchange data (NASDAQ ITCH)
 # --------------------------------------------------------------------------
 
-DECISIONS_MD = ROOT / "docs" / "cpp" / "DECISIONS.md"
-
 # Every key itch.json may contain. The raw feed is kept local (D-017); the
 # site carries whole-day aggregates only, nothing per instrument or per order.
 ITCH_KEYS = {"day", "messages", "instruments", "peak_orders", "default_window",
@@ -469,7 +459,6 @@ def _between(text: str, start: str, end: str) -> str:
 
 def build_itch() -> dict:
     bench = _between(BENCHMARKS_MD.read_text(), "## On the real day (NASDAQ ITCH)", "\n## ")
-    decisions = DECISIONS_MD.read_text()
 
     m = re.search(r"([\d,]+)\s+book messages that the replay \(D-020\) applies across\s+([\d,]+)\s+"
                   r"instruments, with up to\s+([\d,]+)\s+orders", bench)
@@ -478,7 +467,7 @@ def build_itch() -> dict:
     messages, instruments, peak = (_int(g) for g in m.groups())
 
     books = []
-    for c in _table_rows(_between(bench, "**Session 1", "**Session 2"), "| `"):
+    for c in _table_rows(_between(bench, "**Price-level window", "**Latency per message"), "| `"):
         name = c[0].strip("`")
         books.append({
             "book": name,
@@ -490,7 +479,7 @@ def build_itch() -> dict:
     if [b["book"] for b in books].count("MapOrderBook") != 1 or len(books) < 3:
         raise ValueError("BENCHMARKS.md: session 1 table not found")
 
-    lat = _between(bench, "**Latency per message (ns).**", "**What the latency says.**")
+    lat = _between(bench, "**Latency per message (ns)**", "### Queue audit")
     head = _table_rows(lat, "| Message")
     if len(head) != 1:
         raise ValueError("BENCHMARKS.md: latency table header not found")
@@ -505,21 +494,21 @@ def build_itch() -> dict:
     if len(rows) != 6 or any(len(v) != 4 for r in rows for v in r["values"]):
         raise ValueError("BENCHMARKS.md: latency table rows not as expected")
 
-    d021 = _between(decisions, "## D-021", "## D-022")
+    audit = bench[bench.index("### Queue audit"):]
     queue = []
-    for c in _table_rows(d021, "| "):
+    for c in _table_rows(audit, "| "):
         if c[0] in ("Before market hours", "Market hours", "After hours"):
             queue.append({"session": c[0], "executions": _int(c[1]),
                           "first_pct": float(c[2].rstrip("%")), "behind": _int(c[3]), "below": _int(c[4])})
     if len(queue) != 3:
-        raise ValueError("DECISIONS.md: D-021 results table not found")
-    chk = re.search(r"(\d+) checkpoints, ([\d,]+) book comparisons,\s+no difference", d021)
+        raise ValueError("BENCHMARKS.md: queue audit table not found")
+    chk = re.search(r"(\d+) checkpoints, ([\d,]+) book comparisons,\s+no difference", audit)
     if not chk:
-        raise ValueError("DECISIONS.md: D-021 book comparison not found")
+        raise ValueError("BENCHMARKS.md: queue audit book comparison not found")
 
-    window = re.search(r"## D-022 · The window size, chosen on the real day: ([\d,]+) levels", decisions)
+    window = re.search(r"default window is \*\*([\d,]+) levels\*\*", bench)
     if not window:
-        raise ValueError("DECISIONS.md: D-022 not found")
+        raise ValueError("BENCHMARKS.md: default window not found")
 
     days = []
     for c in _table_rows(_between(BENCHMARKS_MD.read_text(), "## Across twenty NASDAQ days", "\n## "), "| 20"):
@@ -594,10 +583,8 @@ def check_itch_payload(payload: dict) -> None:
 # --------------------------------------------------------------------------
 
 def _mutation_score(path: Path, run: str) -> list[int]:
-    """'Score: X/Y' of one mutation run in a testing record, e.g. run="Run 3"."""
-    text = path.read_text()
-    start = text.find(f"**{run} —")
-    m = re.search(r"\*\*Score: (\d+)/(\d+)", text[start:]) if start >= 0 else None
+    """'X/Y' caught, from the row of the mutation table in docs/TESTING.md."""
+    m = re.search(rf"^\| {re.escape(run)} \| (\d+)/(\d+) \|", path.read_text(), re.M)
     if not m:
         raise ValueError(f"{path}: no mutation score found for {run}")
     return [int(m.group(1)), int(m.group(2))]
@@ -627,8 +614,8 @@ def build_engineering(gtest_bin: Path) -> dict:
         "cpp_tests": _gtest_count(gtest_bin),
         "mutation": {
             # The runs that cover the pipeline and the optimized engine.
-            "python": _mutation_score(PY_TESTING_MD, PY_MUTATION_RUN),
-            "cpp": _mutation_score(CPP_TESTING_MD, CPP_MUTATION_RUN),
+            "python": _mutation_score(TESTING_MD, PY_MUTATION_RUN),
+            "cpp": _mutation_score(TESTING_MD, CPP_MUTATION_RUN),
         },
     }
 
@@ -641,8 +628,9 @@ def _checked(payload: dict, check) -> dict:
 
 
 def write_json(name: str, payload: dict) -> Path:
-    SITE_DATA.mkdir(parents=True, exist_ok=True)
-    path = SITE_DATA / name
+    folder = REPORTS if name in ("strategy.json", "robustness.json") else SITE_DATA
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / name
     path.write_text(json.dumps(payload, indent=1, ensure_ascii=False) + "\n")
     return path
 
@@ -652,7 +640,7 @@ def main() -> None:
     parser.add_argument("--only", choices=["strategy", "robustness", "engine", "itch", "engineering"], action="append")
     parser.add_argument("--gtest-bin", type=Path, default=GTEST_BIN)
     args = parser.parse_args()
-    targets = args.only or ["strategy", "robustness", "engine", "itch", "engineering"]
+    targets = args.only or ["engine", "itch", "engineering"]
 
     builders = {
         "strategy": build_strategy,

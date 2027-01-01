@@ -1,6 +1,6 @@
 """
 The second out-of-sample test: the frozen strategy on data that did not exist
-when it was frozen (splits/forward.py, docs/ROBUSTNESS.md R-001).
+when it was frozen (splits/forward.py).
 
     python -m scripts.second_oos --fetch       # Massive bars into data/forward/raw/
     python -m scripts.second_oos --build       # clean, set the window

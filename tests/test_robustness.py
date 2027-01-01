@@ -1,5 +1,5 @@
 """
-Robustness statistics (docs/ROBUSTNESS.md): Sharpe precision, deflated
+Robustness statistics: Sharpe precision, deflated
 Sharpe, minimum track record, bootstrap, and cost sensitivity.
 
 Formulas are checked against values worked out by hand and against

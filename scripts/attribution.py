@@ -4,7 +4,7 @@ broken down by the Fama-French five factors plus momentum.
 
     python -m scripts.attribution --fetch      # download factors and SPY into data/
     python -m scripts.attribution              # print the report
-    python -m scripts.attribution --export     # also write site/data/attribution.json
+    python -m scripts.attribution --export     # also write reports/attribution.json
 
 Inputs, all local and not committed:
     data/strategy/backtest_{is,oos}.parquet   the frozen backtests (daily NAV)
@@ -13,7 +13,7 @@ Inputs, all local and not committed:
     data/benchmark/spy_dividends.parquet      SPY cash dividends by ex-date (Massive)
 
 SPY's return includes its dividends. The strategy's does not: the price panel
-is split-adjusted only (docs/ATTRIBUTION.md, A-002), so the comparison and the
+is split-adjusted only, so the comparison and the
 alphas below lean against the strategy by about its holdings' dividend yield.
 
 The export writes derived results only: SPY as a growth-of-1 series, return
@@ -37,10 +37,10 @@ ROOT = Path(__file__).resolve().parent.parent
 STRAT_DIR = ROOT / "data" / "strategy"
 FACTOR_DIR = ROOT / "data" / "factors"
 BENCH_DIR = ROOT / "data" / "benchmark"
-SITE_FILE = ROOT / "site" / "data" / "attribution.json"
+REPORT_FILE = ROOT / "reports" / "attribution.json"   # local, git-ignored
 
 WINDOWS = {"is": "In-sample", "oos": "Out-of-sample"}
-# The second out-of-sample window (docs/ROBUSTNESS.md, R-001), once it has run.
+# The second out-of-sample window, once it has run.
 if (STRAT_DIR / "backtest_oos2.parquet").exists():
     WINDOWS["oos2"] = "Second out-of-sample"
 SPY_FETCH_START = "2025-01-01"   # Massive's free tier serves the last two years
@@ -379,7 +379,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--fetch", action="store_true", help="download factors and SPY first")
     ap.add_argument("--fetch-end", default="2026-11-30", help="last day of SPY data to fetch")
-    ap.add_argument("--export", action="store_true", help=f"write {SITE_FILE.relative_to(ROOT)}")
+    ap.add_argument("--export", action="store_true", help=f"write {REPORT_FILE.relative_to(ROOT)}")
     args = ap.parse_args()
 
     if args.fetch:
@@ -388,8 +388,9 @@ def main() -> None:
     print_report(res)
     if args.export:
         payload = build_payload(res)
-        SITE_FILE.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
-        print(f"\nwrote {SITE_FILE.relative_to(ROOT)}", file=sys.stderr)
+        REPORT_FILE.parent.mkdir(exist_ok=True)
+        REPORT_FILE.write_text(json.dumps(payload, separators=(",", ":")) + "\n")
+        print(f"\nwrote {REPORT_FILE.relative_to(ROOT)}", file=sys.stderr)
 
 
 if __name__ == "__main__":

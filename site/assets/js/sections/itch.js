@@ -1,7 +1,7 @@
 // Real exchange data: NASDAQ TotalView-ITCH days replayed through the
 // engine's books, twenty days (D-023), one in detail, and one on several
 // cores (D-025). Data: data/itch.json,
-// parsed from docs/cpp/BENCHMARKS.md and docs/cpp/DECISIONS.md (D-021, D-022).
+// parsed from docs/cpp/BENCHMARKS.md.
 // Whole-day aggregates only.
 
 import { h, barChart, dotStrip } from "../lib/chart.js";
@@ -44,7 +44,7 @@ export default {
     const most = days.reduce((a, d) => (d.messages > a.messages ? d : a));
 
     sectionHeader(el, {
-      index: "06",
+      index: "05",
       eyebrow: "Real exchange data",
       title: `${days.length} NASDAQ trading days, rebuilt order by order`,
       lede:
@@ -80,8 +80,8 @@ export default {
       tableCaption: "Show values",
     });
     strip.append(h("p", { class: "card-note", text:
-      "Books alone, median of three alternating runs per book and day. The recent days carry more instruments and " +
-      "resting orders, and gain a little less." }));
+      "Books alone, median of three alternating runs per book and day. The recent days carry up to " +
+      "947M messages and 5.5M resting orders." }));
     const cores = itch.cores.books_alone;
     const four = cores.find((c) => c.threads === 4);
     const multi = card("On several cores, books split by instrument");
@@ -168,8 +168,7 @@ export default {
         ] }))),
       h("p", { class: "card-note", text:
         "Before each execution the rebuilt book says where the executed order stands. Under price-time priority it " +
-        "is always the first at its side's best price. Most of the exceptions were filled in the same match and " +
-        "reported after the orders behind them. Executions at a stated price, mostly the opening and closing " +
+        "is always the first at its side's best price. Executions at a stated price, mostly the opening and closing " +
         "crosses, do not fill in queue order and are counted apart." }));
 
     el.append(more("every day, 30 January 2019 in detail, method", [

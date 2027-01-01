@@ -27,7 +27,7 @@ Output
 ------
 data/bonds/issuer_monthly.parquet   : long panel of (permno, month, bond_ret)
 data/bonds/bond_vs_stock.parquet    : merged panel with both returns
-docs/bonds_lead_stocks_report.md    : the lead-lag test results
+reports/bonds_lead_stocks_report.md    : the lead-lag test results
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 BONDS_DIR = ROOT / "data" / "bonds"
 CLEAN_DIR = ROOT / "data" / "clean"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 
 def _load_link() -> pd.DataFrame:
@@ -306,72 +306,28 @@ def write_report(
         )
     elif diff < -0.02:
         verdict = (
-            f"**Does not support the hypothesis in this window** — "
-            f"stocks appear to lead bonds by {-diff:+.3f}. Possible "
-            "reasons: (a) this 2-year window is dominated by macro "
-            "shocks that hit both markets simultaneously; (b) monthly "
-            "frequency is too coarse to see intraday informational "
-            "leadership; (c) large-cap S&P 500 stocks are highly liquid "
-            "and information-efficient, so the equity market may price "
-            "in fundamentals as fast as the bond market."
+            f"Stock returns lead bond returns by {-diff:+.3f} in this window."
         )
     else:
         verdict = (
-            f"**Inconclusive** — bond-leads-stock ρ = "
-            f"{stats['pooled']['bond_leads_stock']:+.3f} vs stock-leads-"
-            f"bond ρ = {stats['pooled']['stock_leads_bond']:+.3f}, "
-            f"difference {diff:+.3f}. At monthly frequency on 2 years of "
-            "S&P 500 data, we cannot distinguish either direction. To "
-            "actually test the hypothesis rigorously we'd "
-            "need (a) DAILY bond returns from TRACE, (b) a longer window "
-            "covering credit stress episodes (2008, 2020), (c) sample "
-            "restricted to distressed issuers where informational "
-            "asymmetry is largest."
+            f"No clear lead in either direction: difference {diff:+.3f}."
         )
     lines += [
         verdict,
         "",
-        "## Caveats",
+        "## Method notes",
         "",
-        "- **Monthly frequency dilutes any lead-lag**. The original bond-"
-        "leads-stock findings (Kwan 1996) used daily returns. At monthly "
-        "granularity, any 1-3 day lead by bonds gets averaged out.",
-        "- **S&P 500 is a hostile sample for this hypothesis**. Large-cap "
-        "US equities are among the most liquid and information-efficient "
-        "markets on Earth; bond informational leadership is more likely "
-        "in mid-cap / distressed names.",
-        "- **Selection**: we only test issuers that both (a) are in the "
-        "historical S&P 500 and (b) have ≥1 corporate bond outstanding "
-        "with clean TRACE data. That's ~half the S&P 500, biased toward "
-        "larger firms with deep debt-capital-markets presence.",
-        "- **Return definition matters**: `bondret` uses month-end price "
-        "changes; stock returns are calendar-month resampled from adjusted "
-        "daily closes. The month-end alignment is imperfect — bonds trade "
-        "less frequently, so bondret's month-end might use a stale price.",
-        "",
-        "## How this fits the wider project",
-        "",
-        "The 3 raw data files in `data/bonds/` are the ingredients for any "
-        "future bond-based signal:",
-        "",
-        "1. **Credit spread widening as a distress signal** — combine bond "
-        "yield changes with equity momentum to filter out names where the "
-        "credit market is flashing red.",
-        "2. **Post-earnings drift with bond confirmation** — take equity "
-        "picks that had a positive earnings surprise AND positive bond "
-        "return; the joint signal is typically more reliable.",
-        "3. **Cross-asset momentum** — Fang, Kong, Wu (2018) show a factor "
-        "that trades equities based on their issuers' bond return. Data is "
-        "now here to reproduce that.",
+        "- Monthly returns: `bondret` month-end prices against calendar-month stock returns.",
+        "- Sample: S&P 500 issuers with at least one corporate bond and clean TRACE data.",
     ]
 
-    out = DOCS_DIR / "bonds_lead_stocks_report.md"
+    out = REPORTS_DIR / "bonds_lead_stocks_report.md"
     out.write_text("\n".join(lines))
     print(f"[report] wrote {out}")
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[bonds] loading link + returns + issues...")
     link = _load_link()

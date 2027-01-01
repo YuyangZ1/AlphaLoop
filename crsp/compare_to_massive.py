@@ -16,7 +16,7 @@ Output
 1. Console table (headline diff numbers).
 2. data/crsp/comparison.parquet — long-format diff at (ticker, date, field)
    for follow-up drill-down.
-3. docs/crsp_validation_report.md — human-readable summary report.
+3. reports/crsp_validation_report.md — human-readable summary report.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 CLEAN_DIR = ROOT / "data" / "clean"
 CRSP_DIR = ROOT / "data" / "crsp"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 # Fields to compare. CRSP has adjusted vs unadjusted; we always use the
 # adjusted forms (matches our Massive `adjusted=true` setting).
@@ -194,7 +194,7 @@ def _write_report(
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[compare] loading Massive panel...")
     massive = _load_massive()
@@ -257,7 +257,7 @@ def main() -> None:
     long_diff.to_parquet(out_parquet, index=False)
     print(f"\n[compare] wrote {out_parquet}  ({len(long_diff):,} rows)")
 
-    _write_report(metrics, coverage, worst, DOCS_DIR / "crsp_validation_report.md")
+    _write_report(metrics, coverage, worst, REPORTS_DIR / "crsp_validation_report.md")
 
 
 if __name__ == "__main__":
