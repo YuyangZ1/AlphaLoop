@@ -1,0 +1,2192 @@
+{
+  "rebalance_date": "2026-12-31",
+  "session": "2026-12-31",
+  "run_at": "2027-01-01T03:14:46.815288+00:00",
+  "mode": "executed",
+  "params": {
+    "lookback_months": 6,
+    "skip_months": 1,
+    "vol_filter_months": 12,
+    "top_pct": 0.2,
+    "vol_filter_pct": 0.0,
+    "max_weight": 0.02,
+    "min_universe_size": 50
+  },
+  "data": {
+    "source": "Alpaca daily bars, SIP feed, split-adjusted",
+    "panel_start": "2025-01-03",
+    "panel_end": "2026-12-31",
+    "tickers_requested": 503,
+    "tickers_with_bars": 503,
+    "tickers_after_cleaning": 499,
+    "dropped": {
+      "BNY": [
+        "known-bad"
+      ],
+      "PSKY": [
+        "coverage=0.71",
+        "max_gap=147d",
+        "zero_vol=0.42"
+      ],
+      "Q": [
+        "coverage=0.58",
+        "max_gap=208d",
+        "zero_vol=0.42"
+      ],
+      "SATS": [
+        "coverage=0.10",
+        "max_gap=449d",
+        "zero_vol=0.90"
+      ]
+    },
+    "no_trade_on_date": [
+      "AES",
+      "AVB",
+      "EA",
+      "EQR",
+      "KVUE",
+      "TECH",
+      "WBD"
+    ]
+  },
+  "targets": [
+    {
+      "ticker": "CRL",
+      "weight": 0.010101010101010102,
+      "signal": 2.0733388444228047
+    },
+    {
+      "ticker": "BDX",
+      "weight": 0.010101010101010102,
+      "signal": 1.802846573795722
+    },
+    {
+      "ticker": "REGN",
+      "weight": 0.010101010101010102,
+      "signal": 1.7526903433299235
+    },
+    {
+      "ticker": "VLTO",
+      "weight": 0.010101010101010102,
+      "signal": 1.7321631774437494
+    },
+    {
+      "ticker": "MA",
+      "weight": 0.010101010101010102,
+      "signal": 1.707682491517732
+    },
+    {
+      "ticker": "LH",
+      "weight": 0.010101010101010102,
+      "signal": 1.7064298087398835
+    },
+    {
+      "ticker": "MTD",
+      "weight": 0.010101010101010102,
+      "signal": 1.6666274159030994
+    },
+    {
+      "ticker": "MRNA",
+      "weight": 0.010101010101010102,
+      "signal": 1.5886631393352837
+    },
+    {
+      "ticker": "V",
+      "weight": 0.010101010101010102,
+      "signal": 1.5600952465491613
+    },
+    {
+      "ticker": "TRV",
+      "weight": 0.010101010101010102,
+      "signal": 1.537768832991083
+    },
+    {
+      "ticker": "DGX",
+      "weight": 0.010101010101010102,
+      "signal": 1.5117489840881873
+    },
+    {
+      "ticker": "CAH",
+      "weight": 0.010101010101010102,
+      "signal": 1.4379977907566837
+    },
+    {
+      "ticker": "BRK.B",
+      "weight": 0.010101010101010102,
+      "signal": 1.4337477174434743
+    },
+    {
+      "ticker": "ALLE",
+      "weight": 0.010101010101010102,
+      "signal": 1.4327796007874274
+    },
+    {
+      "ticker": "EG",
+      "weight": 0.010101010101010102,
+      "signal": 1.4168157327834063
+    },
+    {
+      "ticker": "MCK",
+      "weight": 0.010101010101010102,
+      "signal": 1.3958553088845311
+    },
+    {
+      "ticker": "MSI",
+      "weight": 0.010101010101010102,
+      "signal": 1.379492714713843
+    },
+    {
+      "ticker": "TMO",
+      "weight": 0.010101010101010102,
+      "signal": 1.3466732257432532
+    },
+    {
+      "ticker": "AMGN",
+      "weight": 0.010101010101010102,
+      "signal": 1.3390076575552923
+    },
+    {
+      "ticker": "ROP",
+      "weight": 0.010101010101010102,
+      "signal": 1.3238864778568167
+    },
+    {
+      "ticker": "AIZ",
+      "weight": 0.010101010101010102,
+      "signal": 1.3207255496319679
+    },
+    {
+      "ticker": "ADP",
+      "weight": 0.010101010101010102,
+      "signal": 1.293256027706559
+    },
+    {
+      "ticker": "GILD",
+      "weight": 0.010101010101010102,
+      "signal": 1.2820767237288953
+    },
+    {
+      "ticker": "RVTY",
+      "weight": 0.010101010101010102,
+      "signal": 1.2807396331343546
+    },
+    {
+      "ticker": "WTW",
+      "weight": 0.010101010101010102,
+      "signal": 1.2707936614749356
+    },
+    {
+      "ticker": "ABBV",
+      "weight": 0.010101010101010102,
+      "signal": 1.2501847868333134
+    },
+    {
+      "ticker": "EXPD",
+      "weight": 0.010101010101010102,
+      "signal": 1.2101591519837074
+    },
+    {
+      "ticker": "TGT",
+      "weight": 0.010101010101010102,
+      "signal": 1.2053800693067513
+    },
+    {
+      "ticker": "MRSH",
+      "weight": 0.010101010101010102,
+      "signal": 1.1653463364864687
+    },
+    {
+      "ticker": "DIS",
+      "weight": 0.010101010101010102,
+      "signal": 1.1312694641847578
+    },
+    {
+      "ticker": "COR",
+      "weight": 0.010101010101010102,
+      "signal": 1.1304257342620372
+    },
+    {
+      "ticker": "BBY",
+      "weight": 0.010101010101010102,
+      "signal": 1.1140511918437044
+    },
+    {
+      "ticker": "PSX",
+      "weight": 0.010101010101010102,
+      "signal": 1.1137266266047403
+    },
+    {
+      "ticker": "MPC",
+      "weight": 0.010101010101010102,
+      "signal": 1.111205245870443
+    },
+    {
+      "ticker": "A",
+      "weight": 0.010101010101010102,
+      "signal": 1.1049924632299053
+    },
+    {
+      "ticker": "CTAS",
+      "weight": 0.010101010101010102,
+      "signal": 1.096459817793356
+    },
+    {
+      "ticker": "IQV",
+      "weight": 0.010101010101010102,
+      "signal": 1.0814141794493317
+    },
+    {
+      "ticker": "AJG",
+      "weight": 0.010101010101010102,
+      "signal": 1.0806559676390868
+    },
+    {
+      "ticker": "SWK",
+      "weight": 0.010101010101010102,
+      "signal": 1.0614224989110932
+    },
+    {
+      "ticker": "RSG",
+      "weight": 0.010101010101010102,
+      "signal": 1.0579777024297656
+    },
+    {
+      "ticker": "PG",
+      "weight": 0.010101010101010102,
+      "signal": 1.053274430348178
+    },
+    {
+      "ticker": "VEEV",
+      "weight": 0.010101010101010102,
+      "signal": 1.0522671532714718
+    },
+    {
+      "ticker": "CME",
+      "weight": 0.010101010101010102,
+      "signal": 1.049889118968507
+    },
+    {
+      "ticker": "BIIB",
+      "weight": 0.010101010101010102,
+      "signal": 1.0108368294539107
+    },
+    {
+      "ticker": "WELL",
+      "weight": 0.010101010101010102,
+      "signal": 1.004026974805066
+    },
+    {
+      "ticker": "GEHC",
+      "weight": 0.010101010101010102,
+      "signal": 0.9982918495172317
+    },
+    {
+      "ticker": "HAS",
+      "weight": 0.010101010101010102,
+      "signal": 0.9965284054664034
+    },
+    {
+      "ticker": "EPAM",
+      "weight": 0.010101010101010102,
+      "signal": 0.9670499295769878
+    },
+    {
+      "ticker": "ICE",
+      "weight": 0.010101010101010102,
+      "signal": 0.9638060201957975
+    },
+    {
+      "ticker": "BAX",
+      "weight": 0.010101010101010102,
+      "signal": 0.961978900444308
+    },
+    {
+      "ticker": "AWK",
+      "weight": 0.010101010101010102,
+      "signal": 0.9543820043589684
+    },
+    {
+      "ticker": "EL",
+      "weight": 0.010101010101010102,
+      "signal": 0.947361177169877
+    },
+    {
+      "ticker": "ECL",
+      "weight": 0.010101010101010102,
+      "signal": 0.9286675306408365
+    },
+    {
+      "ticker": "MET",
+      "weight": 0.010101010101010102,
+      "signal": 0.9261375238178823
+    },
+    {
+      "ticker": "KO",
+      "weight": 0.010101010101010102,
+      "signal": 0.9240979672928336
+    },
+    {
+      "ticker": "ACGL",
+      "weight": 0.010101010101010102,
+      "signal": 0.923191647748073
+    },
+    {
+      "ticker": "LLY",
+      "weight": 0.010101010101010102,
+      "signal": 0.9228970039367113
+    },
+    {
+      "ticker": "WAT",
+      "weight": 0.010101010101010102,
+      "signal": 0.9225986020741167
+    },
+    {
+      "ticker": "CB",
+      "weight": 0.010101010101010102,
+      "signal": 0.9197870017420733
+    },
+    {
+      "ticker": "NDAQ",
+      "weight": 0.010101010101010102,
+      "signal": 0.9180042200903088
+    },
+    {
+      "ticker": "ULTA",
+      "weight": 0.010101010101010102,
+      "signal": 0.9171826124879958
+    },
+    {
+      "ticker": "CPAY",
+      "weight": 0.010101010101010102,
+      "signal": 0.8930671729490836
+    },
+    {
+      "ticker": "VLO",
+      "weight": 0.010101010101010102,
+      "signal": 0.8929283770352576
+    },
+    {
+      "ticker": "MDT",
+      "weight": 0.010101010101010102,
+      "signal": 0.8912233802188947
+    },
+    {
+      "ticker": "MMM",
+      "weight": 0.010101010101010102,
+      "signal": 0.888462417440661
+    },
+    {
+      "ticker": "SJM",
+      "weight": 0.010101010101010102,
+      "signal": 0.8857532690303009
+    },
+    {
+      "ticker": "TSCO",
+      "weight": 0.010101010101010102,
+      "signal": 0.8706068230833559
+    },
+    {
+      "ticker": "BALL",
+      "weight": 0.010101010101010102,
+      "signal": 0.8639293766010934
+    },
+    {
+      "ticker": "FAST",
+      "weight": 0.010101010101010102,
+      "signal": 0.8551711626510714
+    },
+    {
+      "ticker": "CINF",
+      "weight": 0.010101010101010102,
+      "signal": 0.8525018424555059
+    },
+    {
+      "ticker": "WRB",
+      "weight": 0.010101010101010102,
+      "signal": 0.8460094946793777
+    },
+    {
+      "ticker": "BRO",
+      "weight": 0.010101010101010102,
+      "signal": 0.8432323455274341
+    },
+    {
+      "ticker": "RMD",
+      "weight": 0.010101010101010102,
+      "signal": 0.8411329449319589
+    },
+    {
+      "ticker": "JKHY",
+      "weight": 0.010101010101010102,
+      "signal": 0.8401908383096809
+    },
+    {
+      "ticker": "ALL",
+      "weight": 0.010101010101010102,
+      "signal": 0.8401319222753562
+    },
+    {
+      "ticker": "VTRS",
+      "weight": 0.010101010101010102,
+      "signal": 0.8373486928120959
+    },
+    {
+      "ticker": "ABNB",
+      "weight": 0.010101010101010102,
+      "signal": 0.8265618709478515
+    },
+    {
+      "ticker": "DHR",
+      "weight": 0.010101010101010102,
+      "signal": 0.81042331242173
+    },
+    {
+      "ticker": "PYPL",
+      "weight": 0.010101010101010102,
+      "signal": 0.7960864590155008
+    },
+    {
+      "ticker": "STE",
+      "weight": 0.010101010101010102,
+      "signal": 0.7909260111214438
+    },
+    {
+      "ticker": "DRI",
+      "weight": 0.010101010101010102,
+      "signal": 0.788289606535434
+    },
+    {
+      "ticker": "CBOE",
+      "weight": 0.010101010101010102,
+      "signal": 0.7874404054606479
+    },
+    {
+      "ticker": "INCY",
+      "weight": 0.010101010101010102,
+      "signal": 0.7814750069969019
+    },
+    {
+      "ticker": "TYL",
+      "weight": 0.010101010101010102,
+      "signal": 0.7665931279860672
+    },
+    {
+      "ticker": "PRU",
+      "weight": 0.010101010101010102,
+      "signal": 0.7656047550756402
+    },
+    {
+      "ticker": "JNJ",
+      "weight": 0.010101010101010102,
+      "signal": 0.7632842688249797
+    },
+    {
+      "ticker": "EW",
+      "weight": 0.010101010101010102,
+      "signal": 0.7613437825251395
+    },
+    {
+      "ticker": "J",
+      "weight": 0.010101010101010102,
+      "signal": 0.7555019093116406
+    },
+    {
+      "ticker": "GPC",
+      "weight": 0.010101010101010102,
+      "signal": 0.7440308880311074
+    },
+    {
+      "ticker": "ED",
+      "weight": 0.010101010101010102,
+      "signal": 0.7375081143683541
+    },
+    {
+      "ticker": "AVY",
+      "weight": 0.010101010101010102,
+      "signal": 0.7364990613638319
+    },
+    {
+      "ticker": "ERIE",
+      "weight": 0.010101010101010102,
+      "signal": 0.7317221785776856
+    },
+    {
+      "ticker": "VRTX",
+      "weight": 0.010101010101010102,
+      "signal": 0.7271048143550871
+    },
+    {
+      "ticker": "HCA",
+      "weight": 0.010101010101010102,
+      "signal": 0.7267027365975957
+    },
+    {
+      "ticker": "SPG",
+      "weight": 0.010101010101010102,
+      "signal": 0.7260718475830884
+    },
+    {
+      "ticker": "WST",
+      "weight": 0.010101010101010102,
+      "signal": 0.7233068747207477
+    },
+    {
+      "ticker": "DG",
+      "weight": 0.010101010101010102,
+      "signal": 0.7163711313242701
+    },
+    {
+      "ticker": "DLTR",
+      "weight": 0.010101010101010102,
+      "signal": 0.7079207739491701
+    },
+    {
+      "ticker": "ZBH",
+      "weight": 0.010101010101010102,
+      "signal": 0.704624504791051
+    }
+  ],
+  "account_before": {
+    "equity": 93250.85,
+    "cash": 1903.55,
+    "positions": 97
+  },
+  "not_tradable": [],
+  "held_not_tradable": [],
+  "unpriced": [],
+  "orders": [
+    {
+      "ticker": "AAPL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -919.64,
+      "last_price": 336.95,
+      "qty": 2.726228676,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "8f7745f2-e336-4762-a879-263fd64a79b3",
+      "error": null
+    },
+    {
+      "ticker": "ABBV",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -14.01,
+      "last_price": 290.81,
+      "qty": 0.0482,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "6f8ae03e-0183-4d34-85dd-9689c7f58922",
+      "error": null
+    },
+    {
+      "ticker": "AMCR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -853.03,
+      "last_price": 40.1,
+      "qty": 21.272663308,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "6d6b3f1c-cf45-4642-86b1-68d3ec771a86",
+      "error": null
+    },
+    {
+      "ticker": "AMD",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1035.4,
+      "last_price": 466.25,
+      "qty": 2.220119225,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "61ba17cd-5309-4008-b433-6dc4659e179e",
+      "error": null
+    },
+    {
+      "ticker": "BIIB",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -35.43,
+      "last_price": 302.32,
+      "qty": 0.1172,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "d33fbacb-9f7a-4546-9dab-a9edeed6ce02",
+      "error": null
+    },
+    {
+      "ticker": "BRK.B",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -24.65,
+      "last_price": 586.97,
+      "qty": 0.042,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "656a8fd7-ee34-42c8-a227-00f357674867",
+      "error": null
+    },
+    {
+      "ticker": "CAH",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -55.37,
+      "last_price": 280.86,
+      "qty": 0.1972,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "3a804987-7c1b-4497-b5d0-27ed3ffde3f5",
+      "error": null
+    },
+    {
+      "ticker": "CNC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -976.88,
+      "last_price": 64.35,
+      "qty": 15.18305218,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "237014a5-65d4-4c0f-8d5e-92c2e45fe9a3",
+      "error": null
+    },
+    {
+      "ticker": "CPAY",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -3.74,
+      "last_price": 462.15,
+      "qty": 0.0081,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "47aa5ef0-9727-4704-98e9-e57505eb1ff6",
+      "error": null
+    },
+    {
+      "ticker": "CRL",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -49.86,
+      "last_price": 358.495,
+      "qty": 0.1391,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "79443d2b-3a1f-4e9f-985c-04157e59defd",
+      "error": null
+    },
+    {
+      "ticker": "CRWD",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1047.1,
+      "last_price": 269.52,
+      "qty": 3.884345818,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "7ca1bfcb-b18c-495d-86b8-7bc88bcdf29b",
+      "error": null
+    },
+    {
+      "ticker": "CSX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -916.29,
+      "last_price": 49.15,
+      "qty": 18.642815249,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "d84940f2-ff00-4892-b3a5-c074a222d978",
+      "error": null
+    },
+    {
+      "ticker": "CTAS",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -33.18,
+      "last_price": 225.68,
+      "qty": 0.147,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "f0ae113c-3f56-4de9-97b8-6662cabf7622",
+      "error": null
+    },
+    {
+      "ticker": "CVX",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -968.65,
+      "last_price": 215.69,
+      "qty": 4.487206851,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "2fa36075-051f-4b3a-b92e-1f142f26bb04",
+      "error": null
+    },
+    {
+      "ticker": "DDOG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1095.27,
+      "last_price": 200.78,
+      "qty": 5.456420313,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "4f8c4738-b1dd-4c3a-b8a6-13d03ace5f90",
+      "error": null
+    },
+    {
+      "ticker": "DELL",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1022.24,
+      "last_price": 357.63,
+      "qty": 2.85862036,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "f0d63cad-fb86-4820-bfda-ea4711d07bae",
+      "error": null
+    },
+    {
+      "ticker": "DGX",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -19.71,
+      "last_price": 273.17,
+      "qty": 0.0722,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "128d8a76-8eda-416b-b014-c663131cbc3a",
+      "error": null
+    },
+    {
+      "ticker": "DHR",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -21.73,
+      "last_price": 236.15,
+      "qty": 0.092,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "5f5b9002-a9da-46f7-899c-aff2bcf6e749",
+      "error": null
+    },
+    {
+      "ticker": "DXCM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1020.37,
+      "last_price": 81.9,
+      "qty": 12.458748893,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "85c17e43-2778-4228-a8f4-9249604c0cf4",
+      "error": null
+    },
+    {
+      "ticker": "EMR",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -930.09,
+      "last_price": 159.5,
+      "qty": 5.83312046,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "6950ce5a-5920-43b1-b344-711af52fd747",
+      "error": null
+    },
+    {
+      "ticker": "FDS",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -900.67,
+      "last_price": 309.965,
+      "qty": 2.904254703,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "e50804a7-20f4-412f-9d4e-d9e91f546b6b",
+      "error": null
+    },
+    {
+      "ticker": "FTNT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1211.19,
+      "last_price": 213.795,
+      "qty": 5.668508772,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "165f6950-361e-401e-8bc6-c35be00da9c0",
+      "error": null
+    },
+    {
+      "ticker": "GEN",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1029.14,
+      "last_price": 34.585,
+      "qty": 29.752481558,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "45beac49-8725-4358-8e96-6f67eb5c2257",
+      "error": null
+    },
+    {
+      "ticker": "GWW",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -903.7,
+      "last_price": 1394.11,
+      "qty": 0.648062998,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "34c8574a-c347-4717-8777-36cb4ced1866",
+      "error": null
+    },
+    {
+      "ticker": "HPE",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1059.05,
+      "last_price": 48.69,
+      "qty": 21.750790546,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "7c388313-c373-4663-8813-741af40f488e",
+      "error": null
+    },
+    {
+      "ticker": "HPQ",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -969.34,
+      "last_price": 31.82,
+      "qty": 30.453753185,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "44f23b5f-ccb7-4561-ae06-cae55ef3f459",
+      "error": null
+    },
+    {
+      "ticker": "HSIC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -930.54,
+      "last_price": 83.77,
+      "qty": 11.110867379,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "27500df4-501c-41ad-b1d1-892073959112",
+      "error": null
+    },
+    {
+      "ticker": "HST",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -862.41,
+      "last_price": 23.49,
+      "qty": 36.729611533,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "2f077852-aedf-4d4b-99b5-f03de274b09c",
+      "error": null
+    },
+    {
+      "ticker": "HUM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -978.06,
+      "last_price": 439.42,
+      "qty": 2.22487907,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "804a1428-88f6-43a7-b576-0232c09247bf",
+      "error": null
+    },
+    {
+      "ticker": "IFF",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -864.42,
+      "last_price": 77.2,
+      "qty": 11.198570117,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "eaa931d9-faa0-42a0-9a8d-6dd5fa337ac7",
+      "error": null
+    },
+    {
+      "ticker": "IQV",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -42.63,
+      "last_price": 272.94,
+      "qty": 0.1562,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "c0c1763b-c585-4a7c-8071-dea27420655c",
+      "error": null
+    },
+    {
+      "ticker": "IT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -894.54,
+      "last_price": 175.63,
+      "qty": 5.087545083,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "c220c312-7d8d-480b-9392-2bf48fcc6341",
+      "error": null
+    },
+    {
+      "ticker": "KDP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -901.14,
+      "last_price": 33.02,
+      "qty": 27.298907505,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "7b51fe19-eb8d-4380-8a4d-e0bfa0efa91a",
+      "error": null
+    },
+    {
+      "ticker": "LH",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -1.66,
+      "last_price": 380.96,
+      "qty": 0.0044,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "9b96d5f8-d795-4f4d-a507-a53cfdd3712a",
+      "error": null
+    },
+    {
+      "ticker": "LMT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -967.7,
+      "last_price": 628.66,
+      "qty": 1.538784305,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "de7d4a8b-bb05-4f62-8d9f-62e9dd93de89",
+      "error": null
+    },
+    {
+      "ticker": "MCK",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -20.8,
+      "last_price": 1092.82,
+      "qty": 0.019,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "1da760dd-2490-47ee-baee-d669434983b3",
+      "error": null
+    },
+    {
+      "ticker": "MNST",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -920.34,
+      "last_price": 43.85,
+      "qty": 20.988389923,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "94c3a242-94fd-42e0-9f93-7893c841a78e",
+      "error": null
+    },
+    {
+      "ticker": "MPC",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -31.99,
+      "last_price": 379.09,
+      "qty": 0.0844,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "7922e340-6038-4ab5-aad4-c9b31f9bf379",
+      "error": null
+    },
+    {
+      "ticker": "MRK",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -913.69,
+      "last_price": 137.37,
+      "qty": 6.650350595,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "de8a8489-485e-4084-bb60-c6e6a7771e24",
+      "error": null
+    },
+    {
+      "ticker": "MSFT",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -948.08,
+      "last_price": 457.38,
+      "qty": 2.073176746,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "daae47de-cae7-4115-adb3-7a4e3d173866",
+      "error": null
+    },
+    {
+      "ticker": "MU",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -953.58,
+      "last_price": 678.0,
+      "qty": 1.402262164,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "24049c9c-1066-4d7d-a133-afdf3d04016f",
+      "error": null
+    },
+    {
+      "ticker": "NTAP",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1115.92,
+      "last_price": 202.15,
+      "qty": 5.514807415,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "8fdce94e-b898-419b-93d6-f45da363d508",
+      "error": null
+    },
+    {
+      "ticker": "PANW",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -1079.11,
+      "last_price": 514.1,
+      "qty": 2.098738862,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "d50438a8-5d1d-4598-92d4-c84a47ae17a1",
+      "error": null
+    },
+    {
+      "ticker": "PKG",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -871.49,
+      "last_price": 224.98,
+      "qty": 3.873124227,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "319da9a1-607c-407f-aaf1-c4410b5cd99e",
+      "error": null
+    },
+    {
+      "ticker": "PM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -925.21,
+      "last_price": 183.75,
+      "qty": 5.035146523,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "2f061812-30b5-441f-96bc-2941136c808b",
+      "error": null
+    },
+    {
+      "ticker": "PSX",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -47.67,
+      "last_price": 260.23,
+      "qty": 0.1832,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "70434b21-f085-43ab-b55c-19ae42b30ff8",
+      "error": null
+    },
+    {
+      "ticker": "PTC",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -956.27,
+      "last_price": 197.14,
+      "qty": 4.850694308,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "3fc7c770-a790-49e0-9709-82708e819788",
+      "error": null
+    },
+    {
+      "ticker": "RVTY",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -3.63,
+      "last_price": 156.225,
+      "qty": 0.0232,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "f200dc0e-8f8b-4688-b83f-84430968b366",
+      "error": null
+    },
+    {
+      "ticker": "SOLV",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -955.34,
+      "last_price": 88.3,
+      "qty": 10.81307487,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "22ea43b8-82e0-429e-851c-24e32600686f",
+      "error": null
+    },
+    {
+      "ticker": "TMO",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -21.85,
+      "last_price": 720.37,
+      "qty": 0.0303,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "1a601f96-a437-4680-b9b6-9ddd78617cfb",
+      "error": null
+    },
+    {
+      "ticker": "URI",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -913.78,
+      "last_price": 1088.01,
+      "qty": 0.838157567,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "71171ed9-21e1-4028-9d2c-efbf06048965",
+      "error": null
+    },
+    {
+      "ticker": "V",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -10.78,
+      "last_price": 434.33,
+      "qty": 0.0248,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "bfe98f26-21c8-4773-a39a-75190008d558",
+      "error": null
+    },
+    {
+      "ticker": "VLO",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -84.13,
+      "last_price": 378.6,
+      "qty": 0.2222,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "f7d83d4e-18d9-4062-a6db-635a0d119c9d",
+      "error": null
+    },
+    {
+      "ticker": "WDAY",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -930.59,
+      "last_price": 167.455,
+      "qty": 5.55773279,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "d4903d3b-639a-41b8-b98d-378fdf22d422",
+      "error": null
+    },
+    {
+      "ticker": "WSM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -852.85,
+      "last_price": 169.34,
+      "qty": 5.033968495,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "2a365b64-795a-4354-856c-7f195a34545d",
+      "error": null
+    },
+    {
+      "ticker": "WST",
+      "side": "sell",
+      "target_weight": 0.010101,
+      "delta_dollars": -14.64,
+      "last_price": 375.64,
+      "qty": 0.039,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "31a3f981-614c-46d1-9876-486f6ed5fe43",
+      "error": null
+    },
+    {
+      "ticker": "XOM",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -960.69,
+      "last_price": 163.53,
+      "qty": 5.867540388,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "5aecb62f-2846-45ca-b031-0b355842257a",
+      "error": null
+    },
+    {
+      "ticker": "ZBRA",
+      "side": "sell",
+      "target_weight": 0.0,
+      "delta_dollars": -943.9,
+      "last_price": 322.91,
+      "qty": 2.919591404,
+      "notional": null,
+      "status": "submitted",
+      "order_id": "6ae363cc-6366-43c6-a7e0-795ed2cb9573",
+      "error": null
+    },
+    {
+      "ticker": "A",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 3.99,
+      "last_price": 182.24,
+      "qty": null,
+      "notional": 3.99,
+      "status": "submitted",
+      "order_id": "c3a927f4-4478-42bc-ad87-8b62ec9a8215",
+      "error": null
+    },
+    {
+      "ticker": "ABNB",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 178.09,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "e93747fe-5819-4999-ac54-86462130f4b0",
+      "error": null
+    },
+    {
+      "ticker": "ACGL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 103.16,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "da52ec85-d7be-4cbb-9ba2-4e286fb34446",
+      "error": null
+    },
+    {
+      "ticker": "AIZ",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 23.39,
+      "last_price": 303.5,
+      "qty": null,
+      "notional": 23.39,
+      "status": "submitted",
+      "order_id": "111c35e4-a71d-4942-8bcf-3fc49a57d8df",
+      "error": null
+    },
+    {
+      "ticker": "AJG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 17.48,
+      "last_price": 282.77,
+      "qty": null,
+      "notional": 17.48,
+      "status": "submitted",
+      "order_id": "68063250-a631-47e7-ad72-b0ff5ba6e75a",
+      "error": null
+    },
+    {
+      "ticker": "ALL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 262.1,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "d78645cc-6bc3-4856-80f4-1fc6026f99ff",
+      "error": null
+    },
+    {
+      "ticker": "ALLE",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 41.9,
+      "last_price": 180.04,
+      "qty": null,
+      "notional": 41.9,
+      "status": "submitted",
+      "order_id": "90b264ec-8cdc-4c61-95bf-34e33ce0f62a",
+      "error": null
+    },
+    {
+      "ticker": "AMGN",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 10.96,
+      "last_price": 470.46,
+      "qty": null,
+      "notional": 10.96,
+      "status": "submitted",
+      "order_id": "c706fd22-ac40-48cb-b7b6-958f8d012353",
+      "error": null
+    },
+    {
+      "ticker": "AVY",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 173.205,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "1cb9c98e-8e97-44b2-a4d0-34fa382b88c6",
+      "error": null
+    },
+    {
+      "ticker": "AWK",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 151.16,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "366b3079-74a0-4bc3-9ed5-59f89188efdc",
+      "error": null
+    },
+    {
+      "ticker": "BALL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 64.03,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "3400ed14-8fc8-429c-95e0-02022f8d1793",
+      "error": null
+    },
+    {
+      "ticker": "BAX",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 43.51,
+      "last_price": 25.48,
+      "qty": null,
+      "notional": 43.51,
+      "status": "submitted",
+      "order_id": "ee70f67a-cb9c-4b3b-a545-629d27269ac8",
+      "error": null
+    },
+    {
+      "ticker": "BBY",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 78.81,
+      "last_price": 93.35,
+      "qty": null,
+      "notional": 78.81,
+      "status": "submitted",
+      "order_id": "c68c8786-ce1e-4f72-8149-f0b6cb864ab8",
+      "error": null
+    },
+    {
+      "ticker": "BDX",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 28.31,
+      "last_price": 211.08,
+      "qty": null,
+      "notional": 28.31,
+      "status": "submitted",
+      "order_id": "7595a982-034f-4322-9897-6c26d379f404",
+      "error": null
+    },
+    {
+      "ticker": "BRO",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 72.91,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "76a9f88a-b0ed-45bf-bf05-06c2512efe13",
+      "error": null
+    },
+    {
+      "ticker": "CB",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 363.68,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "f1007214-05c7-4b5d-b5cc-89fbabcaab41",
+      "error": null
+    },
+    {
+      "ticker": "CBOE",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 385.12,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "befb33f4-6d5e-49d5-a7ce-951d297e17e3",
+      "error": null
+    },
+    {
+      "ticker": "CINF",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 179.03,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "a1f52876-a911-48c6-aef5-4929dd1b9bf9",
+      "error": null
+    },
+    {
+      "ticker": "CME",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 323.855,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "ecdcc6dc-6749-4aa7-af05-a5129218be4b",
+      "error": null
+    },
+    {
+      "ticker": "COR",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 363.61,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "9c878ac4-ebd9-4d5c-b70c-50e0f08747da",
+      "error": null
+    },
+    {
+      "ticker": "DG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 140.69,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "274f9456-793a-4346-8ef9-97aea3126086",
+      "error": null
+    },
+    {
+      "ticker": "DIS",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 133.15,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "87086aa8-11e2-47a6-bf66-1c3c04571220",
+      "error": null
+    },
+    {
+      "ticker": "DLTR",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 7.75,
+      "last_price": 147.46,
+      "qty": null,
+      "notional": 7.75,
+      "status": "submitted",
+      "order_id": "f55f4453-d7d5-42b7-a6ca-d5c110d079ed",
+      "error": null
+    },
+    {
+      "ticker": "DRI",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 244.75,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "a864b5b8-6294-4b00-b4cf-00d845d2d322",
+      "error": null
+    },
+    {
+      "ticker": "ECL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 20.75,
+      "last_price": 299.595,
+      "qty": null,
+      "notional": 20.75,
+      "status": "submitted",
+      "order_id": "d11865f4-755e-4885-b008-06b30a383340",
+      "error": null
+    },
+    {
+      "ticker": "ED",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 115.835,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "6c50c334-ae6e-469c-bfb9-3d39e21176b8",
+      "error": null
+    },
+    {
+      "ticker": "EG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 405.04,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "3a3221f6-55f4-41f6-b63b-5ab6fc36fa27",
+      "error": null
+    },
+    {
+      "ticker": "EL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 96.71,
+      "last_price": 100.785,
+      "qty": null,
+      "notional": 96.71,
+      "status": "submitted",
+      "order_id": "449f5ad1-a98b-4c88-a1ef-790848e43e42",
+      "error": null
+    },
+    {
+      "ticker": "EPAM",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 159.67,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "d12b9214-e4ed-42dd-9949-46e15dcf40a0",
+      "error": null
+    },
+    {
+      "ticker": "ERIE",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 252.78,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "c80985ff-d267-461f-a4de-2ee25690cf61",
+      "error": null
+    },
+    {
+      "ticker": "EW",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 103.57,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "2b697088-7f69-4e58-915f-c932e8a26ef2",
+      "error": null
+    },
+    {
+      "ticker": "EXPD",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 9.09,
+      "last_price": 203.48,
+      "qty": null,
+      "notional": 9.09,
+      "status": "submitted",
+      "order_id": "c86e4b00-fc9d-4dfb-b76e-a5044ad9d26b",
+      "error": null
+    },
+    {
+      "ticker": "FAST",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 30.34,
+      "last_price": 50.83,
+      "qty": null,
+      "notional": 30.34,
+      "status": "submitted",
+      "order_id": "b5528640-b2b9-4d44-9da8-956df5429492",
+      "error": null
+    },
+    {
+      "ticker": "GEHC",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 49.74,
+      "last_price": 79.07,
+      "qty": null,
+      "notional": 49.74,
+      "status": "submitted",
+      "order_id": "f4c47019-6008-4e51-b0d1-00545d7dba2b",
+      "error": null
+    },
+    {
+      "ticker": "GILD",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 46.16,
+      "last_price": 163.78,
+      "qty": null,
+      "notional": 46.16,
+      "status": "submitted",
+      "order_id": "8c71c7f4-a58b-4da6-9a95-0258d5c77a90",
+      "error": null
+    },
+    {
+      "ticker": "GPC",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 116.59,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "1cd50b74-6ee2-4f34-b9d2-59578632cb67",
+      "error": null
+    },
+    {
+      "ticker": "HAS",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 61.19,
+      "last_price": 105.5,
+      "qty": null,
+      "notional": 61.19,
+      "status": "submitted",
+      "order_id": "a7d4e8a2-824c-455f-ab45-ed6cc9dfdf39",
+      "error": null
+    },
+    {
+      "ticker": "HCA",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 507.89,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "7b3aadec-da43-496b-9344-075e295fbe4f",
+      "error": null
+    },
+    {
+      "ticker": "ICE",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 179.76,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "bc8184ca-cf10-41a9-92b6-0c3c50207d43",
+      "error": null
+    },
+    {
+      "ticker": "INCY",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 49.0,
+      "last_price": 112.715,
+      "qty": null,
+      "notional": 49.0,
+      "status": "submitted",
+      "order_id": "56bb83fd-4338-4dbc-b235-24440941bba5",
+      "error": null
+    },
+    {
+      "ticker": "J",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 142.57,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "94666a79-0530-455c-98c0-6a695274665d",
+      "error": null
+    },
+    {
+      "ticker": "JKHY",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 154.84,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "1dce3fa1-9336-4c70-9996-6f16f562bf39",
+      "error": null
+    },
+    {
+      "ticker": "JNJ",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 30.26,
+      "last_price": 257.085,
+      "qty": null,
+      "notional": 30.26,
+      "status": "submitted",
+      "order_id": "49616922-0807-4482-b3e8-89cd32c667f9",
+      "error": null
+    },
+    {
+      "ticker": "KO",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 22.66,
+      "last_price": 93.26,
+      "qty": null,
+      "notional": 22.66,
+      "status": "submitted",
+      "order_id": "7e4ee54f-2963-438e-a90a-2a8e4ef01061",
+      "error": null
+    },
+    {
+      "ticker": "LLY",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 58.57,
+      "last_price": 1326.12,
+      "qty": null,
+      "notional": 58.57,
+      "status": "submitted",
+      "order_id": "ecc76a9d-1dc7-4279-a940-513370ac9998",
+      "error": null
+    },
+    {
+      "ticker": "MA",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 6.71,
+      "last_price": 663.21,
+      "qty": null,
+      "notional": 6.71,
+      "status": "submitted",
+      "order_id": "3afcb096-6450-497a-aaec-02d85d4df1e1",
+      "error": null
+    },
+    {
+      "ticker": "MDT",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 6.02,
+      "last_price": 92.62,
+      "qty": null,
+      "notional": 6.02,
+      "status": "submitted",
+      "order_id": "1810ce2c-186b-4eb8-9032-f2bf3703be99",
+      "error": null
+    },
+    {
+      "ticker": "MET",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 58.49,
+      "last_price": 91.91,
+      "qty": null,
+      "notional": 58.49,
+      "status": "submitted",
+      "order_id": "712a91bb-723f-4a38-ac29-b3089d947eab",
+      "error": null
+    },
+    {
+      "ticker": "MMM",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 17.44,
+      "last_price": 185.71,
+      "qty": null,
+      "notional": 17.44,
+      "status": "submitted",
+      "order_id": "f38e5a36-5767-4788-b09c-964c7936e659",
+      "error": null
+    },
+    {
+      "ticker": "MRNA",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 3.1,
+      "last_price": 255.075,
+      "qty": null,
+      "notional": 3.1,
+      "status": "submitted",
+      "order_id": "e3cff043-d0da-4b00-8095-0ac587582b24",
+      "error": null
+    },
+    {
+      "ticker": "MRSH",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 9.64,
+      "last_price": 211.67,
+      "qty": null,
+      "notional": 9.64,
+      "status": "submitted",
+      "order_id": "3a1feaae-5be6-42ca-9ccb-6481819c5e98",
+      "error": null
+    },
+    {
+      "ticker": "MSI",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 565.62,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "2ece8524-82ae-466f-99d3-eb41d75a06a9",
+      "error": null
+    },
+    {
+      "ticker": "MTD",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 14.95,
+      "last_price": 1659.19,
+      "qty": null,
+      "notional": 14.95,
+      "status": "submitted",
+      "order_id": "6c825781-edf7-456c-883a-a761a1a300a3",
+      "error": null
+    },
+    {
+      "ticker": "NDAQ",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 114.58,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "b88634eb-f36d-40ce-8e7c-29ce587bc7f3",
+      "error": null
+    },
+    {
+      "ticker": "PG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 172.57,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "d7590515-a7b2-485c-9096-59822afc613a",
+      "error": null
+    },
+    {
+      "ticker": "PRU",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 51.74,
+      "last_price": 110.295,
+      "qty": null,
+      "notional": 51.74,
+      "status": "submitted",
+      "order_id": "76b5799f-c588-47ea-bfeb-59d2080bb8dd",
+      "error": null
+    },
+    {
+      "ticker": "PYPL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 54.47,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "19956cf2-be97-4540-ba20-20806f4e3adb",
+      "error": null
+    },
+    {
+      "ticker": "REGN",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 1026.405,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "2269df40-83df-4705-816d-44fd8f75ad49",
+      "error": null
+    },
+    {
+      "ticker": "RMD",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 237.15,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "e4b73ad7-e28b-4bf5-af27-728672e37ffa",
+      "error": null
+    },
+    {
+      "ticker": "ROP",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 61.89,
+      "last_price": 452.23,
+      "qty": null,
+      "notional": 61.89,
+      "status": "submitted",
+      "order_id": "5bbd836f-d7d2-4aeb-9b8d-0804b83af83f",
+      "error": null
+    },
+    {
+      "ticker": "RSG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 250.08,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "442424bc-059c-4455-aa78-26c32c97094f",
+      "error": null
+    },
+    {
+      "ticker": "SJM",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 55.97,
+      "last_price": 128.465,
+      "qty": null,
+      "notional": 55.97,
+      "status": "submitted",
+      "order_id": "608f8f7b-744c-4a20-b5c3-b5838bbcad0c",
+      "error": null
+    },
+    {
+      "ticker": "SPG",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 218.43,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "b93606cb-4e3b-47e4-b8fb-d5d1e0935811",
+      "error": null
+    },
+    {
+      "ticker": "STE",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 245.37,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "98f93d5b-8381-4450-b75d-91f2bf196296",
+      "error": null
+    },
+    {
+      "ticker": "SWK",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 118.46,
+      "last_price": 96.94,
+      "qty": null,
+      "notional": 118.46,
+      "status": "submitted",
+      "order_id": "7e711708-5422-4776-9f80-35e014317c06",
+      "error": null
+    },
+    {
+      "ticker": "TGT",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 157.005,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "ed7e4481-9a27-4abe-beb9-a68563104372",
+      "error": null
+    },
+    {
+      "ticker": "TRV",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 48.73,
+      "last_price": 383.02,
+      "qty": null,
+      "notional": 48.73,
+      "status": "submitted",
+      "order_id": "dc46ea99-f2c9-48dd-88f9-2418ffefd972",
+      "error": null
+    },
+    {
+      "ticker": "TSCO",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 35.21,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "cbfa0909-3df6-48bc-bf0b-e040c01d7aa2",
+      "error": null
+    },
+    {
+      "ticker": "TYL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 415.99,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "5c76ca85-5bd9-4ae0-ba55-a01b012d9758",
+      "error": null
+    },
+    {
+      "ticker": "ULTA",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 583.63,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "f2798299-145f-4968-9371-e7a797b28e26",
+      "error": null
+    },
+    {
+      "ticker": "VEEV",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 14.04,
+      "last_price": 277.5,
+      "qty": null,
+      "notional": 14.04,
+      "status": "submitted",
+      "order_id": "8d3231b6-ba8a-4e7d-8793-6ade5cb7e17a",
+      "error": null
+    },
+    {
+      "ticker": "VLTO",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 16.72,
+      "last_price": 115.98,
+      "qty": null,
+      "notional": 16.72,
+      "status": "submitted",
+      "order_id": "275f32bc-bd36-493f-aaad-55d12d9286eb",
+      "error": null
+    },
+    {
+      "ticker": "VRTX",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 42.36,
+      "last_price": 512.48,
+      "qty": null,
+      "notional": 42.36,
+      "status": "submitted",
+      "order_id": "4b1d47c5-91cb-4595-9e89-4bb5573fb760",
+      "error": null
+    },
+    {
+      "ticker": "VTRS",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 57.9,
+      "last_price": 19.05,
+      "qty": null,
+      "notional": 57.9,
+      "status": "submitted",
+      "order_id": "1d5e5886-8501-4445-b081-ab9b00dc0b34",
+      "error": null
+    },
+    {
+      "ticker": "WELL",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 257.19,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "faf92d41-ac12-4e3a-bad2-eeb8e721694b",
+      "error": null
+    },
+    {
+      "ticker": "WRB",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 74.59,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "2e91a21c-6ed5-43fa-ae4e-6b8a836b51e3",
+      "error": null
+    },
+    {
+      "ticker": "WTW",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 6.55,
+      "last_price": 351.305,
+      "qty": null,
+      "notional": 6.55,
+      "status": "submitted",
+      "order_id": "dc0e37cc-86e6-461f-a908-3a5fabf38562",
+      "error": null
+    },
+    {
+      "ticker": "ZBH",
+      "side": "buy",
+      "target_weight": 0.010101,
+      "delta_dollars": 941.93,
+      "last_price": 103.17,
+      "qty": null,
+      "notional": 941.93,
+      "status": "submitted",
+      "order_id": "cbdcc124-ac56-4af4-9fbc-48426401ec90",
+      "error": null
+    }
+  ],
+  "fills": null
+}
