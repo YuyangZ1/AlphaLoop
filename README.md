@@ -22,7 +22,7 @@
 
 AlphaLoop takes an equity strategy from raw market data to live orders in one closed loop:
 **ingest → clean → split → signal → backtest → execute → audit**.
-Every stage is built so that future data cannot leak into past decisions.
+Test data stays locked in code until the final test, and every signal is tested for look-ahead.
 
 <p align="center">
   <a href="https://yuyangz1.github.io/AlphaLoop/#orderbook"><img src="docs/demo.gif" alt="The C++ order book running in the browser: a limit order sweeps the best ask, a resting order appears on the ladder, a market order hits the bids, simulated traders move the book, and a speed test compares the std::map baseline with the optimized engine" width="100%"></a>
@@ -32,7 +32,7 @@ Every stage is built so that future data cannot leak into past decisions.
 
 <table>
 <tr>
-<td align="center" width="33%"><h3>47M orders/s</h3>C++ matching engine</td>
+<td align="center" width="33%"><h3>47M ops/s</h3>C++ matching engine</td>
 <td align="center" width="33%"><h3>125 ns</h3>p99.9 latency</td>
 <td align="center" width="33%"><h3>11.1B</h3>NASDAQ messages replayed</td>
 </tr>
@@ -48,11 +48,11 @@ Every stage is built so that future data cannot leak into past decisions.
 - **C++ matching engine** — price-time priority, no heap allocation on the hot path, 4.1× a `std::map` baseline · [benchmarks](docs/cpp/BENCHMARKS.md)
 - **Real exchange data** — 20 NASDAQ ITCH days rebuilt order by order; 99.6%+ of executions hit the first order in the queue · [results](docs/RESULTS.md#twenty-nasdaq-days)
 - **C++ backtest kernel** — called from Python through pybind11, identical to the pandas reference · [ablation](docs/cpp/BENCHMARKS.md#where-the-speed-up-comes-from-the-ablation)
-- **Leakage-proof research** — out-of-sample data locked in code, factor attribution, robustness checks · [robustness](docs/ROBUSTNESS.md)
+- **Leakage-proof research** — out-of-sample data locked in code; momentum exposure confirmed at t = 10.0; live code matches the backtest in 6 of 6 portfolios · [results](docs/RESULTS.md#strategy-research)
 - **Live loop** — scheduled paper trading on Alpaca after every close, with a daily watchdog · [paper trading](docs/PAPER_TRADING.md)
 - **Production-grade** — Flask, PostgreSQL, Redis in Docker; GCC and Clang, sanitizers, ruff and mypy in CI · [testing](docs/TESTING.md)
 
-All figures and how they were measured: [docs/RESULTS.md](docs/RESULTS.md).
+All figures and how they were measured: [docs/RESULTS.md](docs/RESULTS.md). Design decisions: [docs/DESIGN.md](docs/DESIGN.md).
 
 ## Architecture
 
@@ -89,7 +89,7 @@ To run the full research pipeline from data download to backtest, see **[docs/US
 - [x] **Beyond the backtest** — factor attribution and scheduled paper trading
 - [x] **Real exchange data** — a full NASDAQ ITCH day, replayed and audited
 - [x] **Exchange data at scale** — 20 NASDAQ days, Linux x86-64 servers, several cores
-- [x] **Robustness** — a second out-of-sample window, deflated Sharpe, cost sensitivity
+- [x] **Evaluation tools** — bootstrap intervals, deflated Sharpe, cost sensitivity
 
 ## License
 

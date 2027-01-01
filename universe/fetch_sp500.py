@@ -6,9 +6,8 @@ universe/sp500_constituents.csv. This is the baseline universe for the
 whole project — every downstream step (data fetch, strategy, backtest)
 reads from this file.
 
-Note on survivorship bias: this list is the *current* S&P 500, not the
-historical membership. For a rigorous baseline that's acceptable, but
-flag it as a known limitation when reporting results.
+The list is the current S&P 500. Historical membership, with names that left
+the index, is built from CRSP by crsp/build_universe.py.
 """
 
 from __future__ import annotations

@@ -1,9 +1,9 @@
 """
 The showcase site's data files (scripts/export_site_data.py).
 
-The site is public, so the main guarantee is about content: strategy.json
-must hold derived results only. The other tests keep the committed JSON in
-step with the records it is generated from.
+The committed JSON must match the records it is generated from, and hold
+derived results only. Backtest reports stay local; their checks run where the
+research data is.
 """
 
 from __future__ import annotations
@@ -16,12 +16,21 @@ import pytest
 
 from scripts import export_site_data as ex
 
-SITE_DATA = Path(__file__).resolve().parent.parent / "site" / "data"
+ROOT = Path(__file__).resolve().parent.parent
+SITE_DATA = ROOT / "site" / "data"
+
+
+def _report(name):
+    """A backtest report from reports/, which is local: skipped where absent, as in CI."""
+    path = ROOT / "reports" / name
+    if not path.exists():
+        pytest.skip(f"{name} is built from local research data")
+    return json.loads(path.read_text())
 
 
 @pytest.fixture
 def strategy_payload():
-    return json.loads((SITE_DATA / "strategy.json").read_text())
+    return _report("strategy.json")
 
 
 def test_committed_strategy_data_passes_the_content_check(strategy_payload):
@@ -74,11 +83,36 @@ def test_content_check_rejects_misaligned_series(strategy_payload):
         ex.check_strategy_payload(bad)
 
 
-def test_strategy_data_matches_the_readme_results(strategy_payload):
+def test_strategy_data_matches_the_frozen_results(strategy_payload):
     oos = next(p for p in strategy_payload["periods"] if p["id"] == "oos")["metrics"]
     assert round(oos["strategy"]["ann_return"], 3) == 0.343
     assert round(oos["strategy"]["sharpe"], 2) == 1.82
     assert round(oos["benchmark"]["ann_return"], 3) == 0.177
+
+
+def test_research_data_matches_the_frozen_parameters():
+    """The site shows the parameters the paper trading uses."""
+    research = json.loads((SITE_DATA / "research.json").read_text())
+    frozen = json.loads((ROOT / "data" / "strategy" / "params_oos.json").read_text())
+    assert set(research) == {"params", "split", "exposure", "live_match"}
+    for k in ("lookback_months", "skip_months", "vol_filter_months", "top_pct", "max_weight"):
+        assert research["params"][k] == frozen[k]
+    assert research["split"]["is_end"] < research["split"]["oos_start"]
+
+
+def test_research_exposure_matches_the_attribution_report(attribution_payload):
+    x = json.loads((SITE_DATA / "research.json").read_text())["exposure"]
+
+    def full(models):
+        return next(m for m in models if m["id"] == "ff5_mom")
+
+    pooled = full(attribution_payload["pooled"])
+    assert (x["days"], x["r2"]) == (pooled["n_days"], round(pooled["r2"], 2))
+    assert (x["loading"], x["t"]) == (round(pooled["loadings"]["MOM"]["beta"], 2), round(pooled["loadings"]["MOM"]["t"], 1))
+    for shown, w in zip(x["windows"], attribution_payload["windows"], strict=True):
+        mom = full(w["models"])["loadings"]["MOM"]
+        assert (shown["start"], shown["end"]) == (w["start"], w["end"])
+        assert (shown["loading"], shown["t"]) == (round(mom["beta"], 2), round(mom["t"], 1))
 
 
 def test_benchmark_values_parse_from_the_record():
@@ -106,7 +140,7 @@ def test_engine_steps_and_headline_numbers():
 
 
 def test_itch_data_matches_the_records():
-    """CI regenerates itch.json from BENCHMARKS.md and DECISIONS.md; the committed copy must match."""
+    """CI regenerates itch.json from BENCHMARKS.md; the committed copy must match."""
     committed = json.loads((SITE_DATA / "itch.json").read_text())
     assert ex.build_itch() == committed
 
@@ -192,8 +226,8 @@ def test_itch_content_check_rejects_a_default_window_without_timing():
 
 def test_engineering_scores_match_the_testing_records():
     committed = json.loads((SITE_DATA / "engineering.json").read_text())
-    assert committed["mutation"]["python"] == ex._mutation_score(ex.PY_TESTING_MD, ex.PY_MUTATION_RUN)
-    assert committed["mutation"]["cpp"] == ex._mutation_score(ex.CPP_TESTING_MD, ex.CPP_MUTATION_RUN)
+    assert committed["mutation"]["python"] == ex._mutation_score(ex.TESTING_MD, ex.PY_MUTATION_RUN)
+    assert committed["mutation"]["cpp"] == ex._mutation_score(ex.TESTING_MD, ex.CPP_MUTATION_RUN)
     assert committed["mutation"]["python"] == [13, 13]
     assert committed["mutation"]["cpp"] == [14, 14]
 
@@ -214,7 +248,7 @@ def test_committed_sweep_data_passes_the_content_check(sweep_payload):
     rows = {v["key"]: v for v in sweep_payload["ablation"]["variants"]}
     assert sweep_payload["speed"]["python_ms_per_set"] == round(rows["A"]["ms_per_set"], 2)
     assert sweep_payload["speed"]["kernel_ms_per_set"] == round(rows["cpp-prefix-me"]["ms_per_set"], 3)
-    assert sweep_payload["window"]["end"] <= json.loads((SITE_DATA / "strategy.json").read_text())["split"]["is_end"]
+    assert sweep_payload["window"]["end"] <= json.loads((SITE_DATA / "research.json").read_text())["split"]["is_end"]
 
 
 @pytest.mark.parametrize(
@@ -256,7 +290,7 @@ def test_sweep_content_check_rejects_bad_payloads(sweep_payload, mutate, match):
 
 @pytest.fixture
 def attribution_payload():
-    return json.loads((SITE_DATA / "attribution.json").read_text())
+    return _report("attribution.json")
 
 
 def test_committed_attribution_data_passes_the_content_check(attribution_payload):
@@ -319,12 +353,12 @@ def test_attribution_content_check_rejects_bad_payloads(attribution_payload, mut
 
 
 # --------------------------------------------------------------------------
-# robustness.json (docs/ROBUSTNESS.md)
+# robustness.json
 # --------------------------------------------------------------------------
 
 @pytest.fixture
 def robustness_payload():
-    return json.loads((SITE_DATA / "robustness.json").read_text())
+    return _report("robustness.json")
 
 
 def test_committed_robustness_data_passes_the_content_check(robustness_payload):

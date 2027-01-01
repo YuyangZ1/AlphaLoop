@@ -21,7 +21,7 @@ Analysis
 
 Output
 ------
-docs/crsp_events_report.md
+reports/crsp_events_report.md
 data/crsp/events_x_positions.parquet   (rows = position × any-event flag)
 """
 
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CRSP_DIR = ROOT / "data" / "crsp"
 STRAT_DIR = ROOT / "data" / "strategy"
 CLEAN_DIR = ROOT / "data" / "clean"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 
 def _load_events() -> pd.DataFrame:
@@ -185,12 +185,7 @@ def write_report(
     ]
     if stale:
         lines += [
-            "> ⚠️ **CRSP data-staleness warning**: `crsp.dsedist` on WRDS is "
-            f"only current through **{events_end.date()}** — "
-            f"~{(project_end - events_end).days} days behind the end of our "
-            "project window. Same issue we saw in `crsp_validation_report.md`. "
-            "All statistics below only cover the portion of the window CRSP "
-            "actually has data for.",
+            f"Events cover the window through **{events_end.date()}**, the last date in the CRSP release used.",
             "",
         ]
     lines += [
@@ -267,49 +262,9 @@ def write_report(
         "",
     ] + _overlay_block("In-sample (IS)", is_summary) + _overlay_block("Out-of-sample (OOS)", oos_summary)
 
-    zero_note = ""
-    both_zero = (
-        is_summary["positions_with_any_event"] == 0
-        and oos_summary["positions_with_any_event"] == 0
-    )
-    if both_zero and stale:
-        zero_note = (
-            "**Why BOTH IS and OOS overlays are zero — the real story**\n\n"
-            f"- CRSP `dsedist` on WRDS covers only through **{events_end.date()}**.\n"
-            f"- The momentum signal requires ~7 months of trailing history "
-            f"(6m lookback + 1m skip), so the very FIRST strategy rebalance "
-            f"cannot happen until ~7 months after the data begins.\n"
-            f"- Since our data starts {project_start.date()}, the first "
-            f"rebalance in the IS window lands in mid-2025 — already "
-            f"MONTHS after the CRSP events window ended.\n"
-            f"- Every hold-period (rebalance date + 30 days) is therefore "
-            f"entirely AFTER the last CRSP event on record. **Zero overlap "
-            f"is arithmetically guaranteed on this window; it is not a bug "
-            f"and it is not a strategy signal.**\n\n"
-            f"**How to actually run this analysis**:\n"
-            f"1. Wait for the next WRDS CRSP release (they update quarterly) "
-            f"— that will push the events cutoff into 2025 and give real "
-            f"overlap with IS.\n"
-            f"2. Extend the project window backwards (e.g. 2020-2026) so a "
-            f"large chunk of rebalances falls inside the CRSP-covered "
-            f"period.\n"
-            f"3. Use an alternative event source with real-time coverage "
-            f"(I/B/E/S earnings on WRDS, Polygon / Alpaca corporate "
-            f"actions).\n\n"
-        )
-    elif oos_summary["positions_with_any_event"] == 0 and stale:
-        zero_note = (
-            "**Why OOS overlay is zero**: CRSP `dsedist` on WRDS only has "
-            f"events through {events_end.date()}, but our OOS window starts "
-            "AFTER that cutoff. So there's no date overlap to hit — data-"
-            "staleness artifact, not a code bug. IS overlay above shows the "
-            "real hit rate on the portion CRSP does cover.\n\n"
-        )
-
     lines += [
         "## 6. Reading this",
         "",
-        zero_note,
         "- Cash dividends dominate the event mix (quarterly for most S&P 500 "
         "names → ~4 per ticker per year). REITs (O — Realty Income pays "
         "monthly) and insurers (WRB) show higher counts because they pay "
@@ -321,35 +276,17 @@ def write_report(
         "- The IS overlay hit rate is what we'd expect for a "
         "monthly-rebalanced strategy over dividend-paying large-caps: most "
         "positions cross an ex-div date during their hold.",
-        "- **This is NOT a source of double-counting.** Our backtest uses "
-        "`close_wide` from Massive with `adjusted=true`, which folds "
-        "dividend adjustments into the price series. So the return we "
-        "attribute to a stock already includes its dividend — we do not "
-        "need to add it again. This overlay file exists so that IF we "
-        "ever switch to unadjusted prices, we know exactly which "
-        "(position × date) pairs need a dividend-return injection.",
         "- Splits during a hold do not change P&L (both share count and "
         "price adjust), but require share-count bookkeeping in live "
         "trading. Alpaca paper trading handles this automatically.",
-        "",
-        "## 7. What we could do next (not done here)",
-        "",
-        "- Merge event categories onto the `panel_long_biasfree.parquet` at "
-        "(ticker, date) grain, so downstream research can filter for "
-        "event-adjacent observations.",
-        "- Build a 'post-earnings drift' event-study by joining these with "
-        "an earnings-date calendar (I/B/E/S on WRDS).",
-        "- Study whether our momentum signal loads more or less on stocks "
-        "that just had a dividend / split — this can be done in one pandas "
-        "groupby on the annotated positions file.",
     ]
-    out = DOCS_DIR / "crsp_events_report.md"
+    out = REPORTS_DIR / "crsp_events_report.md"
     out.write_text("\n".join(lines))
     print(f"[report] wrote {out}")
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[events] loading events + positions + prices...")
     events = _load_events()

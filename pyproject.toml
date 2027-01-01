@@ -16,7 +16,7 @@ select = ["E4", "E7", "E9", "F", "B"]
 python_version = "3.11"
 # The project's own Python code; build folders hold third-party sources.
 files = [
-    "alpaca_data", "analysis", "api", "attribution", "backtest", "cleaning",
+    "alpaca_data", "api", "attribution", "backtest", "cleaning",
     "crsp", "currency", "db", "fetcher", "paper_trading", "queue_study",
     "ratelimit", "scripts", "splits", "strategy", "universe",
 ]
@@ -27,7 +27,7 @@ warn_unused_ignores = true
 
 [tool.coverage.run]
 # The code the tests are meant to cover. Left out: one-off research and
-# data-download scripts (analysis/, crsp/, alpaca_data/, currency/,
+# data-download scripts (crsp/, alpaca_data/, currency/,
 # fetcher/, universe/, scripts/), which have no tests by design.
 source = [
     "api", "attribution", "backtest", "cleaning", "db",

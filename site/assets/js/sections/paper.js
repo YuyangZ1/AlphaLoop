@@ -2,12 +2,10 @@
 // Alpaca paper account. Data: data/paper.json, built in CI from the
 // paper-ledger branch (python -m scripts.paper_site).
 
-import { h, lineChart } from "../lib/chart.js";
+import { h } from "../lib/chart.js";
 import { pct, int, date } from "../lib/format.js";
 import { sectionHeader, statTiles, card, chips, more } from "../lib/ui.js";
 
-const STRATEGY_COLOR = "var(--series-1)";
-const SPY_COLOR = "var(--series-ref)";
 const WORKFLOW_URL = "https://github.com/YuyangZ1/AlphaLoop/actions/workflows/paper.yml";
 
 export default {
@@ -16,13 +14,13 @@ export default {
   data: ["paper"],
   render(el, { paper: p }) {
     sectionHeader(el, {
-      index: "03",
+      index: "02",
       eyebrow: "Paper trading",
       title: "The strategy, running on a schedule",
       lede:
-        "The frozen strategy trades an Alpaca paper account on its own. After every US close a scheduled job " +
+        "The same strategy code trades an Alpaca paper account on its own. After every US close a scheduled job " +
         "records the account; on the last trading day of each month it rebuilds the portfolio from that day's data " +
-        "and sends the orders for the next open. The parameters are the ones tested out-of-sample, unchanged.",
+        "and sends the orders for the next open. The parameters are fixed.",
     });
 
     if (p.status === "not_started") {
@@ -39,45 +37,21 @@ export default {
     ]));
     el.append(h("p", { class: "footnote", text:
       "Paper trading: Alpaca simulates the fills against live quotes, with no commissions; no real money is involved. " +
-      "Account values are Alpaca's daily portfolio history. SPY is its total return, dividends reinvested, over the same days. " +
-      "Returns run from the close of the day the first orders were sent." }));
+      "This section shows how the system operates, not investment performance. " }));
   },
 };
 
 function renderRunning(el, p) {
-  const s = p.summary;
   const last = p.rebalances[0];
+  // The newest orders wait for the next open, so show the latest rebalance with fills.
+  const filled = p.rebalances.find((r) => r.filled);
   el.append(statTiles([
-    { label: "Return since start", value: s ? pct(s.total_return, 1, true) : "—",
-      note: s ? `SPY ${pct(s.spy_total_return, 1, true)} over the same days` : "First day not yet reported" },
-    { label: "Against SPY", value: s ? pct(s.excess_return, 1, true) : "—",
-      note: "Difference in total return" },
-    { label: "Trading days", value: s ? int(s.sessions) : "0", note: `Since ${date(p.start)}` },
-    { label: "Next rebalance", value: p.next_rebalance ? date(p.next_rebalance, "short") : "—",
-      note: `Last: ${date(last.date, "short")} · ${last.names} names` },
+    { label: "Trading days recorded", value: p.summary ? int(p.summary.sessions) : "0", note: `Since ${date(p.start)}` },
+    { label: "Orders sent", value: int(p.rebalances.reduce((s, r) => s + r.orders, 0)),
+      note: filled ? `${filled.filled} of ${filled.orders} filled, ${date(filled.date, "short")} rebalance` : "Fills recorded daily" },
+    { label: "Last rebalance", value: date(last.date, "short"), note: `${last.names} names, equal weight` },
+    { label: "Next rebalance", value: p.next_rebalance ? date(p.next_rebalance, "short") : "—", note: "Last trading day of the month" },
   ]));
-
-  const growth = card("Account against SPY since the start");
-  if (p.dates.length >= 2) {
-    lineChart(growth, {
-      dates: p.dates,
-      series: [
-        { name: "Paper account", short: "Account", color: STRATEGY_COLOR, values: p.strategy },
-        { name: "SPY, dividends reinvested", short: "SPY", color: SPY_COLOR, dash: true, values: p.spy },
-      ],
-      format: (v, d = 1) => pct(v, d, true),
-      zero: true,
-      tickUnit: 100,
-      height: 240,
-      label: "Cumulative return of the paper account and SPY since trading started",
-      tableCaption: "Show daily values",
-    });
-  } else {
-    growth.append(h("p", { class: "card-note", text:
-      "The curve starts once Alpaca has reported two trading days; the job adds one point after every close." }));
-  }
-
-  el.append(h("div", { class: "grid grid--charts" }, growth));
   // The rest goes behind the section's Details.
   return [
     h("div", { class: "grid grid--charts" }, rebalanceTable(p)),
@@ -94,7 +68,8 @@ function rebalanceTable(p) {
     ...["Names", "Filled", "Turnover"].map((t) => h("th", { scope: "col", text: t })))));
   const tb = h("tbody");
   for (const r of p.rebalances) {
-    const filled = r.filled === null ? `${r.orders} sent` : `${r.filled} of ${r.orders}`;
+    const queued = r === p.rebalances[0] && !r.filled;   // waiting for the next open
+    const filled = r.filled === null || queued ? `${r.orders} sent` : `${r.filled} of ${r.orders}`;
     tb.append(h("tr", {},
       h("th", { scope: "row", text: date(r.date) }),
       h("td", { class: "col-traded", text: date(r.traded_on) }),
@@ -118,7 +93,7 @@ function rebalanceTable(p) {
 function howItRuns(p) {
   const steps = [
     "Weekdays after the US close, a GitHub Actions job finds the last completed NYSE session.",
-    "It records the fills of earlier orders, the account's value and SPY's return for the day.",
+    "It records the fills of earlier orders and the account's value.",
     "On the last session of a month it downloads two years of daily bars for the S&P 500 list, cleans them with the research rules, and computes the target weights with the frozen parameters.",
     "It plans the orders that move the account to those weights, sells first, and sends them for the next open.",
     "Everything is committed to the ledger, and the site is rebuilt after the tests pass.",

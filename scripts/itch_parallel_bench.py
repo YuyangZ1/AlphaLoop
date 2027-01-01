@@ -1,6 +1,6 @@
 """
 Time the multi-threaded ITCH replay (cpp/bench/itch_parallel.cpp) on one day
-(docs/cpp/DECISIONS.md, D-025).
+(docs/DESIGN.md, D-025).
 
     python -m scripts.itch_parallel_bench --file /path/01302019.NASDAQ_ITCH50.gz \
         --counts /path/counts.txt              # all runs

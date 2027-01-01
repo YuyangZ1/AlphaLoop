@@ -163,7 +163,7 @@ def fetch_daily_bars(data_client, tickers, start, end, adjustment: str = "split"
     """Daily SIP bars for `tickers` over [start, end], as a long frame.
 
     adjustment "split" matches the research data (split-adjusted price
-    returns, see docs/ATTRIBUTION.md, A-002); "all" also adjusts for
+    returns); "all" also adjusts for
     dividends and is used for SPY's total return.
     """
     from alpaca.data.enums import Adjustment, DataFeed

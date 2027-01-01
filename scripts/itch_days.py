@@ -1,6 +1,6 @@
 """
 Run the ITCH tools on every public NASDAQ day that fits on the disk
-(docs/cpp/DECISIONS.md, D-023).
+(docs/DESIGN.md, D-023).
 
     python -m scripts.itch_days --tmp /path/outside/the/repo   # process every day
     python -m scripts.itch_days --tmp ... --days 07302019       # one day

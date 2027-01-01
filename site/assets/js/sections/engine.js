@@ -12,11 +12,11 @@ export default {
   render(el, { engine }) {
     const f = engine.final;
     sectionHeader(el, {
-      index: "04",
+      index: "03",
       eyebrow: "C++ matching engine",
       title: "A limit order book, optimized one profile at a time",
       lede:
-        "Price-time priority matching for limit and market orders, with cancels. A std::map baseline was " +
+        "The strategy's orders go to a broker; this engine is the other side of the market, where orders meet. Price-time priority matching for limit and market orders, with cancels. A std::map baseline was " +
         "profiled, and each optimization removed the largest cost the profiler showed. The optimized book is " +
         "checked against a simple reference model on millions of randomized operations.",
     });

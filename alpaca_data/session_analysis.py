@@ -21,7 +21,7 @@ data/alpaca/session_daily.parquet
 data/alpaca/derived_signals.parquet
     wide-format one row per (ticker, date) with overnight_gap, post_move,
     pre_volume_frac, plus reg_return for correlation studies.
-docs/extended_hours_report.md
+reports/extended_hours_report.md
     Human-readable summary.
 """
 
@@ -34,7 +34,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
 ALPACA_DIR = ROOT / "data" / "alpaca"
-DOCS_DIR = ROOT / "docs"
+REPORTS_DIR = ROOT / "reports"
 
 
 def _load_bars() -> pd.DataFrame:
@@ -246,32 +246,15 @@ def write_report(summary: dict, sig: pd.DataFrame) -> None:
         "- Positive `Corr(post_move, next_reg_return)` = post-earnings "
         "drift is present in this window (a classic anomaly). Near zero "
         "= market efficiently prices in overnight news by next open.",
-        "",
-        "## How this fits the wider project",
-        "",
-        "The extended-hours data is not currently fed back into our "
-        "momentum signal — the signal is built on daily adjusted closes "
-        "from Massive. Two natural extensions this file enables:",
-        "",
-        "1. **Overnight-gap filter**: drop names with abnormally large "
-        "overnight gaps at rebalance date (they've already re-priced; the "
-        "signal is stale).",
-        "2. **Post-earnings-drift factor**: use `post_move` on earnings "
-        "days as an additional signal alongside momentum.",
-        "",
-        "3. **Better fill-price assumption in backtest**: instead of "
-        "market-on-close, model open-of-T+1 execution using the actual "
-        "pre-market bars to see how much the current backtest overstates "
-        "achievable returns.",
     ]
 
-    out = DOCS_DIR / "extended_hours_report.md"
+    out = REPORTS_DIR / "extended_hours_report.md"
     out.write_text("\n".join(lines))
     print(f"[report] wrote {out}")
 
 
 def main() -> None:
-    DOCS_DIR.mkdir(parents=True, exist_ok=True)
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     ALPACA_DIR.mkdir(parents=True, exist_ok=True)
 
     print("[extended] loading hourly bars...")

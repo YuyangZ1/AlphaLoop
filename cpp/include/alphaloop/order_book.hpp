@@ -17,7 +17,7 @@ namespace alphaloop {
 //
 // Same public interface and behaviour as MapOrderBook (the stage-1 baseline);
 // both pass the same test suites. Optimizations are recorded one by one in
-// docs/cpp/BENCHMARKS.md and docs/cpp/DECISIONS.md.
+// docs/cpp/BENCHMARKS.md and docs/DESIGN.md.
 //
 // Price levels (D-019). Each side keeps a fixed-size window of levels, indexed
 // by price, around its best price, with a bitmap of the non-empty ones; levels

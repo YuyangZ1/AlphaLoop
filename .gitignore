@@ -31,14 +31,11 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Personal files (not part of the project)
-*.docx
-Claude outputs/
-intl_newgrad_*
-github-profile-README.md
+# Generated research reports (local)
+reports/
 
-# Row-level CRSP-derived data (WRDS license: no redistribution; also large)
-data/strategy_biasfree/panel_audit.csv
+# CRSP-derived data (WRDS license: no redistribution)
+data/strategy_biasfree/
 universe/sp500_constituents_biasfree.csv
 
 # C++ build output, and the backtest kernel's Python module
