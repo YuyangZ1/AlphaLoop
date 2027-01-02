@@ -25,8 +25,7 @@ export default {
     const speedup = sweep.speed.python_ms_per_set / sweep.speed.kernel_ms_per_set;
     const e = engineering;
     const tests = e.cpp_tests + e.python_tests.unit + e.python_tests.integration;
-    const caught = e.mutation.cpp[0] + e.mutation.python[0];
-    const planted = e.mutation.cpp[1] + e.mutation.python[1];
+    const [caught, planted] = e.mutation.total;
     const live = paper.status !== "not_started" && paper.summary;
 
     sectionHeader(el, {

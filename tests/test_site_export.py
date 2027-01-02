@@ -230,6 +230,7 @@ def test_engineering_scores_match_the_testing_records():
     assert committed["mutation"]["cpp"] == ex._mutation_score(ex.TESTING_MD, ex.CPP_MUTATION_RUN)
     assert committed["mutation"]["python"] == [13, 13]
     assert committed["mutation"]["cpp"] == [14, 14]
+    assert committed["mutation"]["total"] == ex._mutation_total(ex.TESTING_MD) == [138, 138]
 
 
 # --- sweep.json (scripts/sweep_backtest.py) ---------------------------------

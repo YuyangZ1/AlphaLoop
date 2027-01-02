@@ -590,6 +590,14 @@ def _mutation_score(path: Path, run: str) -> list[int]:
     return [int(m.group(1)), int(m.group(2))]
 
 
+def _mutation_total(path: Path) -> list[int]:
+    """[caught, planted] over every row of the mutation table in docs/TESTING.md."""
+    rows = re.findall(r"^\| [^|]+ \| (\d+)/(\d+) \|$", path.read_text(), re.M)
+    if not rows:
+        raise ValueError(f"{path}: no mutation scores found")
+    return [sum(int(r[0]) for r in rows), sum(int(r[1]) for r in rows)]
+
+
 def _pytest_count(marker: str | None) -> int:
     cmd = [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"]
     if marker:
@@ -616,6 +624,7 @@ def build_engineering(gtest_bin: Path) -> dict:
             # The runs that cover the pipeline and the optimized engine.
             "python": _mutation_score(TESTING_MD, PY_MUTATION_RUN),
             "cpp": _mutation_score(TESTING_MD, CPP_MUTATION_RUN),
+            "total": _mutation_total(TESTING_MD),
         },
     }
 
