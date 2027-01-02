@@ -15,7 +15,7 @@
 </p>
 
 <p>
-  <a href="https://youtu.be/_Utw-cyH9Bs"><img src="https://img.youtube.com/vi/_Utw-cyH9Bs/maxresdefault.jpg" width="640" alt="AlphaLoop in one minute (video)"></a>
+  <a href="https://youtu.be/g5DWpP8nGNU"><img src="https://img.youtube.com/vi/g5DWpP8nGNU/maxresdefault.jpg" width="640" alt="AlphaLoop in one minute (video)"></a>
   <br>
   <sub>▶ AlphaLoop in one minute: click to watch on YouTube</sub>
 </p>
